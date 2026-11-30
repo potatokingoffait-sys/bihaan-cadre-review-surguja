@@ -512,3 +512,19 @@ th {
 .form-grid-3 .field {
   margin-bottom: 0;
 }
+
+@media (max-width: 600px) {
+  .topbar {
+    padding: 0.6rem 0.85rem;
+    flex-wrap: wrap;
+  }
+  .brand-title {
+    font-size: 0.92rem;
+  }
+  .auth-card {
+    padding: 1.25rem;
+  }
+  .container {
+    padding: 0.85rem;
+  }
+}

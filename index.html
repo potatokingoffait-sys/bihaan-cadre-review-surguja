@@ -52,6 +52,16 @@
           <input id="loginPassInput" type="password" required autocomplete="current-password" placeholder="••••••••" />
         </div>
         <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn" data-i18n="signInBtn">Sign In</button>
+        
+        <div style="margin-top:0.65rem; text-align:center;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="toggleLoginGasBox()" data-i18n="setBackendUrlBtn">⚙️ Backend URL</button>
+        </div>
+        <div id="loginGasSetupBox" class="hidden" style="margin-top:0.65rem; padding:0.75rem; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); text-align:left;">
+          <label for="loginGasUrlInput" style="font-size:0.78rem;">Google Apps Script Web App URL (/exec)</label>
+          <input id="loginGasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:0.5rem;" />
+          <button type="button" class="btn btn-primary btn-sm btn-block" onclick="saveGasUrlFromLogin()">Save Backend URL</button>
+        </div>
+
         <div id="loginQuickBioPinBox" style="margin-top:0.85rem; padding-top:0.75rem; border-top:1px dashed var(--border); display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap;">
           <button type="button" class="btn btn-outline btn-sm" onclick="openQuickUnlockFromLogin()" data-i18n="quickPinBioBtn">🔐 Quick Sign-In with PIN / Fingerprint</button>
         </div>
