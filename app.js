@@ -14,6 +14,7 @@ const STORAGE_KEYS = {
   OFFLINE_QUEUE: "bihaan_surguja_offline_queue"
 };
 
+const DEFAULT_GAS_URL = "";
 let currentUser = null;
 let realAuthenticatedUser = null;
 let devPreviewState = { active: false, role: "DEVELOPER", cadreType: "RBK", block: "अंबिकापुर (Ambikapur)", targetUserId: "" };
@@ -313,7 +314,7 @@ function saveGasUrl() {
 }
 
 async function apiRequest(payload) {
-  const gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL);
+  const gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL;
   if (!gasUrl) {
     throw new Error("Google Apps Script URL is not set in this browser yet.");
   }
