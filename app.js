@@ -151,10 +151,14 @@ function addCustomKpiRow() {
     <td class="${isCadreFormView ? 'hidden' : ''}">${marksCell}</td>
     <td>
       <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:4px;">Photo / Register</div>
-      <label class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:0.72rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
-        <span>${currentLang === "en" ? "📷 Upload Photos" : "📷 फ़ोटो अपलोड करें"}</span>
-        <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.pdf" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
-      </label>
+      <div style="display:flex; gap:4px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="openCameraForRow(this, 'GEO')">📍 Geo-Tag Cam</button>
+        <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="openCameraForRow(this, 'LIVE')">📸 Live Cam</button>
+        ${allowGeoGalleryUpload ? `<label class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
+          <span>🖼️ Gallery (Geo)</span>
+          <input type="file" accept="image/jpeg" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
+        </label>` : ""}
+      </div>
       <div class="kpi-photo-preview" style="margin-top:4px;"></div>
     </td>
   `;
@@ -651,6 +655,12 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   document.getElementById("districtDirectiveCard").classList.toggle("hidden", !isAbsAdmin);
   document.getElementById("adminSystemSettingsCard").classList.toggle("hidden", !isAbsAdmin);
   document.getElementById("auditLogCard").classList.toggle("hidden", !isAbsAdmin);
+  const pPolCard = document.getElementById("photoPolicyCard");
+  if (pPolCard) pPolCard.classList.toggle("hidden", !isAbsAdmin);
+  const chkPol = document.getElementById("toggleGalleryGeoPerm");
+  if (chkPol) chkPol.checked = !!allowGeoGalleryUpload;
+  const lblPol = document.getElementById("galleryPermStatusLabel");
+  if (lblPol) lblPol.textContent = allowGeoGalleryUpload ? "ON (Geo-Tagged Gallery Enabled)" : "OFF (Live Camera Only)";
   document.getElementById("navDeletedBtn").classList.toggle("hidden", !isAbsAdmin);
   document.getElementById("navTargetsBtn").classList.toggle("hidden", !(isAbsAdmin || currentUser.role === "BPM" || currentUser.role === "BLOCK_COORD"));
   const jmpBtn = document.getElementById("jumpToSetTargetBtn");
@@ -747,6 +757,10 @@ async function syncData() {
     allReports = data.reports || [];
     allUsers = data.users || [];
     allTargets = data.targets || [];
+    if (typeof data.allowGeoGalleryUpload === "boolean") {
+      allowGeoGalleryUpload = data.allowGeoGalleryUpload;
+      localStorage.setItem("bihaan_allow_geo_gallery", allowGeoGalleryUpload ? "true" : "false");
+    }
     mergeLocalTargets_();
     gsheetMasterUrl = data.gsheetUrl || localStorage.getItem("bihaan_surguja_gsheet_url") || "";
     if (data.gsheetUrl) localStorage.setItem("bihaan_surguja_gsheet_url", data.gsheetUrl);
@@ -1496,11 +1510,12 @@ function buildDynamicKpiForm(existingData = null) {
         <td>
           <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:4px;">${escHtml(localizeSchemaText_(kpi.evidence))}</div>
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="openGeoCameraForRow(this)">📍 Geo Cam</button>
-            <label class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
-              <span data-i18n="uploadPhotosBtn">${currentLang === "en" ? "📷 Geo File" : "📷 जिओ फ़ोटो"}</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
-            </label>
+            <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="openCameraForRow(this, 'GEO')">📍 Geo-Tag Cam</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="openCameraForRow(this, 'LIVE')">📸 Live Cam</button>
+            ${allowGeoGalleryUpload ? `<label class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
+              <span>🖼️ Gallery (Geo)</span>
+              <input type="file" accept="image/jpeg" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
+            </label>` : ""}
           </div>
           <div class="kpi-photo-preview" style="margin-top:4px;"></div>
         </td>
@@ -1592,8 +1607,78 @@ function renderKpiPhotosPreview_(tr) {
 
 
 let activeGeoRowTr = null;
+let activeCameraMode = "GEO"; // "GEO" (Geo-Tagged Camera) or "LIVE" (In-App Live Camera)
 let geoCameraStream = null;
 let currentGeoStamp = { lat: null, lon: null, acc: null, tempC: null, timestamp: "" };
+let allowGeoGalleryUpload = localStorage.getItem("bihaan_allow_geo_gallery") === "true";
+
+async function savePhotoPolicySetting(enabled) {
+  if (!currentUser || !currentUser.isAbsoluteAdmin) return;
+  allowGeoGalleryUpload = !!enabled;
+  localStorage.setItem("bihaan_allow_geo_gallery", allowGeoGalleryUpload ? "true" : "false");
+  const lbl = document.getElementById("galleryPermStatusLabel");
+  if (lbl) lbl.textContent = allowGeoGalleryUpload ? "ON (Geo-Tagged Gallery Enabled)" : "OFF (Live Camera Only)";
+  if (!document.getElementById("tabEntry").classList.contains("hidden")) {
+    buildDynamicKpiForm();
+  }
+  try {
+    const res = await apiRequest({ action: "saveSystemPolicy", allowGeoGalleryUpload });
+    if (res && res.ok) {
+      showAlert("globalAlert", res.message || "Photo upload policy updated.", "success");
+    }
+  } catch (e) {}
+}
+
+// Extract EXIF GPS tag from JPEG ArrayBuffer to verify genuine geo-tagged gallery photos
+function hasExifGpsTag_(arrayBuffer) {
+  try {
+    const view = new DataView(arrayBuffer);
+    if (view.byteLength < 4 || view.getUint16(0, false) !== 0xFFD8) return false;
+    let offset = 2;
+    while (offset + 4 < view.byteLength) {
+      const marker = view.getUint16(offset, false);
+      offset += 2;
+      if (marker === 0xFFE1) { // APP1 EXIF
+        const len = view.getUint16(offset, false);
+        const end = Math.min(view.byteLength, offset + len);
+        let ascii = "";
+        for (let i = offset + 2; i < end; i++) {
+          const c = view.getUint8(i);
+          if (c >= 32 && c <= 126) ascii += String.fromCharCode(c);
+        }
+        // Standard EXIF GPS IFD markers or GPS tags
+        if (ascii.includes("Exif") && (ascii.includes("GPS") || /\b[NS]\b.*\b[EW]\b/.test(ascii))) {
+          return true;
+        }
+        // Also check TIFF IFD tag 0x8825 (GPSInfoIFDPointer)
+        const tiffStart = offset + 8;
+        if (tiffStart + 8 < end) {
+          const endian = view.getUint16(tiffStart, false);
+          const little = endian === 0x4949;
+          const ifdOffset = view.getUint32(tiffStart + 4, little);
+          const dirStart = tiffStart + ifdOffset;
+          if (dirStart + 2 < end) {
+            const entries = view.getUint16(dirStart, little);
+            for (let e = 0; e < entries; e++) {
+              const entOff = dirStart + 2 + e * 12;
+              if (entOff + 2 <= end) {
+                const tag = view.getUint16(entOff, little);
+                if (tag === 0x8825) return true; // GPS IFD Pointer tag
+              }
+            }
+          }
+        }
+        offset += len;
+      } else if ((marker & 0xFF00) !== 0xFF00) {
+        break;
+      } else {
+        const len = view.getUint16(offset, false);
+        offset += len;
+      }
+    }
+  } catch (e) {}
+  return false;
+}
 
 async function fetchLiveTempC_(lat, lon) {
   try {
@@ -1612,10 +1697,12 @@ function refreshGeoLock() {
   const stEl = document.getElementById("geoCameraStatus");
   currentGeoStamp.timestamp = new Date().toLocaleString("en-IN", { hour12: true });
   if (!navigator.geolocation) {
-    if (stEl) stEl.textContent = "GPS not supported on this device.";
+    if (stEl) stEl.textContent = activeCameraMode === "GEO"
+      ? "GPS not supported on this browser."
+      : "Live Camera ready (no GPS required).";
     return;
   }
-  if (stEl) stEl.textContent = "Locking GPS coordinates...";
+  if (stEl) stEl.textContent = activeCameraMode === "GEO" ? "Locking GPS coordinates..." : "Live Camera ready • Checking optional GPS...";
   navigator.geolocation.getCurrentPosition(
     async (pos) => {
       currentGeoStamp.lat = pos.coords.latitude.toFixed(6);
@@ -1629,96 +1716,189 @@ function refreshGeoLock() {
       }
     },
     (err) => {
-      if (stEl) stEl.textContent = "⚠️ Enable Location/GPS permission to capture geo-tagged photos (" + err.message + ").";
+      if (stEl) {
+        stEl.textContent = activeCameraMode === "GEO"
+          ? "⚠️ Turn ON Location/GPS permission to capture geo-tagged photos (" + err.message + ")."
+          : "📷 Live Camera ready (GPS unavailable: " + err.message + ").";
+      }
     },
-    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
   );
 }
 
-async function openGeoCameraForRow(btnEl) {
+async function openCameraForRow(btnEl, mode = "GEO") {
   activeGeoRowTr = btnEl ? btnEl.closest("tr") : null;
+  activeCameraMode = mode;
   const modal = document.getElementById("geoCameraModal");
+  const titleEl = document.getElementById("cameraModalTitle");
+  const refGpsBtn = document.getElementById("refreshGpsBtn");
   const video = document.getElementById("geoCameraVideo");
-  const canvas = document.getElementById("geoCameraCanvas");
   if (!modal || !video) return;
-  if (canvas) canvas.classList.add("hidden");
-  video.classList.remove("hidden");
+
+  if (titleEl) {
+    titleEl.textContent = mode === "GEO"
+      ? (currentLang === "en" ? "📍 Inbuilt Geo-Tag Camera" : "📍 इनबिल्ट जिओ-टैग कैमरा")
+      : (currentLang === "en" ? "📸 In-App Live Camera" : "📸 इन-ऐप लाइव कैमरा");
+  }
+  if (refGpsBtn) refGpsBtn.classList.toggle("hidden", mode !== "GEO");
+
   modal.classList.remove("hidden");
   refreshGeoLock();
 
   try {
+    if (geoCameraStream) {
+      geoCameraStream.getTracks().forEach(t => t.stop());
+      geoCameraStream = null;
+    }
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      geoCameraStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
-        audio: false
-      });
+      try {
+        geoCameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+      } catch (e1) {
+        geoCameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
       video.srcObject = geoCameraStream;
+      await video.play();
+    } else {
+      const stEl = document.getElementById("geoCameraStatus");
+      if (stEl) stEl.textContent = "Tap '📱 Use Phone Camera' below to capture live photo.";
     }
   } catch (err) {
     const stEl = document.getElementById("geoCameraStatus");
-    if (stEl) stEl.textContent = "Camera stream unavailable (" + err.message + "). You can also use 'Geo File' camera button.";
+    if (stEl) stEl.textContent = "Browser camera stream blocked (" + err.message + "). Tap '📱 Use Phone Camera' below to take photo directly.";
   }
 }
 
+function attachPhotoToActiveRow_(photoObj) {
+  if (!activeGeoRowTr) return;
+  let existing = [];
+  try { existing = JSON.parse(activeGeoRowTr.dataset.evidencePhotosJson || "[]"); } catch (e) { existing = []; }
+  existing.push(photoObj);
+  activeGeoRowTr.dataset.evidencePhotosJson = JSON.stringify(existing);
+  activeGeoRowTr.dataset.evidencePhoto = existing[0].dataUrl || existing[0].url || "";
+  activeGeoRowTr.dataset.evidenceFileName = existing.map(x => x.name).join(", ");
+  renderKpiPhotosPreview_(activeGeoRowTr);
+  queueOfflinePhotoForLaterSync_(photoObj);
+}
+
+function queueOfflinePhotoForLaterSync_(photoObj) {
+  const key = "bihaan_surguja_offline_photos";
+  let q = [];
+  try { q = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) { q = []; }
+  q.push({
+    savedAt: new Date().toISOString(),
+    name: photoObj.name,
+    geoTagged: !!photoObj.geoTagged,
+    lat: photoObj.lat || "",
+    lon: photoObj.lon || "",
+    timestamp: photoObj.timestamp || "",
+    pendingUpload: !navigator.onLine
+  });
+  localStorage.setItem(key, JSON.stringify(q.slice(-100)));
+}
+
+function burnStampAndSaveCanvas_(sourceImgOrVideo, srcW, srcH) {
+  const canvas = document.createElement("canvas");
+  const maxW = 960;
+  const scale = srcW > maxW ? (maxW / srcW) : 1;
+  canvas.width = Math.round(srcW * scale);
+  canvas.height = Math.round(srcH * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(sourceImgOrVideo, 0, 0, canvas.width, canvas.height);
+
+  const stampTime = new Date().toLocaleString("en-IN", { hour12: true });
+  const hasGps = !!(currentGeoStamp.lat && currentGeoStamp.lon);
+  const boxH = hasGps ? 74 : 48;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+  ctx.fillRect(0, canvas.height - boxH, canvas.width, boxH);
+
+  if (hasGps) {
+    const tempLine = currentGeoStamp.tempC !== null ? `Temp: ${currentGeoStamp.tempC}°C` : "GPS Verified";
+    ctx.fillStyle = "#4ade80";
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText(`GEO-TAGGED • Lat: ${currentGeoStamp.lat}, Lon: ${currentGeoStamp.lon} (±${currentGeoStamp.acc}m)`, 12, canvas.height - boxH + 22);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "13px sans-serif";
+    ctx.fillText(`Date & Time: ${stampTime} | ${tempLine}`, 12, canvas.height - boxH + 44);
+    ctx.fillStyle = "#fde047";
+    ctx.font = "12px sans-serif";
+    ctx.fillText(`CGSRLM Bihaan Surguja Live Field Capture`, 12, canvas.height - boxH + 63);
+  } else {
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 13px sans-serif";
+    ctx.fillText(`LIVE CAMERA • Date & Time: ${stampTime}`, 12, canvas.height - boxH + 20);
+    ctx.fillStyle = "#fde047";
+    ctx.font = "12px sans-serif";
+    ctx.fillText(`CGSRLM Bihaan Surguja Verification`, 12, canvas.height - boxH + 40);
+  }
+
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.76);
+  const prefix = hasGps ? `GeoCam_${currentGeoStamp.lat}_${currentGeoStamp.lon}` : "LiveCam";
+  const fname = `${prefix}_${Date.now()}.jpg`;
+  attachPhotoToActiveRow_({
+    name: fname,
+    type: "image/jpeg",
+    geoTagged: hasGps,
+    lat: currentGeoStamp.lat || "",
+    lon: currentGeoStamp.lon || "",
+    timestamp: stampTime,
+    tempC: currentGeoStamp.tempC,
+    dataUrl: dataUrl,
+    url: ""
+  });
+}
+
 function captureGeoStampedPhoto() {
-  if (!currentGeoStamp.lat || !currentGeoStamp.lon) {
+  if (activeCameraMode === "GEO" && (!currentGeoStamp.lat || !currentGeoStamp.lon)) {
     alert(currentLang === "en"
-      ? "Geo-tag lock required! Please allow GPS/Location first so the photo is geo-tagged."
-      : "जिओ-टैग लॉक आवश्यक है! कृपया पहले GPS/Location की अनुमति दें ताकि फ़ोटो जिओ-टैग हो सके।");
+      ? "GPS location is required for Geo-Tag Camera. Please enable Location/GPS or use '📸 Live Cam'."
+      : "जिओ-टैग कैमरा के लिए GPS लोकेशन आवश्यक है। कृपया Location चालू करें या '📸 Live Cam' चुनें।");
     refreshGeoLock();
     return;
   }
   const video = document.getElementById("geoCameraVideo");
   if (!video || !video.videoWidth) {
-    alert("Camera is still starting. Please try again.");
+    alert(currentLang === "en"
+      ? "Live preview unavailable on this browser. Please tap '📱 Use Phone Camera' button right next to Capture."
+      : "इस ब्राउज़र पर लाइव प्रिव्यू उपलब्ध नहीं है। कृपया बगल में दिए गए '📱 Use Phone Camera' बटन पर टैप करें।");
     return;
   }
-  const canvas = document.createElement("canvas");
-  const maxW = 960;
-  const scale = video.videoWidth > maxW ? (maxW / video.videoWidth) : 1;
-  canvas.width = Math.round(video.videoWidth * scale);
-  canvas.height = Math.round(video.videoHeight * scale);
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-  // Burn Geo-Tag Overlay Banner (Lat, Lon, Date/Time, Temp)
-  const stampTime = new Date().toLocaleString("en-IN", { hour12: true });
-  const tempLine = currentGeoStamp.tempC !== null ? `Temp: ${currentGeoStamp.tempC}°C` : "Temp: GPS-Verified";
-  const boxH = 74;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
-  ctx.fillRect(0, canvas.height - boxH, canvas.width, boxH);
-  ctx.fillStyle = "#4ade80";
-  ctx.font = "bold 14px sans-serif";
-  ctx.fillText(`GEO-TAGGED • Lat: ${currentGeoStamp.lat}, Lon: ${currentGeoStamp.lon} (±${currentGeoStamp.acc}m)`, 12, canvas.height - boxH + 22);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "13px sans-serif";
-  ctx.fillText(`Date & Time: ${stampTime} | ${tempLine}`, 12, canvas.height - boxH + 44);
-  ctx.fillStyle = "#fde047";
-  ctx.font = "12px sans-serif";
-  ctx.fillText(`CGSRLM Bihaan Surguja Field Verification`, 12, canvas.height - boxH + 63);
-
-  const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
-  if (activeGeoRowTr) {
-    let existing = [];
-    try { existing = JSON.parse(activeGeoRowTr.dataset.evidencePhotosJson || "[]"); } catch (e) { existing = []; }
-    const fname = `GeoTag_${currentGeoStamp.lat}_${currentGeoStamp.lon}_${Date.now()}.jpg`;
-    existing.push({
-      name: fname,
-      type: "image/jpeg",
-      geoTagged: true,
-      lat: currentGeoStamp.lat,
-      lon: currentGeoStamp.lon,
-      timestamp: stampTime,
-      tempC: currentGeoStamp.tempC,
-      dataUrl: dataUrl,
-      url: ""
-    });
-    activeGeoRowTr.dataset.evidencePhotosJson = JSON.stringify(existing);
-    activeGeoRowTr.dataset.evidencePhoto = existing[0].dataUrl || existing[0].url || "";
-    activeGeoRowTr.dataset.evidenceFileName = existing.map(x => x.name).join(", ");
-    renderKpiPhotosPreview_(activeGeoRowTr);
-  }
+  burnStampAndSaveCanvas_(video, video.videoWidth, video.videoHeight);
   closeGeoCameraModal();
+  if (!navigator.onLine) {
+    showAlert("globalAlert", currentLang === "en" ? "Photo saved offline on device. It will upload automatically when internet reconnects." : "फ़ोटो ऑफ़लाइन सुरक्षित हो गई है। इंटरनेट जुड़ते ही स्वतः अपलोड हो जाएगी।", "success");
+  }
+}
+
+function handleDirectPhoneCameraCapture(fileInput) {
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) return;
+  if (activeCameraMode === "GEO" && (!currentGeoStamp.lat || !currentGeoStamp.lon)) {
+    alert(currentLang === "en"
+      ? "GPS location is required for Geo-Tag Camera. Please enable Location/GPS first."
+      : "जिओ-टैग कैमरा के लिए कृपया पहले GPS/Location चालू करें।");
+    refreshGeoLock();
+    fileInput.value = "";
+    return;
+  }
+  const img = new Image();
+  const objUrl = URL.createObjectURL(file);
+  img.onload = () => {
+    URL.revokeObjectURL(objUrl);
+    burnStampAndSaveCanvas_(img, img.width, img.height);
+    fileInput.value = "";
+    closeGeoCameraModal();
+    if (!navigator.onLine) {
+      showAlert("globalAlert", currentLang === "en" ? "Photo saved offline on device. It will upload automatically when internet reconnects." : "फ़ोटो ऑफ़लाइन सुरक्षित हो गई है। इंटरनेट जुड़ते ही स्वतः अपलोड हो जाएगी।", "success");
+    }
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(objUrl);
+    fileInput.value = "";
+  };
+  img.src = objUrl;
 }
 
 function closeGeoCameraModal() {
@@ -1731,6 +1911,11 @@ function closeGeoCameraModal() {
 }
 
 async function handleKpiEvidenceUpload(fileInput) {
+  if (!allowGeoGalleryUpload) {
+    showAlert("globalAlert", currentLang === "en" ? "Gallery upload is disabled by DMMU/Admin. Only live camera capture is allowed." : "DMMU/एडमिन द्वारा गैलरी अपलोड बंद है। केवल लाइव कैमरा फ़ोटो स्वीकार्य है।", "danger");
+    fileInput.value = "";
+    return;
+  }
   const files = Array.from(fileInput.files || []);
   if (!files.length) return;
   const tr = fileInput.closest("tr");
@@ -1740,13 +1925,14 @@ async function handleKpiEvidenceUpload(fileInput) {
   try { existing = JSON.parse(tr.dataset.evidencePhotosJson || "[]"); } catch (e) { existing = []; }
 
   for (const file of files) {
-    const looksGeoTagged = /geo|gps|lat|lon|cam|img_|pxl_|202[0-9]/i.test(file.name || "");
-    if (!looksGeoTagged) {
-      showAlert("globalAlert", (currentLang === "en" ? "Only geo-tagged camera photos are allowed. Use '📍 Geo Cam' or a geo-tagged camera image: " : "केवल जिओ-टैग कैमरा फ़ोटो ही स्वीकार्य है। '📍 Geo Cam' का उपयोग करें: ") + file.name, "danger");
-      continue;
-    }
     if (file.size > 10 * 1024 * 1024) {
       showAlert("globalAlert", "File too large (>10 MB): " + file.name, "danger");
+      continue;
+    }
+    const buf = await file.arrayBuffer();
+    const hasExifGps = hasExifGpsTag_(buf);
+    if (!hasExifGps) {
+      showAlert("globalAlert", (currentLang === "en" ? "Rejected: This gallery photo has no EXIF GPS geo-tag metadata: " : "अस्वीकृत: इस गैलरी फ़ोटो में GPS जिओ-टैग डेटा नहीं है: ") + file.name, "danger");
       continue;
     }
     try {
@@ -1754,6 +1940,7 @@ async function handleKpiEvidenceUpload(fileInput) {
       existing.push({
         name: file.name,
         type: file.type || "image/jpeg",
+        geoTagged: true,
         dataUrl: dataUrl,
         url: ""
       });
@@ -1768,6 +1955,10 @@ async function handleKpiEvidenceUpload(fileInput) {
   fileInput.value = "";
   renderKpiPhotosPreview_(tr);
 }
+
+window.addEventListener("online", () => {
+  flushOfflineQueue().catch(() => {});
+});
 
 function removeKpiPhotoAt(btnEl, idx) {
   const tr = btnEl.closest("tr");

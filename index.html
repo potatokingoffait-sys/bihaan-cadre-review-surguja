@@ -656,6 +656,26 @@
           </div>
         </div>
 
+
+        <!-- DMMU & Above: Photo Upload Policy Control -->
+        <div id="photoPolicyCard" class="card" style="margin-top:0.75rem;">
+          <div class="card-header">
+            <div class="card-title">📷 Field Photo Upload Policy (DMMU / Zilla CEO / Developer Control)</div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+              <div style="font-weight:700; font-size:0.88rem;">Allow Geo-Tagged Gallery Image Upload</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);">
+                When OFF (Default): Cadres can ONLY capture live photos using the in-app Geo-Tag Camera or Live Camera. When ON: Cadres also see a Gallery option that accepts only EXIF geo-tagged photos.
+              </div>
+            </div>
+            <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:700; margin:0;">
+              <input type="checkbox" id="toggleGalleryGeoPerm" onchange="savePhotoPolicySetting(this.checked)" style="width:18px; height:18px;" />
+              <span id="galleryPermStatusLabel">OFF (Live Camera Only)</span>
+            </label>
+          </div>
+        </div>
+
         <div class="card" id="auditLogCard">
           <div class="card-header">
             <div class="card-title">सुरक्षा ऑडिट लॉग (Security & Change Trail)</div>
@@ -815,21 +835,27 @@
   </div>
 
 
-  <!-- INBUILT GEO-TAG CAMERA MODAL (Captures Photo + GPS + Date/Time + Temperature) -->
-  <div id="geoCameraModal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.84); z-index:1000; display:flex; align-items:center; justify-content:center; padding:0.85rem;">
-    <div class="card" style="width:100%; max-width:520px; max-height:92vh; overflow-y:auto; margin:0;">
+  <!-- INBUILT CAMERA MODAL (Supports Geo-Tagged Camera + Standard Live Camera + Offline Queue) -->
+  <div id="geoCameraModal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.86); z-index:1000; display:flex; align-items:center; justify-content:center; padding:0.75rem;">
+    <div class="card" style="width:100%; max-width:500px; max-height:92vh; overflow-y:auto; margin:0;">
       <div class="card-header">
-        <div class="card-title">📍 Inbuilt Geo-Tag Camera</div>
+        <div class="card-title" id="cameraModalTitle">📍 Inbuilt Geo-Tag Camera</div>
         <button type="button" class="btn btn-danger btn-sm" onclick="closeGeoCameraModal()">✕ Close</button>
       </div>
-      <div id="geoCameraStatus" class="alert" style="margin-bottom:0.65rem; font-size:0.78rem;">Acquiring GPS location & camera...</div>
-      <div style="position:relative; width:100%; background:#000; border-radius:10px; overflow:hidden; margin-bottom:0.75rem;">
-        <video id="geoCameraVideo" autoplay playsinline style="width:100%; max-height:300px; object-fit:cover; display:block;"></video>
-        <canvas id="geoCameraCanvas" class="hidden" style="width:100%;"></canvas>
+      <div id="geoCameraStatus" class="alert" style="margin-bottom:0.65rem; font-size:0.78rem;">Starting camera & GPS...</div>
+      <div style="position:relative; width:100%; background:#000; border-radius:10px; overflow:hidden; margin-bottom:0.75rem; min-height:180px;">
+        <video id="geoCameraVideo" autoplay playsinline muted style="width:100%; max-height:290px; object-fit:cover; display:block;"></video>
       </div>
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" onclick="captureGeoStampedPhoto()">📸 Capture Geo-Tagged Photo</button>
-        <button type="button" class="btn btn-outline" onclick="refreshGeoLock()">🛰️ Refresh GPS & Temp</button>
+        <button type="button" class="btn btn-primary" id="captureLiveBtn" onclick="captureGeoStampedPhoto()">📸 Capture Photo</button>
+        <label class="btn btn-outline" style="margin:0; cursor:pointer;">
+          <span>📱 Use Phone Camera</span>
+          <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleDirectPhoneCameraCapture(this)" />
+        </label>
+        <button type="button" class="btn btn-outline" id="refreshGpsBtn" onclick="refreshGeoLock()">🛰️ Refresh GPS</button>
+      </div>
+      <div style="font-size:0.74rem; color:var(--text-muted); margin-top:0.55rem;">
+        Offline-ready: Photos are saved locally on your phone if offline and upload automatically when internet reconnects.
       </div>
     </div>
   </div>
