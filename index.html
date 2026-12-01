@@ -814,5 +814,25 @@
     </div>
   </div>
 
+
+  <!-- INBUILT GEO-TAG CAMERA MODAL (Captures Photo + GPS + Date/Time + Temperature) -->
+  <div id="geoCameraModal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.84); z-index:1000; display:flex; align-items:center; justify-content:center; padding:0.85rem;">
+    <div class="card" style="width:100%; max-width:520px; max-height:92vh; overflow-y:auto; margin:0;">
+      <div class="card-header">
+        <div class="card-title">📍 Inbuilt Geo-Tag Camera</div>
+        <button type="button" class="btn btn-danger btn-sm" onclick="closeGeoCameraModal()">✕ Close</button>
+      </div>
+      <div id="geoCameraStatus" class="alert" style="margin-bottom:0.65rem; font-size:0.78rem;">Acquiring GPS location & camera...</div>
+      <div style="position:relative; width:100%; background:#000; border-radius:10px; overflow:hidden; margin-bottom:0.75rem;">
+        <video id="geoCameraVideo" autoplay playsinline style="width:100%; max-height:300px; object-fit:cover; display:block;"></video>
+        <canvas id="geoCameraCanvas" class="hidden" style="width:100%;"></canvas>
+      </div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" onclick="captureGeoStampedPhoto()">📸 Capture Geo-Tagged Photo</button>
+        <button type="button" class="btn btn-outline" onclick="refreshGeoLock()">🛰️ Refresh GPS & Temp</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

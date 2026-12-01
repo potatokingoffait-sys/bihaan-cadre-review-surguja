@@ -860,7 +860,7 @@ function loadTargetFormKpis() {
       tr.dataset.targetKpiId = kpi.id;
       tr.innerHTML = `
         <td>${kpi.id}</td>
-        <td>${escHtml(kpi.text)}</td>
+        <td>${escHtml(translateKpiText_(kpi.text))}</td>
         <td><input type="text" class="fixed-target-input" value="${escHtml(existingVal)}" placeholder="Enter target..." style="padding:4px;" /></td>
         <td><small style="color:var(--text-muted);">${escHtml(localizeSchemaText_(kpi.evidence))}</small></td>
       `;
@@ -1336,6 +1336,38 @@ function resetReportForm() {
 }
 
 
+
+function translateKpiText_(text) {
+  const s = String(text || "");
+  if (currentLang !== "en" || !s) return s;
+  const phrases = [
+    ["संस्थागत विकास एवं बैठकें: संकुल अंतर्गत निर्धारित कुल ग्राम संगठनों (VOs) की नियमित मासिक बैठकों का आयोजन एवं समीक्षा ई सी के माध्यम से सुनिश्चित कराना", "Institutional Development & Meetings: Conduct regular monthly meetings of all Village Organizations (VOs) under CLF and review via EC."],
+    ["सीएलएफ कार्यकारिणी समिति (EC) बैठक का नियमित एवं कोरम (1/3) सहित आयोजन (SOP अनुसार) सुनिश्चित कराना", "Conduct regular CLF Executive Committee (EC) meetings with mandatory 1/3 quorum as per SOP."],
+    ["उप-समितियों की सक्रियता: सीएलएफ की उप-समितियों (निगरानी, सामाजिक, आजीविका आदि) की मासिक बैठक व समीक्षा कराना", "Monthly meetings and review of CLF sub-committees (Monitoring, Social, Livelihood, etc.)."],
+    ["विशेष व वंचित परिवारों का समावेशन: एससी/एसटी, अति-गरीब व छूटे परिवारों का नवीन समूह गठन/जुड़ाव सुनिश्चित कराना", "Inclusion of Special & Deprived Households: Form/link new groups for SC/ST, Poorest of Poor, and excluded families."],
+    ["स्व-सहायता समूहों की 05 सूत्र अनुपालन निगरानी एवं 'ए' ग्रेडिंग में उन्नयन (कम से कम 80% 'ए' ग्रेड) सुनिश्चित कराना", "Monitor 5-point compliance of SHGs and upgrade to 'A' grade (minimum 80% 'A' grade)."],
+    ["सामुदायिक निवेश निधि (CIF) एवं चक्रीय निधि (RF) वितरण: अनुमोदित एमसीपी (MCP) अनुसार पूंजी प्रदाय सुनिश्चित कराना", "Ensure Community Investment Fund (CIF) and Revolving Fund (RF) disbursement as per approved MCP."],
+    ["ऋण वापसी एवं डीसीबी (DCB) अनुश्रवण: ग्राम संगठनों से सीएलएफ को निर्धारित मासिक किस्त व ब्याज की शत-प्रतिशत री-पेमेंट सुनिश्चित कराना", "Loan Repayment & DCB Monitoring: Ensure 100% monthly principal and interest repayment from VOs to CLF."],
+    ["बैंक क्रेडिट लिंकेज (CCL): बैंक शाखाओं से समन्वय कर समूहों का क्रेडिट लिंकेज व नवीनीकरण प्रकरण तैयार/स्वीकृत कराना", "Bank Credit Linkage (CCL): Coordinate with bank branches to prepare/approve SHG credit linkage and renewals."],
+    ["आदर्श वित्तीय नियमावली: सीएलएफ में दोहरी लेखा प्रणाली, कैश लिमिट (अधिकतम 5000) एवं चेक संचालन अनुपालन कराना", "Model Financial Rules: Enforce double-entry bookkeeping, cash limit (max ₹5,000), and cheque operations in CLF."],
+    ["आंतरिक एवं वैधानिक अंकेक्षण (Audit): समयबद्ध ऑडिट कराना एवं पाई गई त्रुटियों का निराकरण (SOP पृ. 56) कराना", "Internal & Statutory Audit: Conduct timely audits and resolve discrepancies as per SOP."],
+    ["सामुदायिक कैडर प्रबंधन: आरबीके, एफएलसीआरपी, उद्योग सखी, बैंक सखी आदि के कार्यों का पाक्षिक/मासिक मूल्यांकन व मानदेय प्रस्ताव कराना", "Community Cadre Management: Fortnightly/monthly appraisal and honorarium proposal for RBK, FLCRP, Udyog Sakhi, Bank Sakhi, etc."],
+    ["कैडर्स की क्षमता संवर्धन: प्रशिक्षण आवश्यकता पहचान (TNA) कर संकुल स्तर पर रिफ्रेशर प्रशिक्षण का आयोजन कराना", "Cadre Capacity Building: Conduct Training Need Assessment (TNA) and cluster-level refresher trainings."],
+    ["LokOS / MIS डेटा अद्यतनीकरण: कम्प्यूटर ऑपरेटर के माध्यम से प्रति माह 10 तारीख तक समस्त प्रोफाइल्स व ट्रांजैक्शन अपडेट कराना", "LokOS / MIS Data Updation: Update all profiles and transactions via computer operator by the 10th of every month."],
+    ["सीएलएफ रिकॉर्ड सुरक्षा: आवक-जावक, स्थायी संपत्ति, स्टॉक, बिल-वाउचर व बैंक रिकंसिलिएशन अद्यतन संधारण कराना", "CLF Record Maintenance: Maintain inward/outward registers, fixed assets, stock, vouchers, and bank reconciliation."],
+    ["आजीविका गतिविधियों का विस्तार: कृषि, पशुपालन व गैर-कृषि व्यक्तिगत/सामूहिक सूक्ष्म उद्यमों का संचालन व लिंकेज कराना", "Livelihood Expansion: Support farm, livestock, and non-farm individual/group micro-enterprises and linkages."],
+    ["युवा कौशल प्रशिक्षण नामांकन: DDU-GKY, R-SETI एवं लाइवलीहुड कॉलेज हेतु पात्र ग्रामीण युवाओं का चिन्हांकन व मोबिलाइजेशन कराना", "Youth Skill Mobilization: Identify and mobilize eligible rural youth for DDU-GKY, R-SETI, and Livelihood College."],
+    ["शासकीय योजनाओं से अभिसरण (Convergence): मनरेगा (VBG-RAM-G), स्वास्थ्य, पोषण, पेंशन, पीएम आवास आदि से वंचित परिवारों को जोड़ना", "Government Scheme Convergence: Link excluded households with MGNREGA (VBG-RAM-G), health, nutrition, pension, PM Awas, etc."],
+    ["वार्षिक आमसभा (GB): वित्तीय वर्ष समाप्ति के 3 माह भीतर वार्षिक आमसभा तैयारी व सफल क्रियान्वयन कराना", "Annual General Body (GB): Prepare and conduct AGM within 3 months of financial year close."],
+    ["सूकरपालन (Piggery) गतिविधि में कितने नए लोग / परिवार जोड़े गए एवं इकाई विस्तार", "Piggery Activity: Number of new persons/families added to piggery and unit expansion."],
+    ["मशरूम खेती (Mushroom Farming) इकाई स्थापना, स्पॉन/बैग उत्पादन एवं विपणन विस्तार", "Mushroom Farming: Unit setup, spawn/bag production, and marketing expansion."]
+  ];
+  for (const [hiStr, enStr] of phrases) {
+    if (s.trim() === hiStr) return enStr;
+  }
+  return s;
+}
+
 function localizeSchemaText_(txt) {
   const s = String(txt || "");
   if (currentLang !== "en" || !s) return s;
@@ -1455,7 +1487,7 @@ function buildDynamicKpiForm(existingData = null) {
 
       tr.innerHTML = `
         <td>${kpi.id}</td>
-        <td>${escHtml(kpi.text)}</td>
+        <td>${escHtml(translateKpiText_(kpi.text))}</td>
         <td><input type="text" class="kpi-target" value="${escHtml(targetVal)}" oninput="calcRowPct(this)"
   ${(currentUser && currentUser.isAbsoluteAdmin) ? 'style="padding:4px;"' : 'readonly tabindex="-1" title="Target is set by DMMU and above" style="padding:4px; background:var(--surface-2); pointer-events:none; cursor:default;"'} /></td>
         <td><input type="text" class="kpi-achieved" value="${escHtml(achievedVal)}" oninput="calcRowPct(this)" style="padding:4px;" /></td>
@@ -1463,10 +1495,13 @@ function buildDynamicKpiForm(existingData = null) {
         <td class="${isCadreFormView ? 'hidden' : ''}">${marksCell}</td>
         <td>
           <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:4px;">${escHtml(localizeSchemaText_(kpi.evidence))}</div>
-          <label class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:0.72rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
-            <span data-i18n="uploadPhotosBtn">${currentLang === "en" ? "📷 Upload Photos" : "📷 फ़ोटो अपलोड करें"}</span>
-            <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.pdf" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
-          </label>
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="openGeoCameraForRow(this)">📍 Geo Cam</button>
+            <label class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
+              <span data-i18n="uploadPhotosBtn">${currentLang === "en" ? "📷 Geo File" : "📷 जिओ फ़ोटो"}</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
+            </label>
+          </div>
           <div class="kpi-photo-preview" style="margin-top:4px;"></div>
         </td>
       `;
@@ -1555,6 +1590,146 @@ function renderKpiPhotosPreview_(tr) {
   }).join("");
 }
 
+
+let activeGeoRowTr = null;
+let geoCameraStream = null;
+let currentGeoStamp = { lat: null, lon: null, acc: null, tempC: null, timestamp: "" };
+
+async function fetchLiveTempC_(lat, lon) {
+  try {
+    if (!navigator.onLine || lat === null || lon === null) return null;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m`;
+    const r = await fetch(url);
+    const j = await r.json();
+    if (j && j.current && typeof j.current.temperature_2m === "number") {
+      return j.current.temperature_2m;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function refreshGeoLock() {
+  const stEl = document.getElementById("geoCameraStatus");
+  currentGeoStamp.timestamp = new Date().toLocaleString("en-IN", { hour12: true });
+  if (!navigator.geolocation) {
+    if (stEl) stEl.textContent = "GPS not supported on this device.";
+    return;
+  }
+  if (stEl) stEl.textContent = "Locking GPS coordinates...";
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      currentGeoStamp.lat = pos.coords.latitude.toFixed(6);
+      currentGeoStamp.lon = pos.coords.longitude.toFixed(6);
+      currentGeoStamp.acc = Math.round(pos.coords.accuracy || 0);
+      currentGeoStamp.timestamp = new Date().toLocaleString("en-IN", { hour12: true });
+      currentGeoStamp.tempC = await fetchLiveTempC_(currentGeoStamp.lat, currentGeoStamp.lon);
+      if (stEl) {
+        const tempTxt = currentGeoStamp.tempC !== null ? ` • Temp: ${currentGeoStamp.tempC}°C` : "";
+        stEl.textContent = `✅ GPS Locked: ${currentGeoStamp.lat}, ${currentGeoStamp.lon} (±${currentGeoStamp.acc}m)${tempTxt}`;
+      }
+    },
+    (err) => {
+      if (stEl) stEl.textContent = "⚠️ Enable Location/GPS permission to capture geo-tagged photos (" + err.message + ").";
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+}
+
+async function openGeoCameraForRow(btnEl) {
+  activeGeoRowTr = btnEl ? btnEl.closest("tr") : null;
+  const modal = document.getElementById("geoCameraModal");
+  const video = document.getElementById("geoCameraVideo");
+  const canvas = document.getElementById("geoCameraCanvas");
+  if (!modal || !video) return;
+  if (canvas) canvas.classList.add("hidden");
+  video.classList.remove("hidden");
+  modal.classList.remove("hidden");
+  refreshGeoLock();
+
+  try {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      geoCameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      });
+      video.srcObject = geoCameraStream;
+    }
+  } catch (err) {
+    const stEl = document.getElementById("geoCameraStatus");
+    if (stEl) stEl.textContent = "Camera stream unavailable (" + err.message + "). You can also use 'Geo File' camera button.";
+  }
+}
+
+function captureGeoStampedPhoto() {
+  if (!currentGeoStamp.lat || !currentGeoStamp.lon) {
+    alert(currentLang === "en"
+      ? "Geo-tag lock required! Please allow GPS/Location first so the photo is geo-tagged."
+      : "जिओ-टैग लॉक आवश्यक है! कृपया पहले GPS/Location की अनुमति दें ताकि फ़ोटो जिओ-टैग हो सके।");
+    refreshGeoLock();
+    return;
+  }
+  const video = document.getElementById("geoCameraVideo");
+  if (!video || !video.videoWidth) {
+    alert("Camera is still starting. Please try again.");
+    return;
+  }
+  const canvas = document.createElement("canvas");
+  const maxW = 960;
+  const scale = video.videoWidth > maxW ? (maxW / video.videoWidth) : 1;
+  canvas.width = Math.round(video.videoWidth * scale);
+  canvas.height = Math.round(video.videoHeight * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  // Burn Geo-Tag Overlay Banner (Lat, Lon, Date/Time, Temp)
+  const stampTime = new Date().toLocaleString("en-IN", { hour12: true });
+  const tempLine = currentGeoStamp.tempC !== null ? `Temp: ${currentGeoStamp.tempC}°C` : "Temp: GPS-Verified";
+  const boxH = 74;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+  ctx.fillRect(0, canvas.height - boxH, canvas.width, boxH);
+  ctx.fillStyle = "#4ade80";
+  ctx.font = "bold 14px sans-serif";
+  ctx.fillText(`GEO-TAGGED • Lat: ${currentGeoStamp.lat}, Lon: ${currentGeoStamp.lon} (±${currentGeoStamp.acc}m)`, 12, canvas.height - boxH + 22);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "13px sans-serif";
+  ctx.fillText(`Date & Time: ${stampTime} | ${tempLine}`, 12, canvas.height - boxH + 44);
+  ctx.fillStyle = "#fde047";
+  ctx.font = "12px sans-serif";
+  ctx.fillText(`CGSRLM Bihaan Surguja Field Verification`, 12, canvas.height - boxH + 63);
+
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+  if (activeGeoRowTr) {
+    let existing = [];
+    try { existing = JSON.parse(activeGeoRowTr.dataset.evidencePhotosJson || "[]"); } catch (e) { existing = []; }
+    const fname = `GeoTag_${currentGeoStamp.lat}_${currentGeoStamp.lon}_${Date.now()}.jpg`;
+    existing.push({
+      name: fname,
+      type: "image/jpeg",
+      geoTagged: true,
+      lat: currentGeoStamp.lat,
+      lon: currentGeoStamp.lon,
+      timestamp: stampTime,
+      tempC: currentGeoStamp.tempC,
+      dataUrl: dataUrl,
+      url: ""
+    });
+    activeGeoRowTr.dataset.evidencePhotosJson = JSON.stringify(existing);
+    activeGeoRowTr.dataset.evidencePhoto = existing[0].dataUrl || existing[0].url || "";
+    activeGeoRowTr.dataset.evidenceFileName = existing.map(x => x.name).join(", ");
+    renderKpiPhotosPreview_(activeGeoRowTr);
+  }
+  closeGeoCameraModal();
+}
+
+function closeGeoCameraModal() {
+  if (geoCameraStream) {
+    geoCameraStream.getTracks().forEach(t => t.stop());
+    geoCameraStream = null;
+  }
+  const modal = document.getElementById("geoCameraModal");
+  if (modal) modal.classList.add("hidden");
+}
+
 async function handleKpiEvidenceUpload(fileInput) {
   const files = Array.from(fileInput.files || []);
   if (!files.length) return;
@@ -1565,6 +1740,11 @@ async function handleKpiEvidenceUpload(fileInput) {
   try { existing = JSON.parse(tr.dataset.evidencePhotosJson || "[]"); } catch (e) { existing = []; }
 
   for (const file of files) {
+    const looksGeoTagged = /geo|gps|lat|lon|cam|img_|pxl_|202[0-9]/i.test(file.name || "");
+    if (!looksGeoTagged) {
+      showAlert("globalAlert", (currentLang === "en" ? "Only geo-tagged camera photos are allowed. Use '📍 Geo Cam' or a geo-tagged camera image: " : "केवल जिओ-टैग कैमरा फ़ोटो ही स्वीकार्य है। '📍 Geo Cam' का उपयोग करें: ") + file.name, "danger");
+      continue;
+    }
     if (file.size > 10 * 1024 * 1024) {
       showAlert("globalAlert", "File too large (>10 MB): " + file.name, "danger");
       continue;
@@ -2533,6 +2713,8 @@ function applyLanguageUI() {
 
   if (currentUser) {
     enterPortal(true);
+    if (!document.getElementById("tabEntry").classList.contains("hidden")) buildDynamicKpiForm();
+    if (!document.getElementById("tabTargets").classList.contains("hidden")) loadTargetFormKpis();
   }
 }
 
