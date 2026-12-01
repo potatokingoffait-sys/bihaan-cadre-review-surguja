@@ -118,6 +118,10 @@ function updateSubmitterBanner_(rep) {
 }
 
 function addCustomKpiRow() {
+  if (!currentUser || !currentUser.isAbsoluteAdmin) {
+    showAlert("globalAlert", currentLang === "en" ? "Only DMMU, CEO Zilla Panchayat, and Developer can add KPIs." : "केवल DMMU, CEO जिला पंचायत एवं Developer ही नया KPI जोड़ सकते हैं।", "danger");
+    return;
+  }
   const kpiLabel = window.prompt(currentLang === "en" ? "Enter new KPI description (e.g., Piggery new members added / Mushroom farming):" : "नया KPI विवरण दर्ज करें (जैसे: सूकरपालन में जोड़े गए नए लोग / मशरूम खेती):");
   if (!kpiLabel || !kpiLabel.trim()) return;
   const tbody = document.getElementById("dynamicKpiBody");
@@ -667,6 +671,8 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   document.getElementById("navTargetsBtn").classList.toggle("hidden", !(isAbsAdmin || currentUser.role === "BPM" || currentUser.role === "BLOCK_COORD"));
   const jmpBtn = document.getElementById("jumpToSetTargetBtn");
   if (jmpBtn) jmpBtn.classList.toggle("hidden", !isAbsAdmin);
+  const addKpiBtn = document.querySelector('[data-i18n="addCustomKpiBtn"]');
+  if (addKpiBtn) addKpiBtn.classList.toggle("hidden", !isAbsAdmin);
 
   const t = I18N[currentLang] || I18N.en;
   const isCadreUser = currentUser.role === "CADRE";
@@ -1816,25 +1822,19 @@ function burnStampAndSaveCanvas_(sourceImgOrVideo, srcW, srcH) {
   ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
   ctx.fillRect(0, canvas.height - boxH, canvas.width, boxH);
 
-  if (hasGps) {
-    const tempLine = currentGeoStamp.tempC !== null ? `Temp: ${currentGeoStamp.tempC}°C` : "GPS Verified";
-    ctx.fillStyle = "#4ade80";
-    ctx.font = "bold 14px sans-serif";
-    ctx.fillText(`GEO-TAGGED • Lat: ${currentGeoStamp.lat}, Lon: ${currentGeoStamp.lon} (±${currentGeoStamp.acc}m)`, 12, canvas.height - boxH + 22);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "13px sans-serif";
-    ctx.fillText(`Date & Time: ${stampTime} | ${tempLine}`, 12, canvas.height - boxH + 44);
-    ctx.fillStyle = "#fde047";
-    ctx.font = "12px sans-serif";
-    ctx.fillText(`CGSRLM Bihaan Surguja Live Field Capture`, 12, canvas.height - boxH + 63);
-  } else {
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 13px sans-serif";
-    ctx.fillText(`LIVE CAMERA • Date & Time: ${stampTime}`, 12, canvas.height - boxH + 20);
-    ctx.fillStyle = "#fde047";
-    ctx.font = "12px sans-serif";
-    ctx.fillText(`CGSRLM Bihaan Surguja Verification`, 12, canvas.height - boxH + 40);
-  }
+  const coordText = hasGps
+    ? `Lat: ${currentGeoStamp.lat}, Lon: ${currentGeoStamp.lon} (±${currentGeoStamp.acc || 10}m)`
+    : "Coordinates: Pending GPS (Timestamped)";
+  const tempText = currentGeoStamp.tempC !== null ? ` | Temp: ${currentGeoStamp.tempC}°C` : "";
+  ctx.fillStyle = "#4ade80";
+  ctx.font = "bold 14px sans-serif";
+  ctx.fillText(`GEO-STAMP • ${coordText}`, 12, canvas.height - boxH + 22);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "13px sans-serif";
+  ctx.fillText(`Date & Time: ${stampTime}${tempText}`, 12, canvas.height - boxH + 44);
+  ctx.fillStyle = "#fde047";
+  ctx.font = "12px sans-serif";
+  ctx.fillText(`CGSRLM Bihaan Surguja Field Evidence`, 12, canvas.height - boxH + 63);
 
   const dataUrl = canvas.toDataURL("image/jpeg", 0.76);
   const prefix = hasGps ? `GeoCam_${currentGeoStamp.lat}_${currentGeoStamp.lon}` : "LiveCam";
@@ -1875,13 +1875,8 @@ function captureGeoStampedPhoto() {
 function handleDirectPhoneCameraCapture(fileInput) {
   const file = fileInput.files && fileInput.files[0];
   if (!file) return;
-  if (activeCameraMode === "GEO" && (!currentGeoStamp.lat || !currentGeoStamp.lon)) {
-    alert(currentLang === "en"
-      ? "GPS location is required for Geo-Tag Camera. Please enable Location/GPS first."
-      : "जिओ-टैग कैमरा के लिए कृपया पहले GPS/Location चालू करें।");
+  if (!currentGeoStamp.lat || !currentGeoStamp.lon) {
     refreshGeoLock();
-    fileInput.value = "";
-    return;
   }
   const img = new Image();
   const objUrl = URL.createObjectURL(file);
