@@ -526,7 +526,9 @@ function updatePinDots() {
 async function verifyPinAndUnlock() {
   const savedHash = localStorage.getItem(STORAGE_KEYS.PIN_HASH);
   if (!savedHash) {
-    await verifySessionAndEnter();
+    pinBuffer = "";
+    updatePinDots();
+    showAlert("unlockAlert", currentLang === "en" ? "No PIN is set on this device. Sign in with password and set a 4-digit PIN in Settings." : "इस डिवाइस पर कोई PIN सेट नहीं है। पहले पासवर्ड से लॉगिन करें और Settings में 4-अंकों का PIN सेट करें।", "danger");
     return;
   }
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("PIN::" + pinBuffer));
@@ -534,7 +536,7 @@ async function verifyPinAndUnlock() {
   if (hex === savedHash) {
     hideAlert("unlockAlert");
     if (currentUser) {
-      enterPortal();
+      enterPortal(true);
       verifySessionAndEnter();
     } else {
       await verifySessionAndEnter();
@@ -542,7 +544,7 @@ async function verifyPinAndUnlock() {
   } else {
     pinBuffer = "";
     updatePinDots();
-    showAlert("unlockAlert", "गलत PIN! पुनः प्रयास करें।", "danger");
+    showAlert("unlockAlert", currentLang === "en" ? "Incorrect PIN! Try again." : "गलत PIN! पुनः प्रयास करें।", "danger");
   }
 }
 
@@ -1852,11 +1854,7 @@ function burnStampAndSaveCanvas_(sourceImgOrVideo, srcW, srcH) {
 
 function captureGeoStampedPhoto() {
   if (activeCameraMode === "GEO" && (!currentGeoStamp.lat || !currentGeoStamp.lon)) {
-    alert(currentLang === "en"
-      ? "GPS location is required for Geo-Tag Camera. Please enable Location/GPS or use '📸 Live Cam'."
-      : "जिओ-टैग कैमरा के लिए GPS लोकेशन आवश्यक है। कृपया Location चालू करें या '📸 Live Cam' चुनें।");
     refreshGeoLock();
-    return;
   }
   const video = document.getElementById("geoCameraVideo");
   if (!video || !video.videoWidth) {
