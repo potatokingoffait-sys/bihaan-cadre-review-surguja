@@ -629,3 +629,13 @@ html, body {
     text-align: center !important;
   }
 }
+
+.nav-tabs {
+  justify-content: flex-start !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+.card-title, .brand-title, .brand-sub, .alert {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

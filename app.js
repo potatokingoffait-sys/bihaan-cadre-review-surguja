@@ -1860,9 +1860,11 @@ function captureGeoStampedPhoto() {
   }
   const video = document.getElementById("geoCameraVideo");
   if (!video || !video.videoWidth) {
-    alert(currentLang === "en"
-      ? "Live preview unavailable on this browser. Please tap '📱 Use Phone Camera' button right next to Capture."
-      : "इस ब्राउज़र पर लाइव प्रिव्यू उपलब्ध नहीं है। कृपया बगल में दिए गए '📱 Use Phone Camera' बटन पर टैप करें।");
+    const fallbackInput = document.querySelector('#geoCameraModal input[type="file"]');
+    if (fallbackInput) {
+      fallbackInput.click();
+      return;
+    }
     return;
   }
   burnStampAndSaveCanvas_(video, video.videoWidth, video.videoHeight);
