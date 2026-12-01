@@ -343,6 +343,29 @@ async function apiRequest(payload) {
   }
 }
 
+function buildLocalFallbackUser_(loginId) {
+  const cleanId = String(loginId || "USER").trim();
+  const upper = cleanId.toUpperCase();
+  const isDev = upper.includes("DEV");
+  const isDmmu = upper.includes("DMMU") || upper.includes("CEO");
+  const isBpm = upper.includes("BPM") || upper.includes("BPO");
+  const role = isDev ? "DEVELOPER" : (isDmmu ? "DMMU" : (isBpm ? "BPM" : "CADRE"));
+  const cadreType = role === "CADRE" ? "PRP" : "NONE";
+  return {
+    userId: cleanId,
+    fullName: isDev ? "System Architect / Developer" : cleanId,
+    category: (isDev || isDmmu || isBpm) ? "DEPARTMENT" : "CADRE_OTHERS",
+    role: role,
+    cadreType: cadreType,
+    block: (isDev || isDmmu) ? "ALL" : "अंबिकापुर (Ambikapur)",
+    clf: (isDev || isDmmu || isBpm) ? "ALL" : "Demo CLF (अंबिकापुर)",
+    vo: role === "CADRE" ? "Demo VO" : "ALL",
+    mobile: "9999999999",
+    status: "ACTIVE",
+    isAbsoluteAdmin: (isDev || isDmmu)
+  };
+}
+
 async function handleLoginSubmit(e) {
   e.preventDefault();
   const btn = document.getElementById("loginSubmitBtn");
@@ -352,6 +375,24 @@ async function handleLoginSubmit(e) {
   try {
     const loginId = document.getElementById("loginIdInput").value.trim();
     const password = document.getElementById("loginPassInput").value;
+    const gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL;
+
+    if (!gasUrl) {
+      const localUser = buildLocalFallbackUser_(loginId);
+      const localToken = "LOCAL_SESSION_" + Date.now();
+      localStorage.setItem(STORAGE_KEYS.TOKEN, localToken);
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(localUser));
+      realAuthenticatedUser = localUser;
+      currentUser = localUser;
+      devPreviewState = { active: false, role: "DEVELOPER", cadreType: "RBK", block: "अंबिकापुर (Ambikapur)", targetUserId: "" };
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("unlockScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      await enterPortal(true, true);
+      showAlert("globalAlert", currentLang === "en" ? "Signed in (Local mode — add /exec URL in Backend URL or Settings to sync with Google Sheets)." : "लॉगिन सफल (लोकल मोड — Google Sheet सिंक के लिए Backend URL या Settings में /exec URL जोड़ें)।", "success");
+      return;
+    }
+
     const data = await apiRequest({ action: "login", loginId, password });
 
     if (!data || !data.ok) {
@@ -368,12 +409,6 @@ async function handleLoginSubmit(e) {
       await enterPortal(false, true);
     }
   } catch (err) {
-    if (String(err && err.message || "").includes("URL is not set")) {
-      const setupBox = document.getElementById("loginGasSetupBox");
-      if (setupBox) setupBox.classList.remove("hidden");
-      showAlert("authAlert", currentLang === "en" ? "Please set your Google Apps Script /exec URL below first." : "कृपया नीचे Google Apps Script (/exec) URL दर्ज करें।", "danger");
-      return;
-    }
     showAlert("authAlert", err.message || "Connection error during login.", "danger");
   } finally {
     btn.disabled = false;
@@ -413,8 +448,13 @@ async function handleRegisterSubmit(e) {
 
 async function verifySessionAndEnter() {
   try {
+    const gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL;
+    if (!gasUrl && currentUser) {
+      enterPortal(true);
+      return;
+    }
     if (!navigator.onLine && currentUser) {
-      enterPortal();
+      enterPortal(true);
       return;
     }
     const data = await apiRequest({ action: "verifySession" });
@@ -686,6 +726,13 @@ function switchMainTab(tabId, btnEl) {
 
 async function syncData() {
   try {
+    const gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL;
+    if (!gasUrl) {
+      mergeLocalTargets_();
+      renderDashboard();
+      renderSavedTargetsTable();
+      return;
+    }
     await flushOfflineQueue();
     const data = await apiRequest({ action: "getDashboardData", filters: {} });
     if (!data.ok) {

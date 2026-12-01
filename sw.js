@@ -1,4 +1,4 @@
-// CGSRLM Bihaan Surguja v29 - Always fetch fresh HTML/JS/CSS
+// CGSRLM Bihaan Surguja v30 - Always fetch fresh HTML/JS/CSS
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", event => {
   event.waitUntil(
