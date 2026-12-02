@@ -14,7 +14,7 @@ const STORAGE_KEYS = {
   OFFLINE_QUEUE: "bihaan_surguja_offline_queue"
 };
 
-const DEFAULT_GAS_URL = "";
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbwXXFwch9j_j7RUJYfXRYbhNw2Kfv2CddM11yTvgRiyFTS5AAiEU4whatnucrPZ-jW5/exec";
 let currentUser = null;
 let realAuthenticatedUser = null;
 let devPreviewState = { active: false, role: "DEVELOPER", cadreType: "RBK", block: "अंबिकापुर (Ambikapur)", targetUserId: "" };
@@ -661,6 +661,12 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   document.getElementById("districtDirectiveCard").classList.toggle("hidden", !isAbsAdmin);
   document.getElementById("adminSystemSettingsCard").classList.toggle("hidden", !isAbsAdmin);
   document.getElementById("auditLogCard").classList.toggle("hidden", !isAbsAdmin);
+  const sUsersCard = document.getElementById("settingsUsersCard");
+  if (sUsersCard) sUsersCard.classList.toggle("hidden", !(isAbsAdmin || currentUser.role === "BPM" || currentUser.role === "CLF_ADMIN"));
+  const sAuditCard = document.getElementById("settingsAuditLogCard");
+  if (sAuditCard) sAuditCard.classList.toggle("hidden", !isAbsAdmin);
+  const sDelCard = document.getElementById("settingsDeletedCard");
+  if (sDelCard) sDelCard.classList.toggle("hidden", !isAbsAdmin);
   const pPolCard = document.getElementById("photoPolicyCard");
   if (pPolCard) pPolCard.classList.toggle("hidden", !isAbsAdmin);
   const chkPol = document.getElementById("toggleGalleryGeoPerm");
@@ -714,7 +720,8 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   document.getElementById("setFullName").value = currentUser.fullName;
   document.getElementById("setMobile").value = currentUser.mobile || "";
   document.getElementById("adminGasUrl").value = localStorage.getItem(STORAGE_KEYS.GAS_URL) || "";
-  const cachedGsUrl = localStorage.getItem("bihaan_surguja_gsheet_url") || "";
+  const rawCachedGs = localStorage.getItem("bihaan_surguja_gsheet_url") || "";
+  const cachedGsUrl = isValidGoogleSheetUrl_(rawCachedGs) ? rawCachedGs : "";
   if (isAbsAdmin && cachedGsUrl) {
     const aBtn = document.getElementById("adminGsheetBtn");
     if (aBtn) aBtn.href = cachedGsUrl;
@@ -738,7 +745,7 @@ function switchMainTab(tabId, btnEl) {
   document.getElementById(tabId).classList.remove("hidden");
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
   if (btnEl) btnEl.classList.add("active");
-  if (tabId === "tabDeleted") loadDeletedRecords();
+  if (tabId === "tabDeleted" || (tabId === "tabSettings" && currentUser && currentUser.isAbsoluteAdmin)) { loadDeletedRecords(); loadAuditLogs(); }
   if (tabId === "tabTargets") { loadTargetFormKpis(); renderSavedTargetsTable(); }
 }
 
@@ -1029,6 +1036,7 @@ function renderSavedTargetsTable() {
       </td>
     `;
     tbody.appendChild(tr);
+    if (sTbody) sTbody.appendChild(tr.cloneNode(true));
   });
 }
 
@@ -2169,25 +2177,59 @@ function closePhotoModal() {
   if (modal) modal.classList.add("hidden");
 }
 
-function openMasterSheetGuard(e, anchorEl) {
-  const href = anchorEl ? anchorEl.getAttribute("href") : "";
-  if (!href || href === "#" || href.startsWith("javascript:")) {
-    e.preventDefault();
-    const savedUrl = localStorage.getItem("bihaan_surguja_gsheet_url") || "";
-    if (savedUrl && savedUrl.startsWith("http")) {
-      anchorEl.href = savedUrl;
-      window.open(savedUrl, "_blank", "noopener,noreferrer");
-      return false;
-    }
-    const entered = window.prompt("Master Google Sheet URL not synced yet. Paste your Google Sheet URL once (or click Sync after redeploying Code.gs):");
-    if (entered && entered.trim().startsWith("http")) {
-      localStorage.setItem("bihaan_surguja_gsheet_url", entered.trim());
-      anchorEl.href = entered.trim();
-      window.open(entered.trim(), "_blank", "noopener,noreferrer");
-    }
+function isValidGoogleSheetUrl_(u) {
+  const s = String(u || "").trim();
+  return s.startsWith("https://docs.google.com/spreadsheets/");
+}
+
+async function openMasterSheetGuard(e, anchorEl) {
+  if (e) e.preventDefault();
+  let href = anchorEl ? (anchorEl.getAttribute("href") || "") : "";
+  let savedUrl = localStorage.getItem("bihaan_surguja_gsheet_url") || "";
+
+  // Clear bad Apps Script URLs if accidentally saved as Sheet URL
+  if (!isValidGoogleSheetUrl_(savedUrl)) {
+    localStorage.removeItem("bihaan_surguja_gsheet_url");
+    savedUrl = "";
+  }
+  if (!isValidGoogleSheetUrl_(href)) {
+    href = "";
+  }
+
+  let targetSheetUrl = href || savedUrl || (isValidGoogleSheetUrl_(gsheetMasterUrl) ? gsheetMasterUrl : "");
+
+  // Auto-fetch the Master Google Sheet URL directly from the connected Apps Script backend
+  if (!targetSheetUrl) {
+    try {
+      const res = await apiRequest({ action: "getMasterSheetUrl" });
+      if (res && res.ok && isValidGoogleSheetUrl_(res.gsheetUrl)) {
+        targetSheetUrl = res.gsheetUrl;
+        gsheetMasterUrl = targetSheetUrl;
+        localStorage.setItem("bihaan_surguja_gsheet_url", targetSheetUrl);
+      }
+    } catch (err) {}
+  }
+
+  if (isValidGoogleSheetUrl_(targetSheetUrl)) {
+    if (anchorEl) anchorEl.href = targetSheetUrl;
+    window.open(targetSheetUrl, "_blank", "noopener,noreferrer");
     return false;
   }
-  return true;
+
+  const entered = window.prompt(
+    currentLang === "en"
+      ? "Paste your Google Sheet URL (must start with https://docs.google.com/spreadsheets/...):"
+      : "अपना Google Sheet URL दर्ज करें (https://docs.google.com/spreadsheets/... से शुरू होना चाहिए):"
+  );
+  if (entered && isValidGoogleSheetUrl_(entered.trim())) {
+    const clean = entered.trim();
+    localStorage.setItem("bihaan_surguja_gsheet_url", clean);
+    if (anchorEl) anchorEl.href = clean;
+    window.open(clean, "_blank", "noopener,noreferrer");
+  } else if (entered) {
+    showAlert("globalAlert", currentLang === "en" ? "Invalid Google Sheet URL. Do not paste the /exec Apps Script URL here." : "अमान्य Google Sheet URL। यहाँ /exec Apps Script URL न डालें।", "danger");
+  }
+  return false;
 }
 
 function openReportForEditOrReview(reportId) {
@@ -2411,6 +2453,8 @@ function renderUsersTable() {
     }
   }
 
+  const sTbody = document.getElementById("settingsUsersTableBody");
+  if (sTbody) sTbody.innerHTML = "";
   const tbody = document.getElementById("usersTableBody");
   if (!tbody) return;
   tbody.innerHTML = "";
@@ -2497,10 +2541,14 @@ async function loadDeletedRecords() {
 
 function renderDeletedRecords() {
   const tbody = document.getElementById("deletedRecordsBody");
-  if (!tbody) return;
-  tbody.innerHTML = "";
+  const sTbody = document.getElementById("settingsDeletedRecordsBody");
+  if (!tbody && !sTbody) return;
+  if (tbody) tbody.innerHTML = "";
+  if (sTbody) sTbody.innerHTML = "";
   if (!allDeletedRecords.length) {
-    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:1.25rem;">${currentLang === "en" ? "No deleted records found." : "कोई हटाया गया रिकॉर्ड नहीं मिला।"}</td></tr>`;
+    const emptyRow = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:1.25rem;">${currentLang === "en" ? "No deleted records found." : "कोई हटाया गया रिकॉर्ड नहीं मिला।"}</td></tr>`;
+    if (tbody) tbody.innerHTML = emptyRow;
+    if (sTbody) sTbody.innerHTML = emptyRow;
     return;
   }
   allDeletedRecords.forEach(d => {
@@ -2516,7 +2564,8 @@ function renderDeletedRecords() {
       <td>${escHtml(d.block)} / ${escHtml(d.clf)}</td>
       <td><strong>${escHtml(d.totalScore)}</strong> (${escHtml(d.grade || "-")})</td>
     `;
-    tbody.appendChild(tr);
+    if (tbody) tbody.appendChild(tr);
+    if (sTbody) sTbody.appendChild(tr.cloneNode(true));
   });
 }
 
@@ -2524,7 +2573,9 @@ function renderDeletedRecords() {
     const res = await apiRequest({ action: "getAuditLogs" });
     if (!res.ok) return;
     const tbody = document.getElementById("auditLogsBody");
-    tbody.innerHTML = "";
+    const sTbody = document.getElementById("settingsAuditLogsBody");
+    if (tbody) tbody.innerHTML = "";
+    if (sTbody) sTbody.innerHTML = "";
     (res.logs || []).forEach(l => {
       const tr = document.createElement("tr");
       tr.innerHTML = `
@@ -2535,7 +2586,8 @@ function renderDeletedRecords() {
         <td>${escHtml(l.targetId)}</td>
         <td><small>${escHtml(l.details)}</small></td>
       `;
-      tbody.appendChild(tr);
+      if (tbody) tbody.appendChild(tr);
+      if (sTbody) sTbody.appendChild(tr.cloneNode(true));
     });
   } catch (e) {}
 }

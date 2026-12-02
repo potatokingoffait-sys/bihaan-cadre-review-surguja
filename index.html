@@ -793,6 +793,82 @@
           </div>
         </div>
 
+
+        <!-- Mirror of User Access Control inside Settings (DMMU / Zilla CEO / Developer) -->
+        <div id="settingsUsersCard" class="card hidden">
+          <div class="card-header">
+            <div class="card-title">यूज़र खाता प्रबंधन एवं अनुमोदन (User Access Control)</div>
+            <span class="role-pill">केवल DMMU, Zilla CEO एवं Developer</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>User ID</th>
+                  <th>नाम</th>
+                  <th>श्रेणी</th>
+                  <th>भूमिका (Role)</th>
+                  <th>कैडर</th>
+                  <th>विकासखंड / CLF</th>
+                  <th>स्थिति</th>
+                  <th>अंतिम डिवाइस</th>
+                  <th>कार्यवाही</th>
+                </tr>
+              </thead>
+              <tbody id="settingsUsersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mirror of Security Audit Log inside Settings (DMMU / Zilla CEO / Developer) -->
+        <div id="settingsAuditLogCard" class="card hidden">
+          <div class="card-header">
+            <div class="card-title">सुरक्षा ऑडिट लॉग (Security & Change Trail)</div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="loadAuditLogs()">लॉग रिफ्रेश करें</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>समय (Timestamp)</th>
+                  <th>Actor ID</th>
+                  <th>Role</th>
+                  <th>Action</th>
+                  <th>Target</th>
+                  <th>विवरण</th>
+                </tr>
+              </thead>
+              <tbody id="settingsAuditLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mirror of Deleted Data inside Settings (DMMU / Zilla CEO / Developer) -->
+        <div id="settingsDeletedCard" class="card hidden">
+          <div class="card-header">
+            <div class="card-title" data-i18n="deletedTabTitle">Deleted Records & Who Deleted Them</div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="loadDeletedRecords()" data-i18n="refreshBtn">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="thDeletedAt">Deleted At</th>
+                  <th data-i18n="thDeletedBy">Deleted By</th>
+                  <th data-i18n="thRole">Role</th>
+                  <th data-i18n="thReportId">Report ID</th>
+                  <th data-i18n="thMonth">Month</th>
+                  <th data-i18n="thCadre">Cadre</th>
+                  <th data-i18n="thNameMobile">Cadre Name</th>
+                  <th data-i18n="thJurisdiction">Block / CLF</th>
+                  <th data-i18n="thScore">Score / Grade</th>
+                </tr>
+              </thead>
+              <tbody id="settingsDeletedRecordsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- DMMU & Above: Photo Upload Policy Control -->
         <div id="photoPolicyCard" class="card" style="margin-top:0.75rem;">
           <div class="card-header">
