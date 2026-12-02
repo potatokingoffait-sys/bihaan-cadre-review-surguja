@@ -687,7 +687,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   const lblPol = document.getElementById("galleryPermStatusLabel");
   if (lblPol) lblPol.textContent = allowGeoGalleryUpload ? "ON (Geo-Tagged Gallery Enabled)" : "OFF (Live Camera Only)";
   const nDel = document.getElementById("navDeletedBtn"); if (nDel) nDel.classList.toggle("hidden", !isAbsAdmin);
-  const canAccessTargets = !!isAbsAdmin;
+  const canAccessTargets = !!(isAbsAdmin || (currentUser && currentUser.role === "BPM"));
   enforceRoleVisibility_();
   const navTgtBtn = document.getElementById("navTargetsBtn");
   if (navTgtBtn) {
@@ -780,19 +780,41 @@ async function enterPortal(skipSync = false, freshLogin = false) {
 
 
 function enforceRoleVisibility_() {
+  const role = currentUser && currentUser.role;
   const isAbs = !!(currentUser && currentUser.isAbsoluteAdmin);
+  const canFixTargets = isAbs;
+  const canSuggestTargets = (role === "BPM");
+  const canAccessTargets = canFixTargets || canSuggestTargets;
+
   const navTgt = document.getElementById("navTargetsBtn");
   const tabTgt = document.getElementById("tabTargets");
+
   if (navTgt) {
-    navTgt.classList.toggle("hidden", !isAbs);
-    navTgt.style.display = isAbs ? "" : "none";
+    navTgt.classList.toggle("hidden", !canAccessTargets);
+    navTgt.style.display = canAccessTargets ? "" : "none";
+    const lbl = navTgt.querySelector(".nav-lbl");
+    if (lbl) {
+      lbl.textContent = canFixTargets
+        ? (currentLang === "en" ? "Targets" : "लक्ष्य तय करें")
+        : (currentLang === "en" ? "Suggest Target" : "लक्ष्य सुझाव");
+    }
   }
-  if (tabTgt && !isAbs) {
+
+  const tgtTitleEl = document.getElementById("targetPanelTitle");
+  const tgtSubmitBtn = document.getElementById("targetSubmitBtn");
+  if (tgtTitleEl) {
+    tgtTitleEl.textContent = canFixTargets
+      ? "🎯 Fix & Approve Monthly KPI Targets (CEO ZP / DMMU Surguja)"
+      : "🎯 Suggest Monthly KPI Targets (BPM Proposal — Pending DMMU Approval)";
+  }
+  if (tgtSubmitBtn) {
+    tgtSubmitBtn.textContent = canFixTargets ? "✅ Fix & Approve Targets" : "📤 Submit Target Suggestion";
+  }
+
+  if (tabTgt && !canAccessTargets) {
     tabTgt.classList.add("hidden");
     tabTgt.style.display = "none";
-    if (!document.getElementById("tabDashboard").classList.contains("hidden")) {
-      // already on dashboard
-    } else {
+    if (!tabTgt.classList.contains("hidden") || document.getElementById("tabDashboard").classList.contains("hidden")) {
       ["tabDashboard", "tabEntry", "tabTargets", "tabSettings"].forEach(id => {
         const sec = document.getElementById(id);
         if (sec) sec.classList.toggle("hidden", id !== "tabDashboard");
@@ -801,14 +823,14 @@ function enforceRoleVisibility_() {
         b.classList.toggle("active", b.getAttribute("data-tab") === "tabDashboard");
       });
     }
-  } else if (tabTgt && isAbs) {
+  } else if (tabTgt && canAccessTargets) {
     tabTgt.style.display = "";
   }
 }
 
 function switchMainTab(tabId, btnEl) {
   const isAbs = !!(currentUser && currentUser.isAbsoluteAdmin);
-  const canTgt = !!isAbs;
+  const canTgt = !!(isAbs || (currentUser && currentUser.role === "BPM"));
   if (tabId === "tabTargets" && !canTgt) {
     tabId = "tabDashboard";
     btnEl = document.querySelector("[data-tab=tabDashboard]");
@@ -1047,7 +1069,7 @@ async function approveTargetRule(monthYear, block, clf, cadreType) {
 
 async function saveCadreTargets(e) {
   e.preventDefault();
-  const canPropose = currentUser && (currentUser.isAbsoluteAdmin || currentUser.role === "BPM" || currentUser.role === "BLOCK_COORD");
+  const canPropose = currentUser && (currentUser.isAbsoluteAdmin || currentUser.role === "BPM");
   if (!canPropose) return;
   const monthYear = document.getElementById("targetMonthYear").value;
   const block = document.getElementById("targetBlock").value || "ALL";
