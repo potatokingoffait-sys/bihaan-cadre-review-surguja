@@ -48,8 +48,8 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "district_extra_task", label: "जिला कार्यालय द्वारा दिया गया अतिरिक्त कार्य का विवरण", type: "text" },
-      { key: "janpad_extra_task", label: "जनपद कार्यालय द्वारा दिया गया अतिरिक्त कार्य का विवरण", type: "text" }
+      { key: "district_extra_task", label: "जिला कार्यालय द्वारा दिया गया अतिरिक्त कार्य का विवरण", labelEn: "Details of additional work given by the District Office", type: "text" },
+      { key: "janpad_extra_task", label: "जनपद कार्यालय द्वारा दिया गया अतिरिक्त कार्य का विवरण", labelEn: "Details of additional work given by the Janpad / Block Office", type: "text" }
     ]
   },
 
@@ -98,12 +98,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "active_enterprises", label: "कुल कार्यरत SVEP उद्यम", type: "number" },
-      { key: "new_enterprises", label: "माह में स्थापित नए उद्यम", type: "number" },
-      { key: "cef_disbursed", label: "कुल CEF ऋण वितरण (₹)", type: "number" },
-      { key: "cef_repayment_pct", label: "CEF ऋण वसूली दर (%)", type: "number" },
-      { key: "monthly_turnover", label: "उद्यमों का कुल मासिक टर्नओवर (₹)", type: "number" },
-      { key: "lakhpati_didi_count", label: "लखपति दीदी उद्यमी संख्या", type: "number" }
+      { key: "active_enterprises", label: "कुल कार्यरत SVEP उद्यम", labelEn: "Total Active SVEP Enterprises", type: "number" },
+      { key: "new_enterprises", label: "माह में स्थापित नए उद्यम", labelEn: "New Enterprises Established in Month", type: "number" },
+      { key: "cef_disbursed", label: "कुल CEF ऋण वितरण (₹)", labelEn: "Total CEF Loan Disbursed (₹)", type: "number" },
+      { key: "cef_repayment_pct", label: "CEF ऋण वसूली दर (%)", labelEn: "CEF Loan Repayment Rate (%)", type: "number" },
+      { key: "monthly_turnover", label: "उद्यमों का कुल मासिक टर्नओवर (₹)", labelEn: "Total Monthly Turnover of Enterprises (₹)", type: "number" },
+      { key: "lakhpati_didi_count", label: "लखपति दीदी उद्यमी संख्या", labelEn: "Lakhpati Didi Entrepreneur Count", type: "number" }
     ]
   },
 
@@ -152,12 +152,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "total_savings", label: "कुल बचत राशि (माह अंत तक ₹)", type: "number" },
-      { key: "total_cif_rf", label: "कुल CIF/RF प्राप्त राशि (₹)", type: "number" },
-      { key: "monthly_loan_disbursed", label: "माह में कुल ऋण वितरण (₹)", type: "number" },
-      { key: "monthly_loan_recovered", label: "माह में कुल ऋण वसूली (₹)", type: "number" },
-      { key: "total_overdue", label: "कुल अतिदेय (Overdue) राशि (₹)", type: "number" },
-      { key: "recovery_pct", label: "मांग के विरुद्ध वसूली (%)", type: "number" }
+      { key: "total_savings", label: "कुल बचत राशि (माह अंत तक ₹)", labelEn: "Total Savings Amount (Up to Month End ₹)", type: "number" },
+      { key: "total_cif_rf", label: "कुल CIF/RF प्राप्त राशि (₹)", labelEn: "Total CIF/RF Received Amount (₹)", type: "number" },
+      { key: "monthly_loan_disbursed", label: "माह में कुल ऋण वितरण (₹)", labelEn: "Total Loan Disbursed in Month (₹)", type: "number" },
+      { key: "monthly_loan_recovered", label: "माह में कुल ऋण वसूली (₹)", labelEn: "Total Loan Recovered in Month (₹)", type: "number" },
+      { key: "total_overdue", label: "कुल अतिदेय (Overdue) राशि (₹)", labelEn: "Total Overdue Amount (₹)", type: "number" },
+      { key: "recovery_pct", label: "मांग के विरुद्ध वसूली (%)", labelEn: "Recovery Against Demand (%)", type: "number" }
     ]
   },
 
@@ -206,12 +206,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "pw_lm_total", label: "कुल गर्भवती व धात्री महिलाएं", type: "number" },
-      { key: "sam_mam_count", label: "कुल चिन्हित SAM / MAM बच्चे", type: "number" },
-      { key: "active_nutri_gardens", label: "सक्रिय पोषण वाटिका (कुल संख्या)", type: "number" },
-      { key: "vhsnd_beneficiaries", label: "VHSND में लाभान्वित SHG सदस्य", type: "number" },
-      { key: "vrf_health_loan", label: "VRF / स्वास्थ्य ऋण लाभार्थी", type: "number" },
-      { key: "children_normalized", label: "सामान्य श्रेणी में आए बच्चे (माह में)", type: "number" }
+      { key: "pw_lm_total", label: "कुल गर्भवती व धात्री महिलाएं", labelEn: "Total Pregnant & Lactating Women", type: "number" },
+      { key: "sam_mam_count", label: "कुल चिन्हित SAM / MAM बच्चे", labelEn: "Total Identified SAM / MAM Children", type: "number" },
+      { key: "active_nutri_gardens", label: "सक्रिय पोषण वाटिका (कुल संख्या)", labelEn: "Active Nutri-Gardens (Total Count)", type: "number" },
+      { key: "vhsnd_beneficiaries", label: "VHSND में लाभान्वित SHG सदस्य", labelEn: "SHG Members Benefited in VHSND", type: "number" },
+      { key: "vrf_health_loan", label: "VRF / स्वास्थ्य ऋण लाभार्थी", labelEn: "VRF / Health Loan Beneficiaries", type: "number" },
+      { key: "children_normalized", label: "सामान्य श्रेणी में आए बच्चे (माह में)", labelEn: "Children Normalized in Month", type: "number" }
     ]
   },
 
@@ -261,12 +261,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "livestock_families", label: "कुल पशुपालक SHG परिवार", type: "number" },
-      { key: "vaccinated_animals", label: "माह में कुल टीकाकृत पशु/पक्षी", type: "number" },
-      { key: "dewormed_animals", label: "माह में कुल कृमिनाशित पशु", type: "number" },
-      { key: "improved_shed_families", label: "उन्नत शेड वाले कुल परिवार", type: "number" },
-      { key: "animal_mortality", label: "माह में पशु मृत्यु संख्या", type: "number" },
-      { key: "user_charge_income", label: "पशु सखी की यूजर चार्ज आय (₹)", type: "number" }
+      { key: "livestock_families", label: "कुल पशुपालक SHG परिवार", labelEn: "Total Livestock-Rearing SHG Families", type: "number" },
+      { key: "vaccinated_animals", label: "माह में कुल टीकाकृत पशु/पक्षी", labelEn: "Total Vaccinated Animals/Birds in Month", type: "number" },
+      { key: "dewormed_animals", label: "माह में कुल कृमिनाशित पशु", labelEn: "Total Dewormed Animals in Month", type: "number" },
+      { key: "improved_shed_families", label: "उन्नत शेड वाले कुल परिवार", labelEn: "Total Families with Improved Shed", type: "number" },
+      { key: "animal_mortality", label: "माह में पशु मृत्यु संख्या", labelEn: "Animal Mortality Count in Month", type: "number" },
+      { key: "user_charge_income", label: "पशु सखी की यूजर चार्ज आय (₹)", labelEn: "Pashu Sakhi User Charge Income (₹)", type: "number" }
     ]
   },
 
@@ -315,12 +315,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "counseled_entrepreneurs", label: "कुल परामर्श प्राप्त उद्यमी", type: "number" },
-      { key: "registrations_done", label: "कुल वैधानिक पंजीयन पूर्ण", type: "number" },
-      { key: "dpr_prepared", label: "तैयार व्यवसाय योजना (DPR)", type: "number" },
-      { key: "loan_sanctioned_amt", label: "कुल ऋण स्वीकृति राशि (₹)", type: "number" },
-      { key: "market_linked", label: "ई-मार्केट/बाजार जुड़े उद्यम", type: "number" },
-      { key: "user_fee_collected", label: "माह में संकलित यूजर फीस (₹)", type: "number" }
+      { key: "counseled_entrepreneurs", label: "कुल परामर्श प्राप्त उद्यमी", labelEn: "Total Counseled Entrepreneurs", type: "number" },
+      { key: "registrations_done", label: "कुल वैधानिक पंजीयन पूर्ण", labelEn: "Total Statutory Registrations Completed", type: "number" },
+      { key: "dpr_prepared", label: "तैयार व्यवसाय योजना (DPR)", labelEn: "Business Plans (DPR) Prepared", type: "number" },
+      { key: "loan_sanctioned_amt", label: "कुल ऋण स्वीकृति राशि (₹)", labelEn: "Total Loan Sanctioned Amount (₹)", type: "number" },
+      { key: "market_linked", label: "ई-मार्केट/बाजार जुड़े उद्यम", labelEn: "E-Market / Market-Linked Enterprises", type: "number" },
+      { key: "user_fee_collected", label: "माह में संकलित यूजर फीस (₹)", labelEn: "User Fee Collected in Month (₹)", type: "number" }
     ]
   },
 
@@ -369,12 +369,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "active_micro_ent", label: "कुल कार्यरत सूक्ष्म उद्यम", type: "number" },
-      { key: "new_micro_ent", label: "माह में स्थापित नए उद्यम", type: "number" },
-      { key: "cef_loan_disbursed", label: "कुल CEF/ऋण वितरण (₹)", type: "number" },
-      { key: "registered_units", label: "Udyam/FSSAI पंजीकृत इकाई", type: "number" },
-      { key: "monthly_turnover", label: "उद्यमों का कुल मासिक टर्नओवर (₹)", type: "number" },
-      { key: "lakhpati_didi", label: "लखपति दीदी उद्यमी संख्या", type: "number" }
+      { key: "active_micro_ent", label: "कुल कार्यरत सूक्ष्म उद्यम", labelEn: "Total Active Micro Enterprises", type: "number" },
+      { key: "new_micro_ent", label: "माह में स्थापित नए उद्यम", labelEn: "New Enterprises Established in Month", type: "number" },
+      { key: "cef_loan_disbursed", label: "कुल CEF/ऋण वितरण (₹)", labelEn: "Total CEF/Loan Disbursed (₹)", type: "number" },
+      { key: "registered_units", label: "Udyam/FSSAI पंजीकृत इकाई", labelEn: "Udyam/FSSAI Registered Units", type: "number" },
+      { key: "monthly_turnover", label: "उद्यमों का कुल मासिक टर्नओवर (₹)", labelEn: "Total Monthly Turnover of Enterprises (₹)", type: "number" },
+      { key: "lakhpati_didi", label: "लखपति दीदी उद्यमी संख्या", labelEn: "Lakhpati Didi Entrepreneur Count", type: "number" }
     ]
   },
 
@@ -423,12 +423,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "active_pg_members", label: "कुल सक्रिय PG सदस्य संख्या", type: "number" },
-      { key: "share_capital_amt", label: "कुल शेयर पूंजी संकलन (₹)", type: "number" },
-      { key: "collective_input_amt", label: "माह में सामूहिक आदान क्रय (₹)", type: "number" },
-      { key: "collective_sale_qtl", label: "माह में सामूहिक उपज बिक्री (क्विं.)", type: "number" },
-      { key: "sales_turnover_amt", label: "माह का कुल बिक्री टर्नओवर (₹)", type: "number" },
-      { key: "pg_net_profit", label: "PG का शुद्ध लाभ / बचत (₹)", type: "number" }
+      { key: "active_pg_members", label: "कुल सक्रिय PG सदस्य संख्या", labelEn: "Total Active PG Members", type: "number" },
+      { key: "share_capital_amt", label: "कुल शेयर पूंजी संकलन (₹)", labelEn: "Total Share Capital Collected (₹)", type: "number" },
+      { key: "collective_input_amt", label: "माह में सामूहिक आदान क्रय (₹)", labelEn: "Collective Input Purchase in Month (₹)", type: "number" },
+      { key: "collective_sale_qtl", label: "माह में सामूहिक उपज बिक्री (क्विं.)", labelEn: "Collective Produce Sale in Month (Qtl.)", type: "number" },
+      { key: "sales_turnover_amt", label: "माह का कुल बिक्री टर्नओवर (₹)", labelEn: "Total Monthly Sales Turnover (₹)", type: "number" },
+      { key: "pg_net_profit", label: "PG का शुद्ध लाभ / बचत (₹)", labelEn: "PG Net Profit / Savings (₹)", type: "number" }
     ]
   },
 
@@ -478,12 +478,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "farmer_shg_families", label: "कुल कृषक SHG परिवार", type: "number" },
-      { key: "natural_farming_acres", label: "प्राकृतिक खेती रकबा (एकड़)", type: "number" },
-      { key: "active_vermi_units", label: "सक्रिय वर्मी/जैविक इकाई", type: "number" },
-      { key: "chc_machine_users", label: "CHC यंत्र उपयोगकर्ता कृषक", type: "number" },
-      { key: "pg_collective_sale_qtl", label: "PG से सामूहिक बिक्री (क्विंटल)", type: "number" },
-      { key: "crop_insurance_kcc", label: "फसल बीमा / KCC लाभार्थी", type: "number" }
+      { key: "farmer_shg_families", label: "कुल कृषक SHG परिवार", labelEn: "Total Farmer SHG Families", type: "number" },
+      { key: "natural_farming_acres", label: "प्राकृतिक खेती रकबा (एकड़)", labelEn: "Natural Farming Area (Acres)", type: "number" },
+      { key: "active_vermi_units", label: "सक्रिय वर्मी/जैविक इकाई", labelEn: "Active Vermi / Organic Units", type: "number" },
+      { key: "chc_machine_users", label: "CHC यंत्र उपयोगकर्ता कृषक", labelEn: "CHC Machinery User Farmers", type: "number" },
+      { key: "pg_collective_sale_qtl", label: "PG से सामूहिक बिक्री (क्विंटल)", labelEn: "Collective Sale via PG (Quintals)", type: "number" },
+      { key: "crop_insurance_kcc", label: "फसल बीमा / KCC लाभार्थी", labelEn: "Crop Insurance / KCC Beneficiaries", type: "number" }
     ]
   },
 
@@ -532,12 +532,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "targeted_ifc_families", label: "कुल लक्षित IFC परिवार", type: "number" },
-      { key: "two_plus_components", label: "2+ घटक अपनाने वाले परिवार", type: "number" },
-      { key: "active_chc_asc", label: "सक्रिय CHC / ASC केंद्र", type: "number" },
-      { key: "chc_asc_income", label: "माह में CHC/ASC आय (₹)", type: "number" },
-      { key: "pg_collective_sales", label: "PG सामूहिक बिक्री (₹)", type: "number" },
-      { key: "convergence_works", label: "अभिसरण से स्वीकृत कार्य", type: "number" }
+      { key: "targeted_ifc_families", label: "कुल लक्षित IFC परिवार", labelEn: "Total Targeted IFC Families", type: "number" },
+      { key: "two_plus_components", label: "2+ घटक अपनाने वाले परिवार", labelEn: "Families Adopting 2+ Components", type: "number" },
+      { key: "active_chc_asc", label: "सक्रिय CHC / ASC केंद्र", labelEn: "Active CHC / ASC Centers", type: "number" },
+      { key: "chc_asc_income", label: "माह में CHC/ASC आय (₹)", labelEn: "Monthly CHC / ASC Income (₹)", type: "number" },
+      { key: "pg_collective_sales", label: "PG सामूहिक बिक्री (₹)", labelEn: "PG Collective Sales (₹)", type: "number" },
+      { key: "convergence_works", label: "अभिसरण से स्वीकृत कार्य", labelEn: "Works Approved via Convergence", type: "number" }
     ]
   },
 
@@ -586,12 +586,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "active_vo_sac", label: "सक्रिय VO SAC की संख्या", type: "number" },
-      { key: "cases_registered", label: "माह में दर्ज कुल जेंडर प्रकरण", type: "number" },
-      { key: "cases_resolved_community", label: "समुदाय स्तर पर निवारित प्रकरण", type: "number" },
-      { key: "cases_referred", label: "सखी केंद्र / पुलिस रेफरल प्रकरण", type: "number" },
-      { key: "cases_pending", label: "लंबित (Pending) प्रकरण संख्या", type: "number" },
-      { key: "scheme_beneficiaries", label: "शासकीय योजना लाभान्वित महिलाएं", type: "number" }
+      { key: "active_vo_sac", label: "सक्रिय VO SAC की संख्या", labelEn: "Number of Active VO SACs", type: "number" },
+      { key: "cases_registered", label: "माह में दर्ज कुल जेंडर प्रकरण", labelEn: "Total Gender Cases Registered in Month", type: "number" },
+      { key: "cases_resolved_community", label: "समुदाय स्तर पर निवारित प्रकरण", labelEn: "Cases Resolved at Community Level", type: "number" },
+      { key: "cases_referred", label: "सखी केंद्र / पुलिस रेफरल प्रकरण", labelEn: "Cases Referred to Sakhi Center / Police", type: "number" },
+      { key: "cases_pending", label: "लंबित (Pending) प्रकरण संख्या", labelEn: "Pending Cases Count", type: "number" },
+      { key: "scheme_beneficiaries", label: "शासकीय योजना लाभान्वित महिलाएं", labelEn: "Women Benefited from Govt Schemes", type: "number" }
     ]
   },
 
@@ -640,12 +640,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "fl_beneficiaries", label: "कुल FL प्रशिक्षण लाभार्थी", type: "number" },
-      { key: "new_pmsby", label: "माह में नए PMSBY नामांकन", type: "number" },
-      { key: "new_pmjjby", label: "माह में नए PMJJBY नामांकन", type: "number" },
-      { key: "new_apy", label: "माह में नए APY नामांकन", type: "number" },
-      { key: "claims_settled", label: "निवारित बीमा दावे (Claims)", type: "number" },
-      { key: "digital_enabled", label: "डिजिटल लेनदेन सक्षम सदस्य", type: "number" }
+      { key: "fl_beneficiaries", label: "कुल FL प्रशिक्षण लाभार्थी", labelEn: "Total FL Training Beneficiaries", type: "number" },
+      { key: "new_pmsby", label: "माह में नए PMSBY नामांकन", labelEn: "New PMSBY Enrollments in Month", type: "number" },
+      { key: "new_pmjjby", label: "माह में नए PMJJBY नामांकन", labelEn: "New PMJJBY Enrollments in Month", type: "number" },
+      { key: "new_apy", label: "माह में नए APY नामांकन", labelEn: "New APY Enrollments in Month", type: "number" },
+      { key: "claims_settled", label: "निवारित बीमा दावे (Claims)", labelEn: "Insurance Claims Settled", type: "number" },
+      { key: "digital_enabled", label: "डिजिटल लेनदेन सक्षम सदस्य", labelEn: "Digital Transaction Enabled Members", type: "number" }
     ]
   },
 
@@ -694,12 +694,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "new_savings_accounts", label: "माह में खुले नए बचत खाते", type: "number" },
-      { key: "ccl_submitted", label: "माह में जमा CCL पत्रावली", type: "number" },
-      { key: "ccl_sanctioned", label: "माह में स्वीकृत CCL संख्या", type: "number" },
+      { key: "new_savings_accounts", label: "माह में खुले नए बचत खाते", labelEn: "New Savings Accounts Opened in Month", type: "number" },
+      { key: "ccl_submitted", label: "माह में जमा CCL पत्रावली", labelEn: "CCL Files Submitted in Month", type: "number" },
+      { key: "ccl_sanctioned", label: "माह में स्वीकृत CCL संख्या", labelEn: "CCL Sanctioned Count in Month", type: "number" },
       { key: "loan_disbursed_amt", label: "माह में कुल ऋण वितरण (₹)", type: "number" },
-      { key: "bank_repayment_pct", label: "वर्तमान बैंक ऋण वापसी (%)", type: "number" },
-      { key: "remaining_npa", label: "कुल शेष NPA खाता संख्या", type: "number" }
+      { key: "bank_repayment_pct", label: "वर्तमान बैंक ऋण वापसी (%)", labelEn: "Current Bank Loan Repayment (%)", type: "number" },
+      { key: "remaining_npa", label: "कुल शेष NPA खाता संख्या", labelEn: "Total Remaining NPA Accounts", type: "number" }
     ]
   },
 
@@ -749,12 +749,12 @@ const CADRE_SCHEMAS = {
       }
     ],
     sectionEFields: [
-      { key: "active_shg_families", label: "कुल सक्रिय SHG परिवार", type: "number" },
-      { key: "new_families_joined", label: "माह में जुड़े नए परिवार", type: "number" },
-      { key: "panchsutra_shg_pct", label: "पंचसूत्र पालक SHG (%)", type: "number" },
-      { key: "cif_ccl_recovery_pct", label: "CIF/CCL ऋण वसूली (%)", type: "number" },
-      { key: "livelihood_families", label: "आजीविका से जुड़े परिवार", type: "number" },
-      { key: "insured_members", label: "बीमा आच्छादित सदस्य", type: "number" }
+      { key: "active_shg_families", label: "कुल सक्रिय SHG परिवार", labelEn: "Total Active SHG Families", type: "number" },
+      { key: "new_families_joined", label: "माह में जुड़े नए परिवार", labelEn: "New Families Joined in Month", type: "number" },
+      { key: "panchsutra_shg_pct", label: "पंचसूत्र पालक SHG (%)", labelEn: "Panchsutra Compliant SHGs (%)", type: "number" },
+      { key: "cif_ccl_recovery_pct", label: "CIF/CCL ऋण वसूली (%)", labelEn: "CIF/CCL Loan Recovery (%)", type: "number" },
+      { key: "livelihood_families", label: "आजीविका से जुड़े परिवार", labelEn: "Families Linked to Livelihoods", type: "number" },
+      { key: "insured_members", label: "बीमा आच्छादित सदस्य", labelEn: "Insurance Covered Members", type: "number" }
     ]
   }
 };

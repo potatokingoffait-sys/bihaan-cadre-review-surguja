@@ -653,3 +653,13 @@ html, body {
     font-size: 0.76rem !important;
   }
 }
+
+/* Section-E & Remarks Textarea Spacing Fix */
+.form-grid {
+  gap: 1rem;
+}
+.field textarea {
+  min-height: 82px;
+  resize: vertical;
+  display: block;
+}

@@ -1541,7 +1541,7 @@ function buildDynamicKpiForm(existingData = null) {
     const wrap = document.createElement("div");
     wrap.className = "field";
     wrap.innerHTML = `
-      <label>${escHtml(f.label)}</label>
+      <label>${escHtml(currentLang === "en" && f.labelEn ? f.labelEn : f.label)}</label>
       <input type="${f.type === 'number' ? 'number' : 'text'}" data-sec-e-key="${escHtml(f.key)}" value="${escHtml(val)}" />
     `;
     secEDiv.appendChild(wrap);
@@ -1741,6 +1741,7 @@ async function openCameraForRow(btnEl, mode = "GEO") {
   const titleEl = document.getElementById("cameraModalTitle");
   const refGpsBtn = document.getElementById("refreshGpsBtn");
   const video = document.getElementById("geoCameraVideo");
+  const videoWrap = document.getElementById("geoCameraVideoWrap");
   if (!modal || !video) return;
 
   if (titleEl) {
@@ -1769,16 +1770,22 @@ async function openCameraForRow(btnEl, mode = "GEO") {
       }
       video.srcObject = geoCameraStream;
       await video.play();
+      if (videoWrap) videoWrap.classList.remove("hidden");
     } else {
+      if (videoWrap) videoWrap.classList.add("hidden");
       const stEl = document.getElementById("geoCameraStatus");
-      if (stEl) stEl.textContent = "Tap '📱 Use Phone Camera' below to capture live photo.";
+      if (stEl) stEl.textContent = currentLang === "en"
+        ? "GPS ready. Tap '📷 Open Phone Camera' below to take a geo-stamped photo."
+        : "GPS तैयार है। जिओ-टैग फ़ोटो लेने के लिए नीचे '📷 Open Phone Camera' पर टैप करें।";
     }
   } catch (err) {
+    if (videoWrap) videoWrap.classList.add("hidden");
     const stEl = document.getElementById("geoCameraStatus");
-    if (stEl) stEl.textContent = "Browser camera stream blocked (" + err.message + "). Tap '📱 Use Phone Camera' below to take photo directly.";
+    if (stEl) stEl.textContent = currentLang === "en"
+      ? "Tap '📷 Open Phone Camera' below to take your live geo-stamped photo."
+      : "लाइव जिओ-टैग फ़ोटो लेने के लिए नीचे '📷 Open Phone Camera' पर टैप करें।";
   }
 }
-
 function attachPhotoToActiveRow_(photoObj) {
   if (!activeGeoRowTr) return;
   let existing = [];
@@ -2282,13 +2289,37 @@ function queueOfflineReport(rep) {
 
 async function flushOfflineQueue() {
   if (!navigator.onLine) return;
+  const gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL;
+  if (!gasUrl) return;
   const q = JSON.parse(localStorage.getItem(STORAGE_KEYS.OFFLINE_QUEUE) || "[]");
-  if (q.length === 0) return;
-  for (const rep of q) {
-    await apiRequest({ action: "submitReport", report: rep });
+  if (q.length > 0) {
+    const remaining = [];
+    for (const rep of q) {
+      try {
+        const res = await apiRequest({ action: "submitReport", report: rep });
+        if (!res || !res.ok) remaining.push(rep);
+      } catch (e) {
+        remaining.push(rep);
+      }
+    }
+    if (remaining.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.OFFLINE_QUEUE, JSON.stringify(remaining));
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.OFFLINE_QUEUE);
+    }
   }
-  localStorage.removeItem(STORAGE_KEYS.OFFLINE_QUEUE);
+  const photoKey = "bihaan_surguja_offline_photos";
+  const pq = JSON.parse(localStorage.getItem(photoKey) || "[]");
+  if (pq.some(p => p.pendingUpload)) {
+    localStorage.setItem(photoKey, JSON.stringify(pq.map(p => ({ ...p, pendingUpload: false }))));
+  }
 }
+
+setInterval(() => {
+  if (navigator.onLine && currentUser) {
+    flushOfflineQueue().catch(() => {});
+  }
+}, 45000);
 
 // ==========================================================================
 // DMMU / ZILLA CEO / DEVELOPER EXCLUSIVE CONTROLS
