@@ -321,11 +321,13 @@ function onRegRoleChange() {
 }
 
 function toggleApiConfigBox() {
-  document.getElementById("apiConfigBox").classList.toggle("hidden");
+  const el = document.getElementById("apiConfigBox");
+  if (el) el.classList.toggle("hidden");
 }
 
 function saveGasUrl() {
-  const url = document.getElementById("gasUrlInput").value.trim();
+  const inp = document.getElementById("gasUrlInput");
+  const url = inp ? inp.value.trim() : "";
   if (url) {
     localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
     showAlert("authAlert", "Google Apps Script API URL सुरक्षित किया गया।", "success");
@@ -685,7 +687,8 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   const lblPol = document.getElementById("galleryPermStatusLabel");
   if (lblPol) lblPol.textContent = allowGeoGalleryUpload ? "ON (Geo-Tagged Gallery Enabled)" : "OFF (Live Camera Only)";
   const nDel = document.getElementById("navDeletedBtn"); if (nDel) nDel.classList.toggle("hidden", !isAbsAdmin);
-  const canAccessTargets = !!(isAbsAdmin || currentUser.role === "BPM" || currentUser.role === "BPO" || currentUser.role === "BLOCK_COORD");
+  const canAccessTargets = !!isAbsAdmin;
+  enforceRoleVisibility_();
   const navTgtBtn = document.getElementById("navTargetsBtn");
   if (navTgtBtn) {
     navTgtBtn.classList.toggle("hidden", !canAccessTargets);
@@ -775,9 +778,37 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   else renderDashboard();
 }
 
+
+function enforceRoleVisibility_() {
+  const isAbs = !!(currentUser && currentUser.isAbsoluteAdmin);
+  const navTgt = document.getElementById("navTargetsBtn");
+  const tabTgt = document.getElementById("tabTargets");
+  if (navTgt) {
+    navTgt.classList.toggle("hidden", !isAbs);
+    navTgt.style.display = isAbs ? "" : "none";
+  }
+  if (tabTgt && !isAbs) {
+    tabTgt.classList.add("hidden");
+    tabTgt.style.display = "none";
+    if (!document.getElementById("tabDashboard").classList.contains("hidden")) {
+      // already on dashboard
+    } else {
+      ["tabDashboard", "tabEntry", "tabTargets", "tabSettings"].forEach(id => {
+        const sec = document.getElementById(id);
+        if (sec) sec.classList.toggle("hidden", id !== "tabDashboard");
+      });
+      document.querySelectorAll("#mainNavTabs .nav-btn").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === "tabDashboard");
+      });
+    }
+  } else if (tabTgt && isAbs) {
+    tabTgt.style.display = "";
+  }
+}
+
 function switchMainTab(tabId, btnEl) {
   const isAbs = !!(currentUser && currentUser.isAbsoluteAdmin);
-  const canTgt = !!(isAbs || (currentUser && ["BPM", "BPO", "BLOCK_COORD"].includes(currentUser.role)));
+  const canTgt = !!isAbs;
   if (tabId === "tabTargets" && !canTgt) {
     tabId = "tabDashboard";
     btnEl = document.querySelector("[data-tab=tabDashboard]");
@@ -1055,6 +1086,7 @@ async function saveCadreTargets(e) {
 
 function renderSavedTargetsTable() {
   const tbody = document.getElementById("savedTargetsTableBody");
+  const sTbody = document.getElementById("settingsSavedTargetsTableBody");
   if (!tbody) return;
   tbody.innerHTML = "";
   if (!allTargets || !allTargets.length) {
@@ -1843,6 +1875,7 @@ function refreshGeoLock() {
       currentGeoStamp.lon = pos.coords.longitude.toFixed(6);
       currentGeoStamp.acc = Math.round(pos.coords.accuracy || 0);
       currentGeoStamp.timestamp = new Date().toLocaleString("en-IN", { hour12: true });
+      currentGeoStamp.place = await reverseGeocodePlace_(currentGeoStamp.lat, currentGeoStamp.lon);
       currentGeoStamp.tempC = await fetchLiveTempC_(currentGeoStamp.lat, currentGeoStamp.lon);
       if (stEl) {
         const tempTxt = currentGeoStamp.tempC !== null ? ` • Temp: ${currentGeoStamp.tempC}°C` : "";
@@ -1861,21 +1894,55 @@ function refreshGeoLock() {
 }
 
 
+
+function openAndroidAppSettings_(mode = "APP") {
+  const isAndroid = /Android/i.test(navigator.userAgent || "");
+  if (isAndroid) {
+    const intentUrl = mode === "LOCATION"
+      ? "intent:#Intent;action=android.settings.LOCATION_SOURCE_SETTINGS;end"
+      : "intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:com.android.chrome;end";
+    try {
+      window.location.href = intentUrl;
+    } catch (e) {}
+  }
+  const msg = currentLang === "en"
+    ? "Android Settings launch attempted (or tap Chrome's Lock/Tune icon → Permissions → Camera & Location). If Settings did not open automatically, go to Android Settings → Apps → Chrome → Permissions and turn ON Camera and Location."
+    : "Android सेटिंग्स खोलने का प्रयास किया गया है (या Chrome के Lock/Tune आइकन → Permissions से Camera व Location चालू करें)। यदि सीधे न खुले तो Android Settings → Apps → Chrome → Permissions में जाकर Camera और Location चालू करें।";
+  alert(msg);
+  showAlert("globalAlert", currentLang === "en" ? "Enable Camera & Location in Android Settings / Chrome Permissions, then tap Sync or retry." : "Android सेटिंग्स या Chrome अनुमति में Camera और Location चालू करें, फिर पुनः प्रयास करें।", "danger");
+}
+
+function openChromePermissionGuide_() {
+  openAndroidAppSettings_("APP");
+}
+
 async function forceRequestCameraAndGps() {
   const stEl = document.getElementById("geoCameraStatus");
-  if (stEl) stEl.textContent = "Requesting Camera & GPS permissions from browser...";
+  if (stEl) stEl.textContent = "Checking & requesting Camera & Location permissions...";
   refreshGeoLock();
+
+  let camDenied = false;
+  let locDenied = false;
   try {
     if (navigator.permissions && navigator.permissions.query) {
-      const camPerm = await navigator.permissions.query({ name: "camera" });
-      if (camPerm.state === "denied") {
-        if (stEl) {
-          stEl.textContent = "⚠️ Camera permission is BLOCKED in Chrome. Tap the icon left of the URL bar → Permissions → Camera → Allow, then retry.";
-        }
-        return;
-      }
+      try {
+        const cPerm = await navigator.permissions.query({ name: "camera" });
+        if (cPerm.state === "denied") camDenied = true;
+      } catch (e1) {}
+      try {
+        const gPerm = await navigator.permissions.query({ name: "geolocation" });
+        if (gPerm.state === "denied") locDenied = true;
+      } catch (e2) {}
     }
   } catch (e) {}
+
+  if (camDenied || locDenied) {
+    if (stEl) {
+      stEl.innerHTML = `⚠️ Permission not granted (${locDenied ? "Location OFF" : ""}${locDenied && camDenied ? " & " : ""}${camDenied ? "Camera OFF" : ""}). <button type="button" class="btn btn-danger btn-sm" style="margin-left:4px;" onclick="openAndroidAppSettings_('APP')">⚙️ Android Settings</button> <button type="button" class="btn btn-outline btn-sm" style="margin-left:4px;" onclick="openAndroidAppSettings_('LOCATION')">📍 Location Settings</button>`;
+    }
+    openAndroidAppSettings_(locDenied && !camDenied ? "LOCATION" : "APP");
+    return;
+  }
 
   try {
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
@@ -1893,15 +1960,15 @@ async function forceRequestCameraAndGps() {
         await video.play();
       }
       if (videoWrap) videoWrap.classList.remove("hidden");
-      if (stEl) stEl.textContent = "✅ Camera permission granted & live preview active!";
+      if (stEl) stEl.textContent = "✅ Camera & Location permission granted!";
     }
   } catch (err) {
     if (stEl) {
-      stEl.textContent = "⚠️ Camera prompt declined/blocked (" + err.message + "). Allow Camera in Chrome site settings or tap '📷 Open Phone Camera'.";
+      stEl.innerHTML = `⚠️ Camera permission not granted. <button type="button" class="btn btn-danger btn-sm" style="margin-left:4px;" onclick="openAndroidAppSettings_('APP')">⚙️ Android Settings</button>`;
     }
+    openAndroidAppSettings_("APP");
   }
 }
-
 async function openCameraForRow(btnEl, mode = "GEO") {
   activeGeoRowTr = btnEl ? btnEl.closest("tr") : null;
   activeCameraMode = mode;
@@ -1982,37 +2049,89 @@ function queueOfflinePhotoForLaterSync_(photoObj) {
   localStorage.setItem(key, JSON.stringify(q.slice(-100)));
 }
 
-function burnStampAndSaveCanvas_(sourceImgOrVideo, srcW, srcH) {
+
+async function reverseGeocodePlace_(lat, lon) {
+  try {
+    if (!navigator.onLine || !lat || !lon) return null;
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=16&addressdetails=1`;
+    const r = await fetch(url, { headers: { "Accept": "application/json" } });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const a = (j && j.address) || {};
+    const road = a.road || a.pedestrian || a.path || a.suburb || "Unnamed Road";
+    const blockOrCity = a.county || a.city_district || a.subdistrict || a.town || a.city || "Ambikapur";
+    const villageOrLocality = a.village || a.hamlet || a.neighbourhood || a.suburb || "";
+    const division = a.state_district || "Surguja Division";
+    const state = a.state || "Chhattisgarh";
+    return {
+      road,
+      blockOrCity,
+      villageOrLocality,
+      division,
+      state,
+      displayName: (j && j.display_name) || ""
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function formatPhotoStampDate_(d = new Date()) {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const day = d.getDate();
+  const mon = months[d.getMonth()] || "";
+  const yr = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
+  return `${day} ${mon} ${yr} ${hh}:${mm}:${ss}`;
+}
+
+function burnStampAndSaveCanvas_(sourceImgOrVideo, srcW, srcH, placeInfo = null) {
   const canvas = document.createElement("canvas");
-  const maxW = 960;
+  const maxW = 1080;
   const scale = srcW > maxW ? (maxW / srcW) : 1;
   canvas.width = Math.round(srcW * scale);
   canvas.height = Math.round(srcH * scale);
   const ctx = canvas.getContext("2d");
   ctx.drawImage(sourceImgOrVideo, 0, 0, canvas.width, canvas.height);
 
-  const stampTime = new Date().toLocaleString("en-IN", { hour12: true });
+  const nowObj = new Date();
+  const stampDateTime = formatPhotoStampDate_(nowObj);
   const hasGps = !!(currentGeoStamp.lat && currentGeoStamp.lon);
-  const boxH = hasGps ? 74 : 48;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
-  ctx.fillRect(0, canvas.height - boxH, canvas.width, boxH);
+  const p = placeInfo || currentGeoStamp.place || {};
+  const line1 = stampDateTime;
+  const line2 = p.road || (hasGps ? `GPS: ${currentGeoStamp.lat}, ${currentGeoStamp.lon}` : "Unnamed Road");
+  const line3 = p.blockOrCity || (document.getElementById("formBlock") && document.getElementById("formBlock").value.split(" ")[0]) || "Surguja";
+  const line4 = p.villageOrLocality || (document.getElementById("formGp") && document.getElementById("formGp").value) || (document.getElementById("formClf") && document.getElementById("formClf").value) || "";
+  const line5 = p.division || "Surguja Division";
+  const line6 = p.state || "Chhattisgarh";
 
-  const coordText = hasGps
-    ? `Lat: ${currentGeoStamp.lat}, Lon: ${currentGeoStamp.lon} (±${currentGeoStamp.acc || 10}m)`
-    : "Coordinates: Pending GPS (Timestamped)";
-  const tempText = currentGeoStamp.tempC !== null ? ` | Temp: ${currentGeoStamp.tempC}°C` : "";
-  ctx.fillStyle = "#4ade80";
-  ctx.font = "bold 14px sans-serif";
-  ctx.fillText(`GEO-STAMP • ${coordText}`, 12, canvas.height - boxH + 22);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "13px sans-serif";
-  ctx.fillText(`Date & Time: ${stampTime}${tempText}`, 12, canvas.height - boxH + 44);
-  ctx.fillStyle = "#fde047";
-  ctx.font = "12px sans-serif";
-  ctx.fillText(`CGSRLM Bihaan Surguja Field Evidence`, 12, canvas.height - boxH + 63);
+  const stampLines = [line1, line2, line3, line4, line5, line6].filter(x => x && String(x).trim() !== "");
+  const fontSize = Math.max(15, Math.round(canvas.width * 0.022));
+  const lineHeight = Math.round(fontSize * 1.24);
+  const rightPad = Math.max(14, Math.round(canvas.width * 0.018));
+  const bottomPad = Math.max(14, Math.round(canvas.height * 0.022));
 
-  const dataUrl = canvas.toDataURL("image/jpeg", 0.76);
-  const prefix = hasGps ? `GeoCam_${currentGeoStamp.lat}_${currentGeoStamp.lon}` : "LiveCam";
+  ctx.save();
+  ctx.textAlign = "right";
+  ctx.textBaseline = "bottom";
+  ctx.font = `600 ${fontSize}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetX = 1;
+  ctx.shadowOffsetY = 1;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+
+  for (let idx = 0; idx < stampLines.length; idx++) {
+    const revIdx = stampLines.length - 1 - idx;
+    const yPos = canvas.height - bottomPad - idx * lineHeight;
+    ctx.fillText(stampLines[revIdx], canvas.width - rightPad, yPos);
+  }
+  ctx.restore();
+
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+  const prefix = hasGps ? `GeoCam_${currentGeoStamp.lat}_${currentGeoStamp.lon}` : "GeoStamp";
   const fname = `${prefix}_${Date.now()}.jpg`;
   attachPhotoToActiveRow_({
     name: fname,
@@ -2020,13 +2139,12 @@ function burnStampAndSaveCanvas_(sourceImgOrVideo, srcW, srcH) {
     geoTagged: hasGps,
     lat: currentGeoStamp.lat || "",
     lon: currentGeoStamp.lon || "",
-    timestamp: stampTime,
-    tempC: currentGeoStamp.tempC,
+    timestamp: stampDateTime,
+    placeLabel: stampLines.slice(1).join(", "),
     dataUrl: dataUrl,
     url: ""
   });
 }
-
 function captureGeoStampedPhoto() {
   if (activeCameraMode === "GEO" && (!currentGeoStamp.lat || !currentGeoStamp.lon)) {
     refreshGeoLock();
@@ -2853,6 +2971,7 @@ async function applyDevPerspective() {
 
   switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
   await enterPortal();
+  enforceRoleVisibility_();
 }
 
 async function resetDevPerspective() {
