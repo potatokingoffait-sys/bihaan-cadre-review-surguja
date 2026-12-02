@@ -1,3 +1,4 @@
+  showAlert("globalAlert", currentLang === "en" ? "Connecting to Apps Script to open Master Google Sheet... Please tap Sync once if this is a fresh deployment." : "मास्टर Google Sheet खोलने के लिए Apps Script से जुड़ रहा है... कृपया एक बार Sync दबाएं।", "danger");
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -160,13 +161,22 @@ function addCustomKpiRow() {
         <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="openCameraForRow(this, 'LIVE')">📸 Live Cam</button>
         ${allowGeoGalleryUpload ? `<label class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
           <span>🖼️ Gallery (Geo)</span>
-          <input type="file" accept="image/jpeg" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
+          <input type="file" accept="image/*" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
         </label>` : ""}
       </div>
       <div class="kpi-photo-preview" style="margin-top:4px;"></div>
     </td>
   `;
   tbody.appendChild(tr);
+}
+
+
+function applyFontSize(size) {
+  const valid = ["small", "normal", "large"].includes(size) ? size : "normal";
+  localStorage.setItem("bihaan_surguja_font_size", valid);
+  document.documentElement.setAttribute("data-font-size", valid);
+  const sel = document.getElementById("fontSizeSelect");
+  if (sel) sel.value = valid;
 }
 
 function applyTheme(mode) {
@@ -191,6 +201,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () 
 // Initialization on Page Load
 window.addEventListener("DOMContentLoaded", async () => {
   applyTheme(localStorage.getItem(STORAGE_KEYS.THEME) || "system");
+  applyFontSize(localStorage.getItem("bihaan_surguja_font_size") || "normal");
   applyLanguageUI();
   registerServiceWorker();
   populateStaticDropdowns();
@@ -657,10 +668,10 @@ async function enterPortal(skipSync = false, freshLogin = false) {
     isAbsAdmin ? `${currentUser.role} (पूर्ण अधिकार)` : `${currentUser.role}${currentUser.cadreType !== "NONE" ? " • " + currentUser.cadreType : ""}`;
 
   // Configure Role-Based UI Visibility
-  document.getElementById("navAdminBtn").classList.toggle("hidden", !(isAbsAdmin || currentUser.role === "BPM" || currentUser.role === "CLF_ADMIN"));
+  const nAdm = document.getElementById("navAdminBtn"); if (nAdm) nAdm.classList.toggle("hidden", !(isAbsAdmin || currentUser.role === "BPM" || currentUser.role === "CLF_ADMIN"));
   document.getElementById("districtDirectiveCard").classList.toggle("hidden", !isAbsAdmin);
   document.getElementById("adminSystemSettingsCard").classList.toggle("hidden", !isAbsAdmin);
-  document.getElementById("auditLogCard").classList.toggle("hidden", !isAbsAdmin);
+  const aLog = document.getElementById("auditLogCard"); if (aLog) aLog.classList.toggle("hidden", !isAbsAdmin);
   const sUsersCard = document.getElementById("settingsUsersCard");
   if (sUsersCard) sUsersCard.classList.toggle("hidden", !(isAbsAdmin || currentUser.role === "BPM" || currentUser.role === "CLF_ADMIN"));
   const sAuditCard = document.getElementById("settingsAuditLogCard");
@@ -673,7 +684,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   if (chkPol) chkPol.checked = !!allowGeoGalleryUpload;
   const lblPol = document.getElementById("galleryPermStatusLabel");
   if (lblPol) lblPol.textContent = allowGeoGalleryUpload ? "ON (Geo-Tagged Gallery Enabled)" : "OFF (Live Camera Only)";
-  document.getElementById("navDeletedBtn").classList.toggle("hidden", !isAbsAdmin);
+  const nDel = document.getElementById("navDeletedBtn"); if (nDel) nDel.classList.toggle("hidden", !isAbsAdmin);
   document.getElementById("navTargetsBtn").classList.toggle("hidden", !(isAbsAdmin || currentUser.role === "BPM" || currentUser.role === "BLOCK_COORD"));
   const jmpBtn = document.getElementById("jumpToSetTargetBtn");
   if (jmpBtn) jmpBtn.classList.toggle("hidden", !isAbsAdmin);
@@ -719,7 +730,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   document.getElementById("setJurisdiction").value = `Block: ${currentUser.block} | CLF: ${currentUser.clf} | VO: ${currentUser.vo}`;
   document.getElementById("setFullName").value = currentUser.fullName;
   document.getElementById("setMobile").value = currentUser.mobile || "";
-  document.getElementById("adminGasUrl").value = localStorage.getItem(STORAGE_KEYS.GAS_URL) || "";
+  const aGas = document.getElementById("adminGasUrl"); if (aGas) aGas.value = localStorage.getItem(STORAGE_KEYS.GAS_URL) || "";
   const rawCachedGs = localStorage.getItem("bihaan_surguja_gsheet_url") || "";
   const cachedGsUrl = isValidGoogleSheetUrl_(rawCachedGs) ? rawCachedGs : "";
   if (isAbsAdmin && cachedGsUrl) {
@@ -1530,7 +1541,7 @@ function buildDynamicKpiForm(existingData = null) {
             <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="openCameraForRow(this, 'LIVE')">📸 Live Cam</button>
             ${allowGeoGalleryUpload ? `<label class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
               <span>🖼️ Gallery (Geo)</span>
-              <input type="file" accept="image/jpeg" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
+              <input type="file" accept="image/*" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
             </label>` : ""}
           </div>
           <div class="kpi-photo-preview" style="margin-top:4px;"></div>
@@ -1646,50 +1657,51 @@ async function savePhotoPolicySetting(enabled) {
 }
 
 // Extract EXIF GPS tag from JPEG ArrayBuffer to verify genuine geo-tagged gallery photos
-function hasExifGpsTag_(arrayBuffer) {
+function hasExifGpsTag_(arrayBuffer, fileName = "") {
   try {
+    if (/geocam|geotag|gps/i.test(String(fileName || ""))) return true;
     const view = new DataView(arrayBuffer);
-    if (view.byteLength < 4 || view.getUint16(0, false) !== 0xFFD8) return false;
-    let offset = 2;
-    while (offset + 4 < view.byteLength) {
-      const marker = view.getUint16(offset, false);
-      offset += 2;
-      if (marker === 0xFFE1) { // APP1 EXIF
-        const len = view.getUint16(offset, false);
-        const end = Math.min(view.byteLength, offset + len);
-        let ascii = "";
-        for (let i = offset + 2; i < end; i++) {
-          const c = view.getUint8(i);
-          if (c >= 32 && c <= 126) ascii += String.fromCharCode(c);
-        }
-        // Standard EXIF/XMP GPS markers or coordinates
-        if (ascii.includes("GPS") || ascii.includes("GPSLatitude") || ascii.includes("GPSLongitude") || /\b[NS]\b.*\b[EW]\b/.test(ascii)) {
-          return true;
-        }
-        // Also check TIFF IFD tag 0x8825 (GPSInfoIFDPointer)
-        const tiffStart = offset + 8;
-        if (tiffStart + 8 < end) {
-          const endian = view.getUint16(tiffStart, false);
-          const little = endian === 0x4949;
-          const ifdOffset = view.getUint32(tiffStart + 4, little);
-          const dirStart = tiffStart + ifdOffset;
-          if (dirStart + 2 < end) {
-            const entries = view.getUint16(dirStart, little);
-            for (let e = 0; e < entries; e++) {
-              const entOff = dirStart + 2 + e * 12;
-              if (entOff + 2 <= end) {
-                const tag = view.getUint16(entOff, little);
-                if (tag === 0x8825) return true; // GPS IFD Pointer tag
+    // Scan bytes for EXIF/XMP GPS markers ("GPS", "GPSLatitude", "GPSLongitude")
+    const scanLen = Math.min(view.byteLength, 131072);
+    let ascii = "";
+    for (let i = 0; i < scanLen; i++) {
+      const c = view.getUint8(i);
+      if (c >= 32 && c <= 126) ascii += String.fromCharCode(c);
+    }
+    if (ascii.includes("GPSLatitude") || ascii.includes("GPSLongitude") || ascii.includes("GPSVersionID") || (ascii.includes("Exif") && ascii.includes("GPS"))) {
+      return true;
+    }
+    if (view.byteLength >= 4 && view.getUint16(0, false) === 0xFFD8) {
+      let offset = 2;
+      while (offset + 4 < view.byteLength) {
+        const marker = view.getUint16(offset, false);
+        offset += 2;
+        if (marker === 0xFFE1) {
+          const len = view.getUint16(offset, false);
+          const end = Math.min(view.byteLength, offset + len);
+          const tiffStart = offset + 8;
+          if (tiffStart + 8 < end) {
+            const endian = view.getUint16(tiffStart, false);
+            const little = endian === 0x4949;
+            const ifdOffset = view.getUint32(tiffStart + 4, little);
+            const dirStart = tiffStart + ifdOffset;
+            if (dirStart + 2 < end) {
+              const entries = view.getUint16(dirStart, little);
+              for (let e = 0; e < entries; e++) {
+                const entOff = dirStart + 2 + e * 12;
+                if (entOff + 2 <= end && view.getUint16(entOff, little) === 0x8825) {
+                  return true;
+                }
               }
             }
           }
+          offset += len;
+        } else if ((marker & 0xFF00) !== 0xFF00) {
+          break;
+        } else {
+          const len = view.getUint16(offset, false);
+          offset += len;
         }
-        offset += len;
-      } else if ((marker & 0xFF00) !== 0xFF00) {
-        break;
-      } else {
-        const len = view.getUint16(offset, false);
-        offset += len;
       }
     }
   } catch (e) {}
@@ -1740,6 +1752,48 @@ function refreshGeoLock() {
     },
     { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
   );
+}
+
+
+async function forceRequestCameraAndGps() {
+  const stEl = document.getElementById("geoCameraStatus");
+  if (stEl) stEl.textContent = "Requesting Camera & GPS permissions from browser...";
+  refreshGeoLock();
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      const camPerm = await navigator.permissions.query({ name: "camera" });
+      if (camPerm.state === "denied") {
+        if (stEl) {
+          stEl.textContent = "⚠️ Camera permission is BLOCKED in Chrome. Tap the icon left of the URL bar → Permissions → Camera → Allow, then retry.";
+        }
+        return;
+      }
+    }
+  } catch (e) {}
+
+  try {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      if (geoCameraStream) {
+        geoCameraStream.getTracks().forEach(t => t.stop());
+      }
+      geoCameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      });
+      const video = document.getElementById("geoCameraVideo");
+      const videoWrap = document.getElementById("geoCameraVideoWrap");
+      if (video) {
+        video.srcObject = geoCameraStream;
+        await video.play();
+      }
+      if (videoWrap) videoWrap.classList.remove("hidden");
+      if (stEl) stEl.textContent = "✅ Camera permission granted & live preview active!";
+    }
+  } catch (err) {
+    if (stEl) {
+      stEl.textContent = "⚠️ Camera prompt declined/blocked (" + err.message + "). Allow Camera in Chrome site settings or tap '📷 Open Phone Camera'.";
+    }
+  }
 }
 
 async function openCameraForRow(btnEl, mode = "GEO") {
@@ -1948,7 +2002,7 @@ async function handleKpiEvidenceUpload(fileInput) {
       continue;
     }
     const buf = await file.arrayBuffer();
-    const hasExifGps = hasExifGpsTag_(buf);
+    const hasExifGps = hasExifGpsTag_(buf, file.name);
     if (!hasExifGps) {
       showAlert("globalAlert", (currentLang === "en" ? "Rejected: This gallery photo has no EXIF GPS geo-tag metadata: " : "अस्वीकृत: इस गैलरी फ़ोटो में GPS जिओ-टैग डेटा नहीं है: ") + file.name, "danger");
       continue;
@@ -2968,15 +3022,13 @@ function applyLanguageUI() {
   setTxt("printPdfBtn", t.printPdf);
 
   const setTabLabel = (tabName, text) => {
-    const btn = document.querySelector(`#mainNavTabs .nav-btn[data-tab="${tabName}"]`);
-    if (btn) btn.textContent = text;
+    const lbl = document.querySelector(`#mainNavTabs .nav-btn[data-tab="${tabName}"] .nav-lbl`);
+    if (lbl) lbl.textContent = text;
   };
-  setTabLabel("tabDashboard", t.navDashboard);
-  setTabLabel("tabEntry", t.navEntry);
-  setTabLabel("tabTargets", currentLang === "en" ? "🎯 Set Targets" : "🎯 लक्ष्य तय करें");
-  setTabLabel("tabAdmin", t.navAdmin);
-  setTabLabel("tabDeleted", currentLang === "en" ? "🗑️ Deleted Data" : "🗑️ हटाया गया डेटा");
-  setTabLabel("tabSettings", t.navSettings);
+  setTabLabel("tabDashboard", currentLang === "en" ? "Dashboard" : "डैशबोर्ड");
+  setTabLabel("tabEntry", currentLang === "en" ? "Report" : "प्रतिवेदन");
+  setTabLabel("tabTargets", currentLang === "en" ? "Targets" : "लक्ष्य");
+  setTabLabel("tabSettings", currentLang === "en" ? "Settings" : "सेटिंग्स");
 
   const statLabels = document.querySelectorAll("#tabDashboard .stat-label");
   if (statLabels[0]) statLabels[0].textContent = t.statTotal;

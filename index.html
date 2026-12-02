@@ -220,22 +220,25 @@
           <div class="brand-sub" id="headerUserSubtitle">जिला पंचायत सरगुजा (छ.ग.)</div>
         </div>
       </div>
-      <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; gap: 0.45rem;">
         <button type="button" class="btn btn-outline btn-sm" id="langToggleBtn" onclick="toggleLanguage()">🌐 EN / हिं</button>
-        <span class="role-pill" id="headerRoleBadge">ROLE</span>
-        <button type="button" class="btn btn-outline btn-sm" id="syncBtn" onclick="syncData()">🔄 सिंक</button>
-        <button type="button" class="btn btn-outline btn-sm" id="installAppBtn" onclick="triggerPwaInstall()" data-i18n="installAppBtn">📲 Install App</button>
-        <button type="button" class="btn btn-outline btn-sm" id="lockBtn" onclick="lockAppNow()">🔒 लॉक</button>
+        <button type="button" class="btn btn-primary btn-sm" id="syncBtn" onclick="syncData()">🔄 Sync</button>
       </div>
     </header>
 
     <nav class="nav-tabs" id="mainNavTabs">
-      <button class="nav-btn active" data-tab="tabDashboard" onclick="switchMainTab('tabDashboard', this)">📊 डैशबोर्ड एवं रिपोर्ट्स</button>
-      <button class="nav-btn" data-tab="tabEntry" id="navEntryBtn" onclick="switchMainTab('tabEntry', this)">📝 नया मासिक प्रतिवेदन</button>
-      <button class="nav-btn hidden" data-tab="tabTargets" id="navTargetsBtn" onclick="switchMainTab('tabTargets', this)">🎯 Set Targets</button>
-      <button class="nav-btn hidden" data-tab="tabAdmin" id="navAdminBtn" onclick="switchMainTab('tabAdmin', this)">🛡️ एडमिन व यूज़र नियंत्रण</button>
-      <button class="nav-btn hidden" data-tab="tabDeleted" id="navDeletedBtn" onclick="switchMainTab('tabDeleted', this)">🗑️ Deleted Data</button>
-      <button class="nav-btn" data-tab="tabSettings" onclick="switchMainTab('tabSettings', this)">⚙️ सेटिंग्स (Theme, PIN, Account)</button>
+      <button class="nav-btn active" data-tab="tabDashboard" onclick="switchMainTab('tabDashboard', this)">
+        <span class="nav-ico">📊</span><span class="nav-lbl" data-i18n="navDashboard">Dashboard</span>
+      </button>
+      <button class="nav-btn" data-tab="tabEntry" id="navEntryBtn" onclick="switchMainTab('tabEntry', this)">
+        <span class="nav-ico">📝</span><span class="nav-lbl" data-i18n="navEntry">Report</span>
+      </button>
+      <button class="nav-btn hidden" data-tab="tabTargets" id="navTargetsBtn" onclick="switchMainTab('tabTargets', this)">
+        <span class="nav-ico">🎯</span><span class="nav-lbl" data-i18n="navTargets">Targets</span>
+      </button>
+      <button class="nav-btn" data-tab="tabSettings" onclick="switchMainTab('tabSettings', this)">
+        <span class="nav-ico">⚙️</span><span class="nav-lbl" data-i18n="navSettings">Settings</span>
+      </button>
     </nav>
 
     <main class="container">
@@ -701,51 +704,19 @@
         </div>
       </section>
 
-      <!-- TAB 4: SETTINGS (THEME, BIOMETRIC/PIN, ACCOUNT INFO, PASSWORD) -->
+      <!-- TAB 4: CATEGORIZED SETTINGS (PROFILE, DISPLAY & FONT SIZE, SECURITY, ADMIN & DELETED DATA, MASTER SHEET) -->
       <section id="tabSettings" class="hidden">
-        <div class="form-grid">
-          <!-- Display & Theme Settings -->
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title" data-i18n="setThemeTitle">🎨 Appearance & Theme Settings</div>
-            </div>
-            <div class="field" style="text-align: left;">
-              <label for="themeSelect" data-i18n="lblThemeSelect">Select App Theme (Default: Phone System Mode)</label>
-              <select id="themeSelect" onchange="applyTheme(this.value)">
-                <option value="system" data-i18n="optThemeSys">📱 Default Phone Mode</option>
-                <option value="light" data-i18n="optThemeLight">☀️ Light Mode</option>
-                <option value="dark" data-i18n="optThemeDark">🌙 Dark Mode</option>
-                <option value="high-contrast" data-i18n="optThemeHc">👁️ High Contrast Mode</option>
-              </select>
-            </div>
-            <p style="font-size: 0.8rem; color: var(--text-muted);">
-              आपकी थीम पसंद इस डिवाइस पर सुरक्षित रहती है और फ़ील्ड में धूप या रात के समय स्पष्ट पठनीयता देती है।
-            </p>
-          </div>
 
-          <!-- Biometric & PIN Device Lock Settings -->
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title" data-i18n="setPinTitle">🔐 Fingerprint & PIN Device Lock</div>
-            </div>
-            <div class="field" style="text-align: left;">
-              <label for="newPinInput" data-i18n="lblNewPin">Set / Edit 4-Digit Device PIN</label>
-              <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="4 अंक दर्ज करें (जैसे: 2580)" />
-            </div>
-            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-              <button type="button" class="btn btn-primary btn-sm" data-i18n="btnSavePin" onclick="saveDevicePin()">Save / Update PIN</button>
-              <button type="button" class="btn btn-outline btn-sm" data-i18n="btnRegBio" onclick="registerDeviceBiometric()">👆 Set / Update Fingerprint</button>
-              <button type="button" class="btn btn-danger btn-sm" data-i18n="btnClearPin" onclick="clearDevicePin()">✕ Remove PIN</button>
-            </div>
-            <p id="biometricStatusText" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.65rem;"></p>
-          </div>
-        </div>
-
-        <!-- Account Info & Password Change -->
+        <!-- Category 1: Profile, Role & Quick Device Actions -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title" data-i18n="setAccountTitle">👤 Account Details & Password</div>
-            <button type="button" class="btn btn-danger btn-sm" data-i18n="logoutBtn" onclick="logoutUser()">Logout from Device</button>
+            <div class="card-title" data-i18n="setAccountTitle">👤 Profile, Role & Device Actions</div>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+              <span class="role-pill" id="headerRoleBadge">ROLE</span>
+              <button type="button" class="btn btn-outline btn-sm" id="installAppBtn" onclick="triggerPwaInstall()" data-i18n="installAppBtn">📲 Install App</button>
+              <button type="button" class="btn btn-outline btn-sm" id="lockBtn" onclick="lockAppNow()" data-i18n="lock">🔒 Lock</button>
+              <button type="button" class="btn btn-danger btn-sm" data-i18n="logoutBtn" onclick="logoutUser()">Logout</button>
+            </div>
           </div>
           <form onsubmit="updateAccountSettings(event)">
             <div class="form-grid-3">
@@ -774,45 +745,101 @@
                 <input id="setNewPassword" type="password" minlength="6" placeholder="Leave blank to keep current" data-i18n-ph="phSetNewPass" />
               </div>
             </div>
-            <button type="submit" class="btn btn-primary" data-i18n="updateProfileBtn">Update Profile & Password</button>
+            <div style="margin-top:0.85rem;">
+              <button type="submit" class="btn btn-primary" data-i18n="updateProfileBtn">Update Profile & Password</button>
+            </div>
           </form>
         </div>
 
-        <!-- Absolute Admin Only: Backend Connection & GSheet Link -->
-        <div id="adminSystemSettingsCard" class="card hidden">
-          <div class="card-header">
-            <div class="card-title" data-i18n="setSystemTitle">🛠️ System & Google Sheet Controls (Admin Only)</div>
+        <!-- Category 2: Appearance, Theme & 3 Font Size Options -->
+        <div class="form-grid">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" data-i18n="setThemeTitle">🎨 Display, Theme & Font Size</div>
+            </div>
+            <div class="field" style="text-align: left;">
+              <label for="themeSelect" data-i18n="lblThemeSelect">App Theme</label>
+              <select id="themeSelect" onchange="applyTheme(this.value)">
+                <option value="system" data-i18n="optThemeSys">📱 Default Phone Mode</option>
+                <option value="light" data-i18n="optThemeLight">☀️ Light Mode</option>
+                <option value="dark" data-i18n="optThemeDark">🌙 Dark Mode</option>
+                <option value="high-contrast" data-i18n="optThemeHc">👁️ High Contrast Mode</option>
+              </select>
+            </div>
+            <div class="field" style="text-align: left; margin-bottom:0;">
+              <label for="fontSizeSelect" data-i18n="lblFontSize">Text Size (Mobile & Desktop Readability)</label>
+              <select id="fontSizeSelect" onchange="applyFontSize(this.value)">
+                <option value="small" data-i18n="optFontSmall">Small (Compact)</option>
+                <option value="normal" selected data-i18n="optFontNormal">Normal (Default)</option>
+                <option value="large" data-i18n="optFontLarge">Large (Easy Read)</option>
+              </select>
+            </div>
           </div>
-          <div class="field" style="text-align: left;">
-            <label for="adminGasUrl">Google Apps Script API Endpoint URL</label>
-            <input id="adminGasUrl" type="url" />
-          </div>
-          <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
-            <button type="button" class="btn btn-primary btn-sm" data-i18n="updateApiBtn" onclick="saveAdminGasUrl()">Update API URL</button>
-            <a id="adminGsheetBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" data-i18n="openMasterSheetBtn" onclick="return openMasterSheetGuard(event, this)">Open Master Google Sheet</a>
+
+          <!-- Category 3: Fingerprint & PIN Device Lock -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" data-i18n="setPinTitle">🔐 Fingerprint & PIN Device Lock</div>
+            </div>
+            <div class="field" style="text-align: left;">
+              <label for="newPinInput" data-i18n="lblNewPin">Set / Edit 4-Digit Device PIN</label>
+              <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Enter 4 digits (e.g. 2580)" />
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-primary btn-sm" data-i18n="btnSavePin" onclick="saveDevicePin()">Save / Update PIN</button>
+              <button type="button" class="btn btn-outline btn-sm" data-i18n="btnRegBio" onclick="registerDeviceBiometric()">👆 Set / Update Fingerprint</button>
+              <button type="button" class="btn btn-danger btn-sm" data-i18n="btnClearPin" onclick="clearDevicePin()">✕ Remove PIN</button>
+            </div>
+            <p id="biometricStatusText" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.65rem;"></p>
           </div>
         </div>
 
+        <!-- Category 4: Admin Master Google Sheet & Field Photo Policy (DMMU / Zilla CEO / Developer Only) -->
+        <div id="adminSystemSettingsCard" class="card hidden">
+          <div class="card-header">
+            <div class="card-title" data-i18n="setSystemTitle">📗 Master Google Sheet & Photo Policy (DMMU & Above)</div>
+            <span class="role-pill">Auto-Synced Single Sheet</span>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; padding-bottom:0.85rem; margin-bottom:0.85rem; border-bottom:1px solid var(--border);">
+            <div>
+              <div style="font-weight:700; font-size:0.9rem;">Master District Database Sheet</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);">All devices automatically sync to this single Google Sheet. Accessible only to DMMU, Zilla CEO, and Developer.</div>
+            </div>
+            <a id="adminGsheetBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" data-i18n="openMasterSheetBtn" onclick="return openMasterSheetGuard(event, this)">📗 Open Master Google Sheet</a>
+          </div>
+          <div id="photoPolicyCard" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+              <div style="font-weight:700; font-size:0.88rem;">Allow Geo-Tagged Gallery Image Upload</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);">
+                OFF (Default): Only live camera capture is allowed. ON: Cadres can also upload EXIF geo-tagged photos from gallery.
+              </div>
+            </div>
+            <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:700; margin:0;">
+              <input type="checkbox" id="toggleGalleryGeoPerm" onchange="savePhotoPolicySetting(this.checked)" style="width:18px; height:18px;" />
+              <span id="galleryPermStatusLabel">OFF (Live Camera Only)</span>
+            </label>
+          </div>
+        </div>
 
-        <!-- Mirror of User Access Control inside Settings (DMMU / Zilla CEO / Developer) -->
+        <!-- Category 5: Admin & Users Management (Moved into Settings) -->
         <div id="settingsUsersCard" class="card hidden">
           <div class="card-header">
-            <div class="card-title">यूज़र खाता प्रबंधन एवं अनुमोदन (User Access Control)</div>
-            <span class="role-pill">केवल DMMU, Zilla CEO एवं Developer</span>
+            <div class="card-title">🛡️ Admin & Users — User Access Control</div>
+            <span class="role-pill">DMMU, Zilla CEO & Developer</span>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>User ID</th>
-                  <th>नाम</th>
-                  <th>श्रेणी</th>
-                  <th>भूमिका (Role)</th>
-                  <th>कैडर</th>
-                  <th>विकासखंड / CLF</th>
-                  <th>स्थिति</th>
-                  <th>अंतिम डिवाइस</th>
-                  <th>कार्यवाही</th>
+                  <th>Name</th>
+                  <th>Category</th>
+                  <th>Role</th>
+                  <th>Cadre</th>
+                  <th>Block / CLF</th>
+                  <th>Status</th>
+                  <th>Last Device</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody id="settingsUsersTableBody"></tbody>
@@ -820,33 +847,10 @@
           </div>
         </div>
 
-        <!-- Mirror of Security Audit Log inside Settings (DMMU / Zilla CEO / Developer) -->
-        <div id="settingsAuditLogCard" class="card hidden">
-          <div class="card-header">
-            <div class="card-title">सुरक्षा ऑडिट लॉग (Security & Change Trail)</div>
-            <button type="button" class="btn btn-outline btn-sm" onclick="loadAuditLogs()">लॉग रिफ्रेश करें</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>समय (Timestamp)</th>
-                  <th>Actor ID</th>
-                  <th>Role</th>
-                  <th>Action</th>
-                  <th>Target</th>
-                  <th>विवरण</th>
-                </tr>
-              </thead>
-              <tbody id="settingsAuditLogsBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Mirror of Deleted Data inside Settings (DMMU / Zilla CEO / Developer) -->
+        <!-- Category 6: Deleted Data & Security Audit Trail (Moved into Settings) -->
         <div id="settingsDeletedCard" class="card hidden">
           <div class="card-header">
-            <div class="card-title" data-i18n="deletedTabTitle">Deleted Records & Who Deleted Them</div>
+            <div class="card-title" data-i18n="deletedTabTitle">🗑️ Deleted Data & Who Deleted It</div>
             <button type="button" class="btn btn-outline btn-sm" onclick="loadDeletedRecords()" data-i18n="refreshBtn">Refresh</button>
           </div>
           <div class="table-wrap">
@@ -869,22 +873,25 @@
           </div>
         </div>
 
-        <!-- DMMU & Above: Photo Upload Policy Control -->
-        <div id="photoPolicyCard" class="card" style="margin-top:0.75rem;">
+        <div id="settingsAuditLogCard" class="card hidden">
           <div class="card-header">
-            <div class="card-title">📷 Field Photo Upload Policy (DMMU / Zilla CEO / Developer Control)</div>
+            <div class="card-title">📋 Security & Change Audit Trail</div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="loadAuditLogs()">Refresh Logs</button>
           </div>
-          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
-            <div>
-              <div style="font-weight:700; font-size:0.88rem;">Allow Geo-Tagged Gallery Image Upload</div>
-              <div style="font-size:0.78rem; color:var(--text-muted);">
-                When OFF (Default): Cadres can ONLY capture live photos using the in-app Geo-Tag Camera or Live Camera. When ON: Cadres also see a Gallery option that accepts only EXIF geo-tagged photos.
-              </div>
-            </div>
-            <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:700; margin:0;">
-              <input type="checkbox" id="toggleGalleryGeoPerm" onchange="savePhotoPolicySetting(this.checked)" style="width:18px; height:18px;" />
-              <span id="galleryPermStatusLabel">OFF (Live Camera Only)</span>
-            </label>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Actor ID</th>
+                  <th>Role</th>
+                  <th>Action</th>
+                  <th>Target</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="settingsAuditLogsBody"></tbody>
+            </table>
           </div>
         </div>
 
@@ -905,25 +912,27 @@
   </div>
 
 
-  <!-- INBUILT CAMERA MODAL (Supports Geo-Tagged Camera + Standard Live Camera + Offline Queue) -->
+  <!-- INBUILT CAMERA MODAL (Forces Chrome Camera Permission + Direct Native Camera + Geo-Stamp) -->
   <div id="geoCameraModal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.86); z-index:1000; display:flex; align-items:center; justify-content:center; padding:0.75rem;">
     <div class="card" style="width:100%; max-width:500px; max-height:92vh; overflow-y:auto; margin:0;">
       <div class="card-header">
         <div class="card-title" id="cameraModalTitle">📍 Inbuilt Geo-Tag Camera</div>
         <button type="button" class="btn btn-danger btn-sm" onclick="closeGeoCameraModal()">✕ Close</button>
       </div>
-      <div id="geoCameraStatus" class="alert" style="margin-bottom:0.65rem; font-size:0.78rem;">Starting camera & GPS...</div>
+      <div id="geoCameraStatus" class="alert" style="margin-bottom:0.65rem; font-size:0.78rem;">Requesting camera & GPS permission...</div>
       <div id="geoCameraVideoWrap" style="position:relative; width:100%; background:#000; border-radius:10px; overflow:hidden; margin-bottom:0.75rem;">
-        <video id="geoCameraVideo" autoplay playsinline muted style="width:100%; max-height:260px; object-fit:cover; display:block;"></video>
+        <video id="geoCameraVideo" autoplay playsinline muted style="width:100%; max-height:250px; object-fit:cover; display:block;"></video>
       </div>
-      <div style="position:relative; display:flex; gap:0.5rem; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" style="flex:1 1 180px;" onclick="triggerDirectPhoneCamera()">📷 Open Phone Camera</button>
-        <input id="directPhoneCamInput" type="file" accept="image/*" capture="environment" style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" onchange="handleDirectPhoneCameraCapture(this)" />
-        <button type="button" class="btn btn-outline" id="captureLiveBtn" onclick="captureGeoStampedPhoto()">📸 Capture Live Stream</button>
-        <button type="button" class="btn btn-outline" id="refreshGpsBtn" onclick="refreshGeoLock()">🛰️ Refresh GPS</button>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <label class="btn btn-primary" style="margin:0; cursor:pointer; flex:1 1 175px;">
+          <span>📷 Open Phone Camera</span>
+          <input id="directPhoneCamInput" type="file" accept="image/*" capture="environment" style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" onchange="handleDirectPhoneCameraCapture(this)" />
+        </label>
+        <button type="button" class="btn btn-outline" id="captureLiveBtn" onclick="captureGeoStampedPhoto()">📸 Snap Live Preview</button>
+        <button type="button" class="btn btn-outline" onclick="forceRequestCameraAndGps()">🔓 Allow Camera / GPS</button>
       </div>
       <div style="font-size:0.74rem; color:var(--text-muted); margin-top:0.55rem;">
-        Offline-ready: Photos are saved locally on your phone if offline and upload automatically when internet reconnects.
+        If Camera is blocked in Chrome: tap the lock/tune icon in the address bar → Permissions → Camera → Allow, or tap <strong>📷 Open Phone Camera</strong>.
       </div>
     </div>
   </div>
