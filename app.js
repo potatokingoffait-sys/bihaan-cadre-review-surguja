@@ -2119,10 +2119,10 @@ function formatPhotoStampDate_(d = new Date()) {
 
 function burnStampAndSaveCanvas_(sourceImgOrVideo, srcW, srcH, placeInfo = null) {
   const canvas = document.createElement("canvas");
-  const maxW = 1080;
+  const maxW = 1280;
   const scale = srcW > maxW ? (maxW / srcW) : 1;
-  canvas.width = Math.round(srcW * scale);
-  canvas.height = Math.round(srcH * scale);
+  canvas.width = Math.max(320, Math.round(srcW * scale));
+  canvas.height = Math.max(240, Math.round(srcH * scale));
   const ctx = canvas.getContext("2d");
   ctx.drawImage(sourceImgOrVideo, 0, 0, canvas.width, canvas.height);
 
@@ -2130,37 +2130,49 @@ function burnStampAndSaveCanvas_(sourceImgOrVideo, srcW, srcH, placeInfo = null)
   const stampDateTime = formatPhotoStampDate_(nowObj);
   const hasGps = !!(currentGeoStamp.lat && currentGeoStamp.lon);
   const p = placeInfo || currentGeoStamp.place || {};
+  const formBlockVal = (document.getElementById("formBlock") && document.getElementById("formBlock").value)
+    ? document.getElementById("formBlock").value.split(" ")[0]
+    : "";
+  const formGpVal = (document.getElementById("formGp") && document.getElementById("formGp").value.trim()) || "";
+  const formClfVal = (document.getElementById("formClf") && document.getElementById("formClf").value.trim()) || "";
+
   const line1 = stampDateTime;
-  const line2 = p.road || (hasGps ? `GPS: ${currentGeoStamp.lat}, ${currentGeoStamp.lon}` : "Unnamed Road");
-  const line3 = p.blockOrCity || (document.getElementById("formBlock") && document.getElementById("formBlock").value.split(" ")[0]) || "Surguja";
-  const line4 = p.villageOrLocality || (document.getElementById("formGp") && document.getElementById("formGp").value) || (document.getElementById("formClf") && document.getElementById("formClf").value) || "";
+  const line2 = p.road || "Unnamed Road";
+  const line3 = p.blockOrCity || formBlockVal || "Surguja";
+  const line4 = p.villageOrLocality || formGpVal || formClfVal || "";
   const line5 = p.division || "Surguja Division";
   const line6 = p.state || "Chhattisgarh";
+  const line7 = hasGps ? `Lat ${currentGeoStamp.lat}, Lon ${currentGeoStamp.lon}` : "";
 
-  const stampLines = [line1, line2, line3, line4, line5, line6].filter(x => x && String(x).trim() !== "");
-  const fontSize = Math.max(15, Math.round(canvas.width * 0.022));
-  const lineHeight = Math.round(fontSize * 1.24);
-  const rightPad = Math.max(14, Math.round(canvas.width * 0.018));
-  const bottomPad = Math.max(14, Math.round(canvas.height * 0.022));
+  const stampLines = [line1, line2, line3, line4, line5, line6, line7].filter(x => x && String(x).trim() !== "");
+  const fontSize = Math.max(18, Math.round(canvas.width * 0.025));
+  const lineHeight = Math.round(fontSize * 1.28);
+  const rightPad = Math.max(16, Math.round(canvas.width * 0.02));
+  const bottomPad = Math.max(16, Math.round(canvas.height * 0.024));
 
   ctx.save();
   ctx.textAlign = "right";
   ctx.textBaseline = "bottom";
-  ctx.font = `600 ${fontSize}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`;
-  ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
-  ctx.shadowBlur = 4;
+  ctx.font = `700 ${fontSize}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`;
+  ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(3, Math.round(fontSize * 0.16));
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.88)";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
+  ctx.shadowBlur = 5;
   ctx.shadowOffsetX = 1;
   ctx.shadowOffsetY = 1;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
 
   for (let idx = 0; idx < stampLines.length; idx++) {
     const revIdx = stampLines.length - 1 - idx;
     const yPos = canvas.height - bottomPad - idx * lineHeight;
-    ctx.fillText(stampLines[revIdx], canvas.width - rightPad, yPos);
+    const txt = stampLines[revIdx];
+    ctx.strokeText(txt, canvas.width - rightPad, yPos);
+    ctx.fillText(txt, canvas.width - rightPad, yPos);
   }
   ctx.restore();
 
-  const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
   const prefix = hasGps ? `GeoCam_${currentGeoStamp.lat}_${currentGeoStamp.lon}` : "GeoStamp";
   const fname = `${prefix}_${Date.now()}.jpg`;
   attachPhotoToActiveRow_({
@@ -2175,6 +2187,7 @@ function burnStampAndSaveCanvas_(sourceImgOrVideo, srcW, srcH, placeInfo = null)
     url: ""
   });
 }
+
 function captureGeoStampedPhoto() {
   if (activeCameraMode === "GEO" && (!currentGeoStamp.lat || !currentGeoStamp.lon)) {
     refreshGeoLock();
@@ -2203,21 +2216,73 @@ function triggerDirectPhoneCamera() {
   if (inp) inp.click();
 }
 
-function handleDirectPhoneCameraCapture(fileInput) {
+function resolveGeoAndPlaceForStamp_(timeoutMs = 4500) {
+  return new Promise((resolve) => {
+    if (currentGeoStamp.lat && currentGeoStamp.lon && currentGeoStamp.place) {
+      resolve(currentGeoStamp.place);
+      return;
+    }
+    if (!navigator.geolocation) {
+      resolve(currentGeoStamp.place || null);
+      return;
+    }
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(currentGeoStamp.place || null);
+      }
+    }, timeoutMs);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        currentGeoStamp.lat = pos.coords.latitude.toFixed(6);
+        currentGeoStamp.lon = pos.coords.longitude.toFixed(6);
+        currentGeoStamp.acc = Math.round(pos.coords.accuracy || 0);
+        currentGeoStamp.timestamp = new Date().toLocaleString("en-IN", { hour12: true });
+        try {
+          currentGeoStamp.place = await reverseGeocodePlace_(currentGeoStamp.lat, currentGeoStamp.lon);
+        } catch (e) {}
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(currentGeoStamp.place || null);
+        }
+      },
+      () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(currentGeoStamp.place || null);
+        }
+      },
+      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 10000 }
+    );
+  });
+}
+
+async function handleDirectPhoneCameraCapture(fileInput) {
   const file = fileInput.files && fileInput.files[0];
   if (!file) return;
-  if (!currentGeoStamp.lat || !currentGeoStamp.lon) {
-    refreshGeoLock();
-  }
-  const img = new Image();
+  const stEl = document.getElementById("geoCameraStatus");
+  if (stEl) stEl.textContent = currentLang === "en" ? "⏳ Stamping date, time & location onto photo..." : "⏳ फ़ोटो पर दिनांक, समय और स्थान अंकित किया जा रहा है...";
+
+  const placePromise = resolveGeoAndPlaceForStamp_(4500);
   const objUrl = URL.createObjectURL(file);
-  img.onload = () => {
-    URL.revokeObjectURL(objUrl);
-    burnStampAndSaveCanvas_(img, img.width, img.height);
-    fileInput.value = "";
-    closeGeoCameraModal();
-    if (!navigator.onLine) {
-      showAlert("globalAlert", currentLang === "en" ? "Photo saved offline on device. It will upload automatically when internet reconnects." : "फ़ोटो ऑफ़लाइन सुरक्षित हो गई है। इंटरनेट जुड़ते ही स्वतः अपलोड हो जाएगी।", "success");
+  const img = new Image();
+  img.onload = async () => {
+    try {
+      const resolvedPlace = await placePromise;
+      burnStampAndSaveCanvas_(img, img.naturalWidth || img.width, img.naturalHeight || img.height, resolvedPlace);
+    } finally {
+      URL.revokeObjectURL(objUrl);
+      fileInput.value = "";
+      closeGeoCameraModal();
+      if (!navigator.onLine) {
+        showAlert("globalAlert", currentLang === "en" ? "Photo saved offline on device. It will upload automatically when internet reconnects." : "फ़ोटो ऑफ़लाइन सुरक्षित हो गई है। इंटरनेट जुड़ते ही स्वतः अपलोड हो जाएगी।", "success");
+      } else {
+        showAlert("globalAlert", currentLang === "en" ? "✅ Geo-stamped photo attached to KPI!" : "✅ जिओ-स्टैम्प फ़ोटो KPI में जुड़ गई है!", "success");
+      }
     }
   };
   img.onerror = () => {
