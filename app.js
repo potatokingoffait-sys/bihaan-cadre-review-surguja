@@ -1,4 +1,3 @@
-  showAlert("globalAlert", currentLang === "en" ? "Connecting to Apps Script to open Master Google Sheet... Please tap Sync once if this is a fresh deployment." : "मास्टर Google Sheet खोलने के लिए Apps Script से जुड़ रहा है... कृपया एक बार Sync दबाएं।", "danger");
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -16,13 +15,14 @@ const STORAGE_KEYS = {
 };
 
 const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbwXXFwch9j_j7RUJYfXRYbhNw2Kfv2CddM11yTvgRiyFTS5AAiEU4whatnucrPZ-jW5/exec";
+const DEFAULT_MASTER_SHEET_URL = "https://docs.google.com/spreadsheets/d/1WgyaTuofxn79Ai1CQ3ZrNSnQC6TpAf_HWPaj9e3dg3k/edit?gid=2108280819#gid=2108280819";
 let currentUser = null;
 let realAuthenticatedUser = null;
 let devPreviewState = { active: false, role: "DEVELOPER", cadreType: "RBK", block: "अंबिकापुर (Ambikapur)", targetUserId: "" };
 let allReports = [];
 let allUsers = [];
 let allTargets = [];
-let gsheetMasterUrl = "";
+let gsheetMasterUrl = DEFAULT_MASTER_SHEET_URL;
 let regCategory = "DEPARTMENT";
 let pinBuffer = "";
 let blockChartInstance = null;
@@ -732,7 +732,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   document.getElementById("setMobile").value = currentUser.mobile || "";
   const aGas = document.getElementById("adminGasUrl"); if (aGas) aGas.value = localStorage.getItem(STORAGE_KEYS.GAS_URL) || "";
   const rawCachedGs = localStorage.getItem("bihaan_surguja_gsheet_url") || "";
-  const cachedGsUrl = isValidGoogleSheetUrl_(rawCachedGs) ? rawCachedGs : "";
+  const cachedGsUrl = isValidGoogleSheetUrl_(rawCachedGs) ? rawCachedGs : DEFAULT_MASTER_SHEET_URL;
   if (isAbsAdmin && cachedGsUrl) {
     const aBtn = document.getElementById("adminGsheetBtn");
     if (aBtn) aBtn.href = cachedGsUrl;
@@ -2238,51 +2238,15 @@ function isValidGoogleSheetUrl_(u) {
 
 async function openMasterSheetGuard(e, anchorEl) {
   if (e) e.preventDefault();
+  if (!currentUser || !currentUser.isAbsoluteAdmin) return false;
   let href = anchorEl ? (anchorEl.getAttribute("href") || "") : "";
   let savedUrl = localStorage.getItem("bihaan_surguja_gsheet_url") || "";
-
-  // Clear bad Apps Script URLs if accidentally saved as Sheet URL
-  if (!isValidGoogleSheetUrl_(savedUrl)) {
-    localStorage.removeItem("bihaan_surguja_gsheet_url");
-    savedUrl = "";
-  }
-  if (!isValidGoogleSheetUrl_(href)) {
-    href = "";
-  }
-
-  let targetSheetUrl = href || savedUrl || (isValidGoogleSheetUrl_(gsheetMasterUrl) ? gsheetMasterUrl : "");
-
-  // Auto-fetch the Master Google Sheet URL directly from the connected Apps Script backend
-  if (!targetSheetUrl) {
-    try {
-      const res = await apiRequest({ action: "getMasterSheetUrl" });
-      if (res && res.ok && isValidGoogleSheetUrl_(res.gsheetUrl)) {
-        targetSheetUrl = res.gsheetUrl;
-        gsheetMasterUrl = targetSheetUrl;
-        localStorage.setItem("bihaan_surguja_gsheet_url", targetSheetUrl);
-      }
-    } catch (err) {}
-  }
-
-  if (isValidGoogleSheetUrl_(targetSheetUrl)) {
-    if (anchorEl) anchorEl.href = targetSheetUrl;
-    window.open(targetSheetUrl, "_blank", "noopener,noreferrer");
-    return false;
-  }
-
-  const entered = window.prompt(
-    currentLang === "en"
-      ? "Paste your Google Sheet URL (must start with https://docs.google.com/spreadsheets/...):"
-      : "अपना Google Sheet URL दर्ज करें (https://docs.google.com/spreadsheets/... से शुरू होना चाहिए):"
-  );
-  if (entered && isValidGoogleSheetUrl_(entered.trim())) {
-    const clean = entered.trim();
-    localStorage.setItem("bihaan_surguja_gsheet_url", clean);
-    if (anchorEl) anchorEl.href = clean;
-    window.open(clean, "_blank", "noopener,noreferrer");
-  } else if (entered) {
-    showAlert("globalAlert", currentLang === "en" ? "Invalid Google Sheet URL. Do not paste the /exec Apps Script URL here." : "अमान्य Google Sheet URL। यहाँ /exec Apps Script URL न डालें।", "danger");
-  }
+  if (!isValidGoogleSheetUrl_(savedUrl)) savedUrl = "";
+  if (!isValidGoogleSheetUrl_(href)) href = "";
+  const targetSheetUrl = href || savedUrl || (isValidGoogleSheetUrl_(gsheetMasterUrl) ? gsheetMasterUrl : DEFAULT_MASTER_SHEET_URL);
+  localStorage.setItem("bihaan_surguja_gsheet_url", targetSheetUrl);
+  if (anchorEl) anchorEl.href = targetSheetUrl;
+  window.open(targetSheetUrl, "_blank", "noopener,noreferrer");
   return false;
 }
 
