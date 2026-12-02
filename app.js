@@ -421,6 +421,7 @@ async function handleLoginSubmit(e) {
     } else {
       localStorage.setItem(STORAGE_KEYS.TOKEN, data.token);
       localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(data.user));
+      localStorage.setItem("bihaan_surguja_remembered_user", JSON.stringify(data.user));
       realAuthenticatedUser = data.user;
       currentUser = data.user;
       devPreviewState = { active: false, role: "DEVELOPER", cadreType: "RBK", block: "अंबिकापुर (Ambikapur)", targetUserId: "" };
@@ -486,11 +487,9 @@ async function verifySessionAndEnter() {
       }
       localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(data.user));
       enterPortal();
+    } else if (currentUser) {
+      enterPortal(true);
     } else {
-      // Cleanly clear stale token and show login screen without glitch banners
-      localStorage.removeItem(STORAGE_KEYS.TOKEN);
-      localStorage.removeItem(STORAGE_KEYS.USER);
-      currentUser = null;
       showAuthScreen();
     }
   } catch (err) {
@@ -3082,7 +3081,7 @@ async function resetDevPerspective() {
   await enterPortal();
 }
 
-let currentLang = localStorage.getItem("bihaan_surguja_lang") || "en";
+let currentLang = localStorage.getItem("bihaan_surguja_lang") || ((navigator.language || "").toLowerCase().startsWith("hi") ? "hi" : "en");
 
 const FULL_I18N = {
   en: {
@@ -3319,6 +3318,7 @@ const I18N = {
 function toggleLanguage() {
   currentLang = currentLang === "en" ? "hi" : "en";
   localStorage.setItem("bihaan_surguja_lang", currentLang);
+  localStorage.setItem("bihaan_surguja_lang_manual", "1");
   applyLanguageUI();
 }
 
