@@ -685,7 +685,30 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   const lblPol = document.getElementById("galleryPermStatusLabel");
   if (lblPol) lblPol.textContent = allowGeoGalleryUpload ? "ON (Geo-Tagged Gallery Enabled)" : "OFF (Live Camera Only)";
   const nDel = document.getElementById("navDeletedBtn"); if (nDel) nDel.classList.toggle("hidden", !isAbsAdmin);
-  document.getElementById("navTargetsBtn").classList.toggle("hidden", !(isAbsAdmin || currentUser.role === "BPM" || currentUser.role === "BLOCK_COORD"));
+  const canAccessTargets = !!(isAbsAdmin || currentUser.role === "BPM" || currentUser.role === "BPO" || currentUser.role === "BLOCK_COORD");
+  const navTgtBtn = document.getElementById("navTargetsBtn");
+  if (navTgtBtn) {
+    navTgtBtn.classList.toggle("hidden", !canAccessTargets);
+    const lbl = navTgtBtn.querySelector(".nav-lbl");
+    if (lbl) {
+      lbl.textContent = isAbsAdmin
+        ? (currentLang === "en" ? "Targets" : "लक्ष्य तय करें")
+        : (currentLang === "en" ? "Suggest Target" : "लक्ष्य सुझाव");
+    }
+  }
+  const tgtTitleEl = document.getElementById("targetPanelTitle");
+  const tgtSubmitBtn = document.getElementById("targetSubmitBtn");
+  if (tgtTitleEl) {
+    tgtTitleEl.textContent = isAbsAdmin
+      ? "🎯 Fix & Approve Monthly KPI Targets (CEO ZP / DMMU Surguja)"
+      : "🎯 Suggest Monthly KPI Targets (BPO / BPM Proposal — Pending DMMU Approval)";
+  }
+  if (tgtSubmitBtn) {
+    tgtSubmitBtn.textContent = isAbsAdmin ? "✅ Fix & Approve Targets" : "📤 Submit Target Suggestion";
+  }
+  if (!canAccessTargets && !document.getElementById("tabTargets").classList.contains("hidden")) {
+    switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
+  }
   const jmpBtn = document.getElementById("jumpToSetTargetBtn");
   if (jmpBtn) jmpBtn.classList.toggle("hidden", !isAbsAdmin);
   const addKpiBtn = document.querySelector('[data-i18n="addCustomKpiBtn"]');
@@ -733,11 +756,14 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   const aGas = document.getElementById("adminGasUrl"); if (aGas) aGas.value = localStorage.getItem(STORAGE_KEYS.GAS_URL) || "";
   const rawCachedGs = localStorage.getItem("bihaan_surguja_gsheet_url") || "";
   const cachedGsUrl = isValidGoogleSheetUrl_(rawCachedGs) ? rawCachedGs : DEFAULT_MASTER_SHEET_URL;
+  const dLink = document.getElementById("gsheetDirectLink");
+  if (dLink) dLink.classList.toggle("hidden", !isAbsAdmin);
   if (isAbsAdmin && cachedGsUrl) {
     const aBtn = document.getElementById("adminGsheetBtn");
     if (aBtn) aBtn.href = cachedGsUrl;
-    const dLink = document.getElementById("gsheetDirectLink");
-    if (dLink) { dLink.href = cachedGsUrl; dLink.classList.remove("hidden"); }
+    const sUrlInp = document.getElementById("adminMasterSheetUrlInput");
+    if (sUrlInp) sUrlInp.value = cachedGsUrl;
+    if (dLink) dLink.href = cachedGsUrl;
   }
 
   if (localStorage.getItem(STORAGE_KEYS.WEBAUTHN_CRED)) {
@@ -750,6 +776,12 @@ async function enterPortal(skipSync = false, freshLogin = false) {
 }
 
 function switchMainTab(tabId, btnEl) {
+  const isAbs = !!(currentUser && currentUser.isAbsoluteAdmin);
+  const canTgt = !!(isAbs || (currentUser && ["BPM", "BPO", "BLOCK_COORD"].includes(currentUser.role)));
+  if (tabId === "tabTargets" && !canTgt) {
+    tabId = "tabDashboard";
+    btnEl = document.querySelector("[data-tab=tabDashboard]");
+  }
   ["tabDashboard", "tabEntry", "tabTargets", "tabAdmin", "tabDeleted", "tabSettings"].forEach(id => {
     document.getElementById(id).classList.add("hidden");
   });
@@ -798,6 +830,8 @@ async function syncData() {
       gsLink.href = gsheetMasterUrl;
       gsLink.classList.remove("hidden");
       adminGsBtn.href = gsheetMasterUrl;
+      const sUrlInp = document.getElementById("adminMasterSheetUrlInput");
+      if (sUrlInp) sUrlInp.value = gsheetMasterUrl;
     } else {
       gsLink.classList.add("hidden");
     }
@@ -1118,6 +1152,78 @@ function openSetTargetFromCurrentFilter() {
   if (clf && clf !== "ALL") document.getElementById("targetClf").value = clf;
   if (c && c !== "ALL") document.getElementById("targetCadreType").value = c;
   loadTargetFormKpis();
+}
+
+
+function exportReportsToExcel() {
+  const mFilter = document.getElementById("filterMonth").value;
+  const bFilter = document.getElementById("filterBlock").value;
+  const clfEl = document.getElementById("filterClf");
+  const clfFilter = clfEl ? clfEl.value : "ALL";
+  const cFilter = document.getElementById("filterCadre").value;
+
+  const filtered = allReports.filter(r => {
+    if (mFilter !== "ALL" && r.monthYear !== mFilter) return false;
+    if (bFilter !== "ALL" && r.block !== bFilter) return false;
+    if (clfFilter !== "ALL" && r.clf !== clfFilter) return false;
+    if (cFilter !== "ALL" && r.cadreType !== cFilter) return false;
+    return true;
+  });
+
+  if (!filtered.length) {
+    showAlert("globalAlert", currentLang === "en" ? "No reports available to export for the selected filter." : "चयनित फ़िल्टर के लिए निर्यात हेतु कोई प्रतिवेदन उपलब्ध नहीं है।", "danger");
+    return;
+  }
+
+  const isCadreView = currentUser && currentUser.role === "CADRE";
+  const headers = [
+    "Report ID", "Month-Year", "Cadre Type", "Cadre Name", "Mobile",
+    "Block", "CLF", "VO", "GP",
+    isCadreView ? "Score (Restricted)" : "Total Score (/100)",
+    "Grade",
+    isCadreView ? "Honorarium (Restricted)" : "Honorarium (INR)",
+    "VO Status", "CLF Status", "BMMU Status", "DMMU Status", "Cadre Remarks"
+  ];
+
+  const escapeCsv = (v) => {
+    const s = String(v === null || v === undefined ? "" : v);
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+
+  const rows = [headers.map(escapeCsv).join(",")];
+  filtered.forEach(r => {
+    rows.push([
+      r.reportId,
+      r.monthYear,
+      r.cadreType,
+      r.cadreName,
+      r.mobile,
+      r.block,
+      r.clf,
+      r.vo || "",
+      r.gp || "",
+      isCadreView ? "-" : (r.cadreType === "PRP" ? "SOP" : r.totalScore),
+      r.grade || "-",
+      isCadreView ? "-" : (r.honorarium || 0),
+      r.voStatus || "PENDING",
+      r.clfStatus || "PENDING",
+      r.bmmuStatus || "PENDING",
+      r.dmmuStatus || "PENDING",
+      r.cadreRemarks || ""
+    ].map(escapeCsv).join(","));
+  });
+
+  const csvContent = "\uFEFF" + rows.join("\r\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `CGSRLM_Surguja_Report_${mFilter === "ALL" ? "All_Months" : mFilter}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showAlert("globalAlert", currentLang === "en" ? "Excel (.csv) file downloaded!" : "Excel (.csv) फ़ाइल डाउनलोड हो गई है!", "success");
 }
 
 function renderDashboard() {
@@ -2236,6 +2342,35 @@ function isValidGoogleSheetUrl_(u) {
   return s.startsWith("https://docs.google.com/spreadsheets/");
 }
 
+
+async function saveMasterSheetUrl() {
+  if (!currentUser || !currentUser.isAbsoluteAdmin) return;
+  const inp = document.getElementById("adminMasterSheetUrlInput");
+  if (!inp) return;
+  const raw = inp.value.trim();
+  if (!isValidGoogleSheetUrl_(raw)) {
+    showAlert("globalAlert", currentLang === "en" ? "Please enter a valid Google Sheet URL starting with https://docs.google.com/spreadsheets/..." : "कृपया https://docs.google.com/spreadsheets/... से शुरू होने वाला मान्य Google Sheet URL दर्ज करें।", "danger");
+    return;
+  }
+  gsheetMasterUrl = raw;
+  localStorage.setItem("bihaan_surguja_gsheet_url", raw);
+  const aBtn = document.getElementById("adminGsheetBtn");
+  if (aBtn) aBtn.href = raw;
+  const dLink = document.getElementById("gsheetDirectLink");
+  if (dLink) dLink.href = raw;
+
+  try {
+    const res = await apiRequest({ action: "saveMasterSheetUrl", gsheetUrl: raw });
+    if (res && res.ok) {
+      showAlert("globalAlert", res.message || "Master Google Sheet URL updated & synced across all devices.", "success");
+    } else {
+      showAlert("globalAlert", "Updated locally (" + ((res && res.error) || "Sync pending") + ")", "success");
+    }
+  } catch (e) {
+    showAlert("globalAlert", "Master Google Sheet URL saved on this device.", "success");
+  }
+}
+
 async function openMasterSheetGuard(e, anchorEl) {
   if (e) e.preventDefault();
   if (!currentUser || !currentUser.isAbsoluteAdmin) return false;
@@ -2540,8 +2675,6 @@ async function saveDistrictDirective(e) {
   }
 }
 
-async function loadAuditLogs() {
-
 let allDeletedRecords = [];
 
 async function loadDeletedRecords() {
@@ -2587,6 +2720,7 @@ function renderDeletedRecords() {
   });
 }
 
+async function loadAuditLogs() {
   try {
     const res = await apiRequest({ action: "getAuditLogs" });
     if (!res.ok) return;

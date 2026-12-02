@@ -269,7 +269,7 @@
             </div>
             <div class="field" style="margin:0; display:flex; align-items:flex-end; gap:0.5rem; flex-wrap:wrap;">
               <button type="button" class="btn btn-outline btn-sm" id="clearFilterBtn" onclick="clearAllFilters()">✕ Remove Filter</button>
-              <button type="button" class="btn btn-outline btn-sm" id="printPdfBtn" onclick="window.print()">🖨️ Print / PDF</button>
+              <button type="button" class="btn btn-outline btn-sm" id="exportExcelBtn" onclick="exportReportsToExcel()">📊 Export Excel</button>
               <a id="gsheetDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm hidden" onclick="return openMasterSheetGuard(event, this)">📗 Google Sheet</a>
             </div>
           </div>
@@ -556,7 +556,7 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-title">🎯 Fix Monthly KPI Targets (CEO Zilla Panchayat / DMMU Surguja)</div>
+              <div class="card-title" id="targetPanelTitle">🎯 Fix Monthly KPI Targets (CEO Zilla Panchayat / DMMU Surguja)</div>
               <div style="font-size:0.78rem; color:var(--text-muted);">Set targets individually by Month, Block, CLF, and Cadre. Cadres automatically see their assigned targets.</div>
             </div>
           </div>
@@ -597,7 +597,7 @@
               </table>
             </div>
 
-            <button type="submit" class="btn btn-primary">💾 Save Fixed Targets</button>
+            <button type="submit" class="btn btn-primary" id="targetSubmitBtn">💾 Save Fixed Targets</button>
           </form>
         </div>
 
@@ -800,12 +800,21 @@
             <div class="card-title" data-i18n="setSystemTitle">📗 Master Google Sheet & Photo Policy (DMMU & Above)</div>
             <span class="role-pill">Auto-Synced Single Sheet</span>
           </div>
-          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; padding-bottom:0.85rem; margin-bottom:0.85rem; border-bottom:1px solid var(--border);">
-            <div>
-              <div style="font-weight:700; font-size:0.9rem;">Master District Database Sheet</div>
-              <div style="font-size:0.78rem; color:var(--text-muted);">All devices automatically sync to this single Google Sheet. Accessible only to DMMU, Zilla CEO, and Developer.</div>
+          <div style="padding-bottom:0.95rem; margin-bottom:0.95rem; border-bottom:1px solid var(--border);">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.65rem;">
+              <div>
+                <div style="font-weight:700; font-size:0.9rem;">Master District Database Sheet</div>
+                <div style="font-size:0.78rem; color:var(--text-muted);">All devices automatically sync to this single Google Sheet. Accessible only to DMMU, Zilla CEO, and Developer.</div>
+              </div>
+              <a id="adminGsheetBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" data-i18n="openMasterSheetBtn" onclick="return openMasterSheetGuard(event, this)">📗 Open Master Google Sheet</a>
             </div>
-            <a id="adminGsheetBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" data-i18n="openMasterSheetBtn" onclick="return openMasterSheetGuard(event, this)">📗 Open Master Google Sheet</a>
+            <div class="field" style="text-align:left; margin-bottom:0.5rem;">
+              <label for="adminMasterSheetUrlInput">Change / Update Master Google Sheet Link</label>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <input id="adminMasterSheetUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." style="flex:1 1 240px;" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="saveMasterSheetUrl()">💾 Update Sheet Link</button>
+              </div>
+            </div>
           </div>
           <div id="photoPolicyCard" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
             <div>
