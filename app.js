@@ -1626,7 +1626,7 @@ async function savePhotoPolicySetting(enabled) {
   localStorage.setItem("bihaan_allow_geo_gallery", allowGeoGalleryUpload ? "true" : "false");
   const lbl = document.getElementById("galleryPermStatusLabel");
   if (lbl) lbl.textContent = allowGeoGalleryUpload ? "ON (Geo-Tagged Gallery Enabled)" : "OFF (Live Camera Only)";
-  if (!document.getElementById("tabEntry").classList.contains("hidden")) {
+  if (document.getElementById("dynamicKpiBody")) {
     buildDynamicKpiForm();
   }
   try {
@@ -1654,8 +1654,8 @@ function hasExifGpsTag_(arrayBuffer) {
           const c = view.getUint8(i);
           if (c >= 32 && c <= 126) ascii += String.fromCharCode(c);
         }
-        // Standard EXIF GPS IFD markers or GPS tags
-        if (ascii.includes("Exif") && (ascii.includes("GPS") || /\b[NS]\b.*\b[EW]\b/.test(ascii))) {
+        // Standard EXIF/XMP GPS markers or coordinates
+        if (ascii.includes("GPS") || ascii.includes("GPSLatitude") || ascii.includes("GPSLongitude") || /\b[NS]\b.*\b[EW]\b/.test(ascii)) {
           return true;
         }
         // Also check TIFF IFD tag 0x8825 (GPSInfoIFDPointer)
@@ -1877,6 +1877,14 @@ function captureGeoStampedPhoto() {
   if (!navigator.onLine) {
     showAlert("globalAlert", currentLang === "en" ? "Photo saved offline on device. It will upload automatically when internet reconnects." : "फ़ोटो ऑफ़लाइन सुरक्षित हो गई है। इंटरनेट जुड़ते ही स्वतः अपलोड हो जाएगी।", "success");
   }
+}
+
+function triggerDirectPhoneCamera() {
+  if (!currentGeoStamp.lat || !currentGeoStamp.lon) {
+    refreshGeoLock();
+  }
+  const inp = document.getElementById("directPhoneCamInput");
+  if (inp) inp.click();
 }
 
 function handleDirectPhoneCameraCapture(fileInput) {
