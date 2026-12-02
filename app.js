@@ -780,18 +780,25 @@ async function enterPortal(skipSync = false, freshLogin = false) {
 
 
 function enforceRoleVisibility_() {
-  const role = currentUser && currentUser.role;
-  const isAbs = !!(currentUser && currentUser.isAbsoluteAdmin);
+  const effectiveRole = (devPreviewState && devPreviewState.active)
+    ? devPreviewState.role
+    : (currentUser && currentUser.role);
+  const isAbs = !!(currentUser && currentUser.isAbsoluteAdmin) && (!devPreviewState || !devPreviewState.active || ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(effectiveRole));
   const canFixTargets = isAbs;
-  const canSuggestTargets = (role === "BPM");
+  const canSuggestTargets = (effectiveRole === "BPM");
   const canAccessTargets = canFixTargets || canSuggestTargets;
 
   const navTgt = document.getElementById("navTargetsBtn");
   const tabTgt = document.getElementById("tabTargets");
 
   if (navTgt) {
-    navTgt.classList.toggle("hidden", !canAccessTargets);
-    navTgt.style.display = canAccessTargets ? "" : "none";
+    if (canAccessTargets) {
+      navTgt.classList.remove("hidden");
+      navTgt.style.removeProperty("display");
+    } else {
+      navTgt.classList.add("hidden");
+      navTgt.style.setProperty("display", "none", "important");
+    }
     const lbl = navTgt.querySelector(".nav-lbl");
     if (lbl) {
       lbl.textContent = canFixTargets
@@ -813,7 +820,7 @@ function enforceRoleVisibility_() {
 
   if (tabTgt && !canAccessTargets) {
     tabTgt.classList.add("hidden");
-    tabTgt.style.display = "none";
+    tabTgt.style.setProperty("display", "none", "important");
     if (!tabTgt.classList.contains("hidden") || document.getElementById("tabDashboard").classList.contains("hidden")) {
       ["tabDashboard", "tabEntry", "tabTargets", "tabSettings"].forEach(id => {
         const sec = document.getElementById(id);
@@ -824,13 +831,14 @@ function enforceRoleVisibility_() {
       });
     }
   } else if (tabTgt && canAccessTargets) {
-    tabTgt.style.display = "";
+    tabTgt.style.removeProperty("display");
   }
 }
 
 function switchMainTab(tabId, btnEl) {
   const isAbs = !!(currentUser && currentUser.isAbsoluteAdmin);
-  const canTgt = !!(isAbs || (currentUser && currentUser.role === "BPM"));
+  const effR = (devPreviewState && devPreviewState.active) ? devPreviewState.role : (currentUser && currentUser.role);
+  const canTgt = !!(isAbs || effR === "BPM");
   if (tabId === "tabTargets" && !canTgt) {
     tabId = "tabDashboard";
     btnEl = document.querySelector("[data-tab=tabDashboard]");
