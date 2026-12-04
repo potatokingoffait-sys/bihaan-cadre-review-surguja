@@ -1022,3 +1022,11 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
 .kpi-responsive-list.force-table-mode td::before {
   content: none !important;
 }
+
+.field textarea {
+  min-height: 44px;
+  height: 44px;
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+  line-height: 1.4;
+}

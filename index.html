@@ -361,7 +361,7 @@
             <input type="hidden" id="editingReportId" value="" />
 
             <div class="form-grid">
-              <div class="field">
+              <div class="field" id="formCadreTypeWrap">
                 <label for="formCadreType" data-i18n="lblCadreFormat">Select Cadre Format</label>
                 <select id="formCadreType" onchange="buildDynamicKpiForm()"></select>
               </div>
@@ -369,44 +369,16 @@
                 <label for="formMonthYear" data-i18n="lblReportMonth">Reporting Month & Year</label>
                 <input id="formMonthYear" type="month" required onchange="buildDynamicKpiForm()" />
               </div>
-              <div class="field">
-                <label for="formBlock" data-i18n="lblBlock">Block</label>
-                <select id="formBlock" required onchange="buildDynamicKpiForm()"></select>
-              </div>
-              <div class="field">
-                <label for="formClf" data-i18n="lblClfName">Cluster Level Federation (CLF)</label>
-                <input id="formClf" type="text" required onchange="buildDynamicKpiForm()" />
-              </div>
             </div>
-
-            <div class="form-grid" id="cadreProfileFieldsWrap">
-              <div class="field">
-                <label for="formVo" data-i18n="lblVoName">Village Organization (VO) / Branch</label>
-                <input id="formVo" type="text" />
-              </div>
-              <div class="field">
-                <label for="formGp" data-i18n="lblGpName">Gram Panchayat / Village</label>
-                <input id="formGp" type="text" />
-              </div>
-              <div class="field">
-                <label for="formCadreName" data-i18n="lblCadreName">Cadre Full Name</label>
-                <input id="formCadreName" type="text" required />
-              </div>
-              <div class="field">
-                <label for="formMobile" data-i18n="lblMobileCode">Cadre Code / Mobile Number</label>
-                <input id="formMobile" type="text" required />
-              </div>
-            </div>
-
-            <div class="form-grid">
-              <div class="field">
-                <label for="formAllocVo" data-i18n="lblAllocVo">Allocated VOs / GPs / PGs</label>
-                <input id="formAllocVo" type="text" data-i18n-ph="phAllocVo" placeholder="e.g. 08 VO" />
-              </div>
-              <div class="field">
-                <label for="formAllocShg" data-i18n="lblAllocShg">Allocated SHGs / Entrepreneurs / Families</label>
-                <input id="formAllocShg" type="text" data-i18n-ph="phAllocShg" placeholder="e.g. 85 SHG" />
-              </div>
+            <div class="hidden" aria-hidden="true">
+              <select id="formBlock"></select>
+              <input id="formClf" type="text" />
+              <input id="formVo" type="text" />
+              <input id="formGp" type="text" />
+              <input id="formCadreName" type="text" />
+              <input id="formMobile" type="text" />
+              <input id="formAllocVo" type="text" />
+              <input id="formAllocShg" type="text" />
             </div>
 
             <div id="reportSubmitterBanner" style="background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:0.75rem 1rem; margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; font-size:0.84rem;">
@@ -595,6 +567,30 @@
                 <input id="setMobile" type="tel" />
               </div>
               <div class="field">
+                <label for="setBlock" data-i18n="lblBlock">Block</label>
+                <select id="setBlock"></select>
+              </div>
+              <div class="field">
+                <label for="setClf" data-i18n="lblClfName">Cluster Level Federation (CLF)</label>
+                <input id="setClf" type="text" data-i18n-ph="phClfName" placeholder="Enter CLF name" />
+              </div>
+              <div class="field">
+                <label for="setVo" data-i18n="lblVoName">Village Organization (VO) / Branch</label>
+                <input id="setVo" type="text" data-i18n-ph="phVoName" placeholder="Enter VO name" />
+              </div>
+              <div class="field">
+                <label for="setGp" data-i18n="lblGpName">Gram Panchayat / Village</label>
+                <input id="setGp" type="text" />
+              </div>
+              <div class="field">
+                <label for="setAllocVo" data-i18n="lblAllocVo">Allocated VOs / GPs / PGs</label>
+                <input id="setAllocVo" type="text" data-i18n-ph="phAllocVo" placeholder="e.g. 08 VO" />
+              </div>
+              <div class="field">
+                <label for="setAllocShg" data-i18n="lblAllocShg">Allocated SHGs / Entrepreneurs / Families</label>
+                <input id="setAllocShg" type="text" data-i18n-ph="phAllocShg" placeholder="e.g. 85 SHG" />
+              </div>
+              <div class="field">
                 <label for="setNewPassword" data-i18n="lblSetNewPass">New Password</label>
                 <input id="setNewPassword" type="password" minlength="6" data-i18n-ph="phSetNewPass" placeholder="Leave blank to keep current" />
               </div>
@@ -625,6 +621,14 @@
                 <option value="large" data-i18n="optFontLarge">Large (Easy Read)</option>
               </select>
             </div>
+          </div>
+          <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-top:0.75rem;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="applyTheme('light')">☀️ Light</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="applyTheme('dark')">🌙 Dark</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="applyTheme('high-contrast')">◐ Contrast</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="applyFontSize('small')">A- Small</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="applyFontSize('normal')">A Normal</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="applyFontSize('large')">A+ Large</button>
           </div>
         </details>
 

@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v59";
+const PORTAL_BUILD_VERSION = "v61";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -239,7 +239,7 @@ function registerServiceWorker() {
 }
 
 function populateStaticDropdowns() {
-  const blockSelects = ["regBlock", "filterBlock", "formBlock", "devPreviewBlock", "targetBlock"];
+  const blockSelects = ["regBlock", "filterBlock", "formBlock", "devPreviewBlock", "targetBlock", "setBlock"];
   blockSelects.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -431,9 +431,17 @@ async function handleLoginSubmit(e) {
     if (!data || !data.ok) {
       showAlert("authAlert", (data && data.error) || "Invalid Login ID or Password.", "danger");
     } else {
+      const keepSignedIn = document.getElementById("rememberMeCheckbox") ? !!document.getElementById("rememberMeCheckbox").checked : true;
+      localStorage.setItem("bihaan_surguja_keep_signed_in", keepSignedIn ? "1" : "0");
       localStorage.setItem(STORAGE_KEYS.TOKEN, data.token);
       localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(data.user));
       localStorage.setItem("bihaan_surguja_remembered_user", JSON.stringify(data.user));
+      if (keepSignedIn) {
+        localStorage.setItem("bihaan_surguja_persistent_auth", JSON.stringify({
+          userId: data.user.userId,
+          savedAt: new Date().toISOString()
+        }));
+      }
       realAuthenticatedUser = data.user;
       currentUser = data.user;
       devPreviewState = { active: false, role: "DEVELOPER", cadreType: "RBK", block: "अंबिकापुर (Ambikapur)", targetUserId: "" };
@@ -441,6 +449,7 @@ async function handleLoginSubmit(e) {
       document.getElementById("unlockScreen").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
       await enterPortal(false, true);
+      promptSetupPinOrBiometricOnSignin_();
     }
   } catch (err) {
     showAlert("authAlert", err.message || "Connection error during login.", "danger");
@@ -674,7 +683,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   const isRealDev = realAuthenticatedUser && realAuthenticatedUser.role === "DEVELOPER";
   document.getElementById("devPerspectiveBar").classList.toggle("hidden", !isRealDev);
 
-  const isAbsAdmin = !!currentUser.isAbsoluteAdmin; // DMMU, ZILLA_CEO, DEVELOPER
+  const isAbsAdmin = !!(currentUser && currentUser.isAbsoluteAdmin && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role)); // DMMU, ZILLA_CEO, DEVELOPER
   document.getElementById("headerUserSubtitle").textContent =
     `${currentUser.fullName} | ${currentUser.block}${currentUser.clf && currentUser.clf !== "ALL" ? " • " + currentUser.clf : ""}`;
   document.getElementById("headerRoleBadge").textContent =
@@ -752,7 +761,8 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   } else if (!isAbsAdmin) {
     document.getElementById("filterBlockWrap").classList.toggle("hidden", currentUser.role === "BPM" || currentUser.role === "CLF_ADMIN" || currentUser.role === "VO_ADMIN");
     document.getElementById("filterCadreWrap").classList.remove("hidden");
-    document.getElementById("analyticsChartsSection").classList.remove("hidden");
+    const isSingleClusterOrVo = ["VO_ADMIN", "CLF_ADMIN"].includes(currentUser.role);
+    document.getElementById("analyticsChartsSection").classList.toggle("hidden", isSingleClusterOrVo);
     document.getElementById("accessScopeNote").textContent = `${t.otherScopeNote} (${currentUser.block} / ${currentUser.clf})`;
   } else {
     document.getElementById("filterBlockWrap").classList.remove("hidden");
@@ -767,6 +777,12 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   document.getElementById("setJurisdiction").value = `Block: ${currentUser.block} | CLF: ${currentUser.clf} | VO: ${currentUser.vo}`;
   document.getElementById("setFullName").value = currentUser.fullName;
   document.getElementById("setMobile").value = currentUser.mobile || "";
+  if (document.getElementById("setBlock") && currentUser.block && currentUser.block !== "ALL") document.getElementById("setBlock").value = currentUser.block;
+  if (document.getElementById("setClf")) document.getElementById("setClf").value = (currentUser.clf && currentUser.clf !== "ALL") ? currentUser.clf : "";
+  if (document.getElementById("setVo")) document.getElementById("setVo").value = (currentUser.vo && currentUser.vo !== "ALL") ? currentUser.vo : "";
+  if (document.getElementById("setGp")) document.getElementById("setGp").value = currentUser.gp || "";
+  if (document.getElementById("setAllocVo")) document.getElementById("setAllocVo").value = currentUser.allocatedVO || "";
+  if (document.getElementById("setAllocShg")) document.getElementById("setAllocShg").value = currentUser.allocatedSHG || "";
   const aGas = document.getElementById("adminGasUrl"); if (aGas) aGas.value = localStorage.getItem(STORAGE_KEYS.GAS_URL) || "";
   const rawCachedGs = localStorage.getItem("bihaan_surguja_gsheet_url") || "";
   const cachedGsUrl = isValidGoogleSheetUrl_(rawCachedGs) ? rawCachedGs : DEFAULT_MASTER_SHEET_URL;
@@ -1412,6 +1428,7 @@ function renderReportsTable(list) {
 function renderCharts(list) {
   if (typeof Chart === "undefined") return;
 
+  const styles = getComputedStyle(document.documentElement);
   const isDarkTheme = document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme") === "high-contrast";
   const textColor = isDarkTheme ? "#eef5f1" : "#11221a";
   const mutedColor = (styles.getPropertyValue("--text-muted") || "#9eb5a8").trim();
@@ -1549,6 +1566,9 @@ function resetReportForm() {
     if (currentUser.block && currentUser.block !== "ALL") document.getElementById("formBlock").value = currentUser.block;
     if (currentUser.clf && currentUser.clf !== "ALL") document.getElementById("formClf").value = currentUser.clf;
     if (currentUser.vo && currentUser.vo !== "ALL") document.getElementById("formVo").value = currentUser.vo;
+    document.getElementById("formGp").value = currentUser.gp || "";
+    document.getElementById("formAllocVo").value = currentUser.allocatedVO || "";
+    document.getElementById("formAllocShg").value = currentUser.allocatedSHG || "";
     if (currentUser.role === "CADRE") {
       document.getElementById("formCadreName").value = currentUser.fullName || currentUser.userId;
       document.getElementById("formMobile").value = currentUser.mobile || currentUser.userId || "9999999999";
@@ -1557,11 +1577,12 @@ function resetReportForm() {
       document.getElementById("formMobile").value = currentUser.mobile || currentUser.userId || "";
     }
   }
-  const profWrap = document.getElementById("cadreProfileFieldsWrap");
-  if (profWrap) profWrap.classList.toggle("hidden", !!(currentUser && currentUser.role === "CADRE"));
+  const cadreWrap = document.getElementById("formCadreTypeWrap");
+  if (cadreWrap) cadreWrap.classList.toggle("hidden", !!(currentUser && currentUser.role === "CADRE"));
 
   document.getElementById("formCadreRemarks").value = "";
   document.getElementById("formReviewerRemarks").value = "";
+  attachAutoExpandTextareas_();
   document.getElementById("formHonorarium").value = "0";
 
   const isCadre = !!(currentUser && currentUser.role === "CADRE");
@@ -1835,7 +1856,7 @@ function renderKpiPhotosPreview_(tr) {
     const src = p.dataUrl || p.url || "";
     const isImg = String(p.type || "").startsWith("image/") || src.startsWith("data:image/") || !!p.url;
     const thumb = isImg && src
-      ? `<img src="${src}" alt="${escHtml(p.name)}" style="width:38px; height:38px; object-fit:cover; border-radius:6px; border:1px solid var(--border);" />`
+      ? `<img src="${src}" alt="${escHtml(p.name)}" onclick="openSinglePhotoPreview_('${escHtml(p.name || 'Photo')}','${src}')" style="width:42px; height:42px; object-fit:cover; border-radius:6px; border:1px solid var(--border); cursor:pointer;" title="Click to preview" />`
       : `<span style="font-size:0.72rem; padding:2px 6px; border-radius:4px; background:var(--surface-2);">📄</span>`;
     const linkOpen = p.url ? `<a href="${escHtml(p.url)}" target="_blank" rel="noopener noreferrer" style="font-size:0.7rem; color:var(--primary);">Drive Link</a>` : "";
     return `
@@ -2715,6 +2736,12 @@ function mergeLocalReports_() {
 
 async function submitMonthlyReport(e, isFinalSubmit = true) {
   if (e) e.preventDefault();
+  if (isFinalSubmit) {
+    const confirmMsg = currentLang === "en"
+      ? "Are you sure you want to submit this Final Report? Please double-check all entries before confirming."
+      : "क्या आप इस अंतिम प्रतिवेदन को जमा करना चाहते हैं? पुष्टि करने से पहले सभी विवरण जांच लें।";
+    if (!window.confirm(confirmMsg)) return;
+  }
   const kpis = [];
   document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]").forEach(tr => {
     saveIndividualKpiRow(tr);
@@ -3088,15 +3115,31 @@ async function updateAccountSettings(e) {
   try {
     const fullName = document.getElementById("setFullName").value.trim();
     const mobile = document.getElementById("setMobile").value.trim();
+    const block = document.getElementById("setBlock") ? document.getElementById("setBlock").value : (currentUser.block || "");
+    const clf = document.getElementById("setClf") ? document.getElementById("setClf").value.trim() : (currentUser.clf || "");
+    const vo = document.getElementById("setVo") ? document.getElementById("setVo").value.trim() : (currentUser.vo || "");
+    const gp = document.getElementById("setGp") ? document.getElementById("setGp").value.trim() : (currentUser.gp || "");
+    const allocatedVO = document.getElementById("setAllocVo") ? document.getElementById("setAllocVo").value.trim() : (currentUser.allocatedVO || "");
+    const allocatedSHG = document.getElementById("setAllocShg") ? document.getElementById("setAllocShg").value.trim() : (currentUser.allocatedSHG || "");
     const newPassword = document.getElementById("setNewPassword").value;
-    const res = await apiRequest({ action: "updateProfileAndPassword", fullName, mobile, newPassword });
-    if (!res.ok) showAlert("globalAlert", res.error, "danger");
-    else {
-      currentUser.fullName = fullName;
-      currentUser.mobile = mobile;
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(currentUser));
+
+    currentUser.fullName = fullName;
+    currentUser.mobile = mobile;
+    if (block) currentUser.block = block;
+    currentUser.clf = clf;
+    currentUser.vo = vo;
+    currentUser.gp = gp;
+    currentUser.allocatedVO = allocatedVO;
+    currentUser.allocatedSHG = allocatedSHG;
+    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(currentUser));
+    resetReportForm();
+
+    const res = await apiRequest({ action: "updateProfileAndPassword", fullName, mobile, block, clf, vo, gp, allocatedVO, allocatedSHG, newPassword });
+    if (!res.ok) {
+      showAlert("globalAlert", (currentLang === "en" ? "Profile saved locally (" : "प्रोफ़ाइल स्थानीय रूप से सहेजी गई (") + (res.error || "") + ")", "success");
+    } else {
       document.getElementById("setNewPassword").value = "";
-      showAlert("globalAlert", res.message, "success");
+      showAlert("globalAlert", res.message || (currentLang === "en" ? "Profile updated!" : "प्रोफ़ाइल अपडेट हो गई!"), "success");
     }
   } catch (err) {
     showAlert("globalAlert", err.message, "danger");
@@ -3632,3 +3675,64 @@ function applyKpiViewMode_() {
   }
 }
 window.addEventListener("DOMContentLoaded", applyKpiViewMode_);
+
+
+function promptSetupPinOrBiometricOnSignin_() {
+  const hasPin = !!localStorage.getItem(STORAGE_KEYS.PIN_HASH);
+  const hasBio = !!localStorage.getItem(STORAGE_KEYS.WEBAUTHN_CRED);
+  if (hasPin || hasBio) return;
+  const ask = window.confirm(
+    currentLang === "en"
+      ? "Set up a 4-digit PIN for fast login & quick unlock on this device? (Click OK to go to PIN setup in Settings, or Cancel to continue)"
+      : "इस डिवाइस पर त्वरित लॉगिन और लॉक खोलने के लिए 4-अंकों का PIN सेट करें? (Settings में जाने के लिए OK दबाएं)"
+  );
+  if (ask) {
+    switchMainTab("tabSettings", document.querySelector('[data-tab="tabSettings"]'));
+    const pinInp = document.getElementById("newPinInput");
+    if (pinInp) {
+      const det = pinInp.closest("details");
+      if (det) det.open = true;
+      pinInp.focus();
+    }
+  }
+}
+
+function openSinglePhotoPreview_(title, src) {
+  const modal = document.getElementById("photoViewerModal");
+  const body = document.getElementById("photoModalBody");
+  const titleEl = document.getElementById("photoModalTitle");
+  if (!modal || !body) return;
+  if (titleEl) titleEl.textContent = title || "Photo Preview";
+  body.innerHTML = `
+    <div style="grid-column: 1 / -1; text-align:center;">
+      <img src="${src}" alt="${escHtml(title)}" style="max-width:100%; max-height:68vh; object-fit:contain; border-radius:10px; border:1px solid var(--border);" />
+    </div>
+  `;
+  modal.classList.remove("hidden");
+}
+
+function autoResizeTextarea_(ta) {
+  if (!ta) return;
+  const val = String(ta.value || "").trim();
+  if (!val) {
+    ta.style.height = "44px";
+    return;
+  }
+  ta.style.height = "44px";
+  ta.style.height = Math.min(340, Math.max(44, ta.scrollHeight)) + "px";
+}
+
+function attachAutoExpandTextareas_() {
+  document.querySelectorAll("textarea").forEach(ta => {
+    ta.style.minHeight = "44px";
+    ta.style.overflowY = "hidden";
+    autoResizeTextarea_(ta);
+    if (!ta.dataset.autoExpandBound) {
+      ta.dataset.autoExpandBound = "1";
+      ta.addEventListener("input", () => autoResizeTextarea_(ta));
+    }
+  });
+}
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(attachAutoExpandTextareas_, 200);
+});
