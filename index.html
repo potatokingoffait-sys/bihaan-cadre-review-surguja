@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://nominatim.openstreetmap.org https://api.open-meteo.com;" />
   <meta name="theme-color" content="#14532d" />
   <meta name="google" content="notranslate" />
-  <title id="pageTitle">बिहान सरगुजा — कैडर कार्य प्रगति एवं अनुश्रवण पोर्टल (CGSRLM)</title>
+  <title id="pageTitle">CGSRLM Bihaan — District Surguja</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
   <script src="cadres.js" defer></script>
@@ -18,20 +18,18 @@
 </head>
 <body class="notranslate">
 
-  <!-- ======================================================================
-       SCREEN 1: UNIFIED SIGN-IN & TWO-CATEGORY REGISTRATION
-       ====================================================================== -->
+  <!-- SCREEN 1: SIGN-IN & REGISTRATION -->
   <section id="authScreen" class="auth-wrapper">
-    <div class="auth-card" style="text-align: center;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom: 1.1rem;">
+    <div class="auth-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom: 1.25rem;">
         <div class="brand">
-          <div class="brand-badge">बिहान</div>
-          <div>
-            <div class="brand-title" id="authBrandTitle">CGSRLM बिहान — जिला सरगुजा</div>
-            <div class="brand-sub" id="authBrandSub">मासिक कैडर समीक्षा एवं अनुश्रवण पोर्टल</div>
+          <div class="brand-badge" data-i18n="brandBadge">बिहान</div>
+          <div style="text-align:left;">
+            <div class="brand-title" id="authBrandTitle" data-i18n="brandTitle">CGSRLM Bihan — District Surguja</div>
+            <div class="brand-sub" id="authBrandSub" data-i18n="brandSub">Monthly Cadre Review & Monitoring Portal</div>
           </div>
         </div>
-        <button type="button" class="btn btn-outline btn-sm" onclick="toggleLanguage()">🌐 EN / हिं</button>
+        <button type="button" class="btn btn-outline btn-sm lang-pill-btn" id="authLangBtn" onclick="toggleLanguage()">🌐 हिन्दी</button>
       </div>
 
       <div class="auth-tabs">
@@ -41,118 +39,111 @@
 
       <div id="authAlert" class="alert hidden"></div>
 
-      <!-- UNIFIED SINGLE LOGIN BOX (Auto-categorizes Department, Cadre/Others, or Developer) -->
       <form id="loginForm" onsubmit="handleLoginSubmit(event)">
-
-        <div class="field" style="text-align: left;">
+        <div class="field">
           <label for="loginIdInput" data-i18n="loginIdLabel">Login ID or Mobile Number</label>
-          <input id="loginIdInput" type="text" required autocomplete="username" placeholder="जैसे: DMMU_SURGUJA या कैडर कोड / मोबाइल" />
+          <input id="loginIdInput" type="text" required autocomplete="username" data-i18n-ph="loginIdPh" placeholder="Enter Login ID or 10-digit Mobile" />
         </div>
-        <div class="field" style="text-align: left;">
+        <div class="field">
           <label for="loginPassInput" data-i18n="passwordLabel">Password</label>
           <input id="loginPassInput" type="password" required autocomplete="current-password" placeholder="••••••••" />
         </div>
+        <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.82rem; font-weight:600; color:var(--text-muted); margin-bottom:0.9rem; cursor:pointer;">
+          <input id="rememberMeCheckbox" type="checkbox" checked style="width:16px; height:16px; margin:0;" />
+          <span data-i18n="rememberMeLbl">Keep me signed in on this device</span>
+        </label>
         <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn" data-i18n="signInBtn">Sign In</button>
-        
 
-
-        <div id="loginQuickBioPinBox" style="margin-top:0.85rem; padding-top:0.75rem; border-top:1px dashed var(--border); display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="openQuickUnlockFromLogin()" data-i18n="quickPinBioBtn">🔐 Quick Sign-In with PIN / Fingerprint</button>
+        <div id="loginQuickBioPinBox" style="margin-top:0.9rem; padding-top:0.8rem; border-top:1px dashed var(--border); display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="openQuickUnlockFromLogin()" data-i18n="quickPinBioBtn">🔐 Quick Unlock with PIN / Fingerprint</button>
         </div>
 
-        <div style="margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--border); text-align: center; font-size: 0.78rem; color: var(--text-muted);">
-          <span data-i18n="loginHint">Password required on new devices • Quick unlock with PIN or fingerprint after first sign-in</span>
+        <div style="margin-top: 0.9rem; text-align: center; font-size: 0.76rem; color: var(--text-muted);">
+          <span data-i18n="loginHint">Works offline and online • Remembers your login on this device</span>
         </div>
       </form>
 
-      <!-- TWO-CATEGORY SIGN UP (Department vs Others/Cadre; Developer Locked) -->
       <form id="registerForm" class="hidden" onsubmit="handleRegisterSubmit(event)">
-        <label>पंजीकरण श्रेणी चुनें (Select Category):</label>
+        <label data-i18n="regSelectCatLbl">Select Registration Category</label>
         <div class="category-selector">
           <div id="catDeptBox" class="cat-box selected" onclick="selectRegCategory('DEPARTMENT')">
-            <div style="font-weight: 700; font-size: 0.88rem;">1. विभाग (Department)</div>
-            <div style="font-size: 0.73rem; color: var(--text-muted);">BPM / ब्लॉक समन्वयक / मिशन स्टाफ</div>
+            <div style="font-weight: 700; font-size: 0.86rem;" data-i18n="catDeptTitle">1. Department</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted);" data-i18n="catDeptSub">BPM / Block Coordinator / Staff</div>
           </div>
           <div id="catOtherBox" class="cat-box" onclick="selectRegCategory('CADRE_OTHERS')">
-            <div style="font-weight: 700; font-size: 0.88rem;">2. कैडर एवं अन्य (Others)</div>
-            <div style="font-size: 0.73rem; color: var(--text-muted);">PRP, सखी, CRP, CLF / VO पदाधिकारी</div>
+            <div style="font-weight: 700; font-size: 0.86rem;" data-i18n="catOtherTitle">2. Cadre & Others</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted);" data-i18n="catOtherSub">PRP, Sakhi, CRP, CLF / VO</div>
           </div>
         </div>
 
-        <div class="field" style="text-align: left;">
-          <label for="regRoleSelect">पद / भूमिका (Role)</label>
+        <div class="field">
+          <label for="regRoleSelect" data-i18n="regRoleLbl">Role / Designation</label>
           <select id="regRoleSelect" onchange="onRegRoleChange()"></select>
         </div>
 
         <div id="regCadreWrap" class="field hidden">
-          <label for="regCadreSelect">कैडर प्रकार (Cadre Format)</label>
+          <label for="regCadreSelect" data-i18n="regCadreLbl">Cadre Format</label>
           <select id="regCadreSelect"></select>
         </div>
 
         <div class="form-grid">
-          <div class="field" style="text-align: left;">
-            <label for="regName">पूरा नाम (Full Name)</label>
-            <input id="regName" type="text" required placeholder="पूरा नाम दर्ज करें" />
+          <div class="field">
+            <label for="regName" data-i18n="lblSetFullName">Full Name</label>
+            <input id="regName" type="text" required data-i18n-ph="phFullName" placeholder="Enter full name" />
           </div>
-          <div class="field" style="text-align: left;">
-            <label for="regMobile">मोबाइल नंबर</label>
-            <input id="regMobile" type="tel" pattern="[0-9]{10}" required placeholder="10 अंकों का मोबाइल" />
+          <div class="field">
+            <label for="regMobile" data-i18n="lblSetMobile">Mobile Number</label>
+            <input id="regMobile" type="tel" pattern="[0-9]{10}" required data-i18n-ph="phMobile" placeholder="10-digit mobile number" />
           </div>
         </div>
 
         <div class="form-grid">
-          <div class="field" style="text-align: left;">
-            <label for="regBlock">विकासखंड (Block - सरगुजा)</label>
+          <div class="field">
+            <label for="regBlock" data-i18n="filterBlockLbl">Block</label>
             <select id="regBlock" required></select>
           </div>
-          <div class="field" style="text-align: left;">
-            <label for="regClf">संकुल संगठन (CLF का नाम)</label>
-            <input id="regClf" type="text" required placeholder="CLF का नाम" />
+          <div class="field">
+            <label for="regClf" data-i18n="lblClfName">Cluster Level Federation (CLF)</label>
+            <input id="regClf" type="text" required data-i18n-ph="phClfName" placeholder="Enter CLF name" />
           </div>
         </div>
 
-        <div class="field" style="text-align: left;">
-          <label for="regVo">ग्राम संगठन (VO का नाम - यदि लागू हो)</label>
-          <input id="regVo" type="text" placeholder="VO का नाम (वैकल्पिक)" />
+        <div class="field">
+          <label for="regVo" data-i18n="lblVoOptional">Village Organization (Optional)</label>
+          <input id="regVo" type="text" data-i18n-ph="phVoName" placeholder="Enter VO name" />
         </div>
 
         <div class="form-grid">
-          <div class="field" style="text-align: left;">
-            <label for="regLoginId">वांछित लॉगिन आईडी (Login ID)</label>
-            <input id="regLoginId" type="text" required placeholder="जैसे: RBK_LKP_01" />
+          <div class="field">
+            <label for="regLoginId" data-i18n="regDesiredIdLbl">Desired Login ID</label>
+            <input id="regLoginId" type="text" required placeholder="e.g. RBK_LKP_01" />
           </div>
-          <div class="field" style="text-align: left;">
-            <label for="regPass">पासवर्ड (कम से कम 6 अक्षर)</label>
-            <input id="regPass" type="password" minlength="6" required placeholder="मजबूत पासवर्ड बनाएं" />
+          <div class="field">
+            <label for="regPass" data-i18n="passwordLabel">Password</label>
+            <input id="regPass" type="password" minlength="6" required data-i18n-ph="phMinPass" placeholder="Minimum 6 characters" />
           </div>
         </div>
 
-        <div style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 0.75rem;">
-          नोट: DMMU, Zilla CEO एवं Developer खाते सुरक्षा कारणों से केवल सिस्टम एडमिन द्वारा सक्रिय किए जाते हैं।
-        </div>
-
-        <button type="submit" class="btn btn-primary btn-block">पंजीकरण अनुरोध भेजें</button>
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="regSubmitBtn">Submit Registration Request</button>
       </form>
     </div>
   </section>
 
-  <!-- ======================================================================
-       SCREEN 2: DEVICE QUICK UNLOCK (FINGERPRINT / BIOMETRIC & 4-DIGIT PIN)
-       ====================================================================== -->
+  <!-- SCREEN 2: DEVICE QUICK UNLOCK -->
   <section id="unlockScreen" class="auth-wrapper hidden">
     <div class="auth-card" style="text-align: center;">
       <div class="brand-badge" style="margin: 0 auto 0.75rem;">🔒</div>
-      <h2 style="font-size: 1.15rem; margin-bottom: 0.25rem;" id="unlockUserName">स्वागत है</h2>
-      <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1rem;" id="unlockUserRole">सत्यापित डिवाइस सत्र</p>
+      <h2 style="font-size: 1.15rem; margin-bottom: 0.25rem;" id="unlockUserName">Welcome</h2>
+      <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1rem;" id="unlockUserRole">Verified Device Session</p>
 
       <div id="unlockAlert" class="alert alert-danger hidden"></div>
 
-      <button id="biometricUnlockBtn" type="button" class="btn btn-primary btn-block" style="margin-bottom: 0.9rem;" onclick="unlockWithBiometric()">
-        👆 फिंगरप्रिंट / बायोमेट्रिक से खोलें
+      <button id="biometricUnlockBtn" type="button" class="btn btn-primary btn-block" style="margin-bottom: 0.9rem;" onclick="unlockWithBiometric()" data-i18n="bioUnlockBtn">
+        👆 Unlock with Fingerprint / Biometric
       </button>
 
       <div id="pinUnlockArea">
-        <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted);">या 4-अंकों का सुरक्षा PIN दर्ज करें</div>
+        <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted);" data-i18n="enterPinPrompt">Or enter 4-digit security PIN</div>
         <div class="pin-dots" id="pinDots">
           <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
         </div>
@@ -172,58 +163,52 @@
         </div>
       </div>
 
-      <div style="margin-top: 1rem; display: flex; justify-content: center; gap: 0.75rem;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="bypassLockIfNoPin()">सीधे प्रवेश करें (यदि PIN सेट नहीं है)</button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="logoutUser()">खाता बदलें / लॉगआउट</button>
+      <div style="margin-top: 1rem; display: flex; justify-content: center; gap: 0.65rem; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="bypassLockIfNoPin()" data-i18n="continueDirectlyBtn">Continue Directly</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="logoutUser()" data-i18n="switchAccountBtn">Switch Account / Logout</button>
       </div>
     </div>
   </section>
 
-  <!-- ======================================================================
-       SCREEN 3: MAIN APPLICATION PORTAL
-       ====================================================================== -->
+  <!-- SCREEN 3: MAIN APPLICATION PORTAL -->
   <div id="appShell" class="hidden">
-    <!-- DEVELOPER-ONLY IN-APP PERSPECTIVE SWITCHER (Strictly invisible to all non-developer users) -->
-    <div id="devPerspectiveBar" class="hidden no-print" style="background: #1e1b4b; color: #e0e7ff; padding: 0.55rem 1.25rem; border-bottom: 2px solid #818cf8; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem; font-size: 0.82rem;">
-      <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-        <span style="background:#4f46e5; color:#fff; padding:2px 8px; border-radius:6px; font-weight:800;">🛠️ DEV VIEW-AS</span>
-        <span>दृष्टिकोण चुनें (Preview Role):</span>
-        <select id="devPreviewRole" onchange="onDevPreviewRoleChange()" style="width:auto; padding:0.3rem 0.55rem; font-size:0.8rem; background:#312e81; color:#fff; border-color:#6366f1;">
-          <option value="DEVELOPER">Developer (पूर्ण नियंत्रण / Default)</option>
-          <option value="ZILLA_CEO">CEO जिला पंचायत सरगुजा (Zilla Panchayat CEO)</option>
-          <option value="DMMU">DMMU सरगुजा (जिला मिशन प्रबंधक)</option>
-          <option value="BPM">BPM / ब्लॉक समन्वयक (Block Level)</option>
-          <option value="CLF_ADMIN">CLF पदाधिकारी / लेखापाल (Cluster Level)</option>
-          <option value="VO_ADMIN">VO पदाधिकारी (Village Org Level)</option>
-          <option value="CADRE">सामुदायिक कैडर (Field Cadre View)</option>
-          <option value="SPECIFIC_USER">किसी पंजीकृत यूज़र के रूप में देखें...</option>
+    <div id="devPerspectiveBar" class="hidden no-print" style="background: #1e1b4b; color: #e0e7ff; padding: 0.5rem 1.1rem; border-bottom: 1px solid #4f46e5; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8rem;">
+      <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+        <span style="background:#4f46e5; color:#fff; padding:2px 8px; border-radius:6px; font-weight:800;">VIEW-AS</span>
+        <select id="devPreviewRole" onchange="onDevPreviewRoleChange()" style="width:auto; padding:0.28rem 0.5rem; font-size:0.78rem; background:#312e81; color:#fff; border-color:#6366f1;">
+          <option value="DEVELOPER">Developer (Root)</option>
+          <option value="ZILLA_CEO">CEO Zilla Panchayat</option>
+          <option value="DMMU">DMMU Surguja</option>
+          <option value="BPM">BPM (Block Level)</option>
+          <option value="CLF_ADMIN">CLF Admin</option>
+          <option value="VO_ADMIN">VO Admin</option>
+          <option value="CADRE">Community Cadre</option>
+          <option value="SPECIFIC_USER">Registered User...</option>
         </select>
-
-        <select id="devPreviewCadre" onchange="applyDevPerspective()" class="hidden" style="width:auto; padding:0.3rem 0.55rem; font-size:0.8rem; background:#312e81; color:#fff; border-color:#6366f1;"></select>
-
-        <select id="devPreviewBlock" onchange="applyDevPerspective()" class="hidden" style="width:auto; padding:0.3rem 0.55rem; font-size:0.8rem; background:#312e81; color:#fff; border-color:#6366f1;"></select>
-
-        <select id="devPreviewSpecificUser" onchange="applyDevPerspective()" class="hidden" style="width:auto; padding:0.3rem 0.55rem; font-size:0.8rem; background:#312e81; color:#fff; border-color:#6366f1;">
-          <option value="">-- पंजीकृत यूज़र चुनें --</option>
+        <select id="devPreviewCadre" onchange="applyDevPerspective()" class="hidden" style="width:auto; padding:0.28rem 0.5rem; font-size:0.78rem; background:#312e81; color:#fff; border-color:#6366f1;"></select>
+        <select id="devPreviewBlock" onchange="applyDevPerspective()" class="hidden" style="width:auto; padding:0.28rem 0.5rem; font-size:0.78rem; background:#312e81; color:#fff; border-color:#6366f1;"></select>
+        <select id="devPreviewSpecificUser" onchange="applyDevPerspective()" class="hidden" style="width:auto; padding:0.28rem 0.5rem; font-size:0.78rem; background:#312e81; color:#fff; border-color:#6366f1;">
+          <option value="">-- Select User --</option>
         </select>
       </div>
-      <div style="display:flex; align-items:center; gap:0.5rem;">
-        <span id="devPreviewStatusBadge" style="color:#a5b4fc;">Active: Developer Root</span>
-        <button type="button" class="btn btn-sm" style="background:#4f46e5; color:#fff; padding:0.25rem 0.6rem;" onclick="resetDevPerspective()">रीसेट (Developer)</button>
+      <div style="display:flex; align-items:center; gap:0.45rem;">
+        <span id="devPreviewStatusBadge" style="color:#a5b4fc;">Active: Developer</span>
+        <button type="button" class="btn btn-sm" style="background:#4f46e5; color:#fff; padding:0.22rem 0.55rem;" onclick="resetDevPerspective()">Reset</button>
       </div>
     </div>
 
     <header class="topbar">
       <div class="brand">
-        <div class="brand-badge">बिहान</div>
+        <div class="brand-badge" data-i18n="brandBadge">बिहान</div>
         <div>
-          <div class="brand-title">CGSRLM सरगुजा — मासिक अनुश्रवण पोर्टल</div>
-          <div class="brand-sub" id="headerUserSubtitle">जिला पंचायत सरगुजा (छ.ग.)</div>
+          <div class="brand-title" id="topBrandTitle" data-i18n="brandTitle">CGSRLM Bihan — District Surguja</div>
+          <div class="brand-sub" id="headerUserSubtitle">District Panchayat Surguja</div>
         </div>
       </div>
       <div style="display: flex; align-items: center; gap: 0.45rem;">
-        <button type="button" class="btn btn-outline btn-sm" id="langToggleBtn" onclick="toggleLanguage()">🌐 EN / हिं</button>
-        <button type="button" class="btn btn-primary btn-sm" id="syncBtn" onclick="syncData()">🔄 Sync</button>
+        <span id="connStatusPill" class="role-pill" style="font-size:0.7rem;">● Online</span>
+        <button type="button" class="btn btn-outline btn-sm lang-pill-btn" id="langToggleBtn" onclick="toggleLanguage()">🌐 हिन्दी</button>
+        <button type="button" class="btn btn-primary btn-sm" id="syncBtn" onclick="syncData()" data-i18n="sync">🔄 Sync</button>
       </div>
     </header>
 
@@ -232,7 +217,7 @@
         <span class="nav-ico">📊</span><span class="nav-lbl" data-i18n="navDashboard">Dashboard</span>
       </button>
       <button class="nav-btn" data-tab="tabEntry" id="navEntryBtn" onclick="switchMainTab('tabEntry', this)">
-        <span class="nav-ico">📝</span><span class="nav-lbl" data-i18n="navEntry">Report</span>
+        <span class="nav-ico">📝</span><span class="nav-lbl" data-i18n="navEntry">Monthly Report</span>
       </button>
       <button class="nav-btn hidden" data-tab="tabTargets" id="navTargetsBtn" onclick="switchMainTab('tabTargets', this)">
         <span class="nav-ico">🎯</span><span class="nav-lbl" data-i18n="navTargets">Targets</span>
@@ -245,341 +230,286 @@
     <main class="container">
       <div id="globalAlert" class="alert hidden"></div>
 
-      <!-- TAB 1: DASHBOARD, ANALYTICS CHARTS & ROLE-SCOPED REPORTS TABLE -->
+      <!-- TAB 1: DASHBOARD -->
       <section id="tabDashboard">
-        <!-- Filters -->
-        <div class="card no-print">
+        <div class="card no-print" style="padding:1rem;">
           <div class="form-grid">
             <div class="field" style="margin:0;">
-              <label for="filterMonth" data-i18n="filterMonthLbl">माह व वर्ष (Month-Year)</label>
+              <label for="filterMonth" data-i18n="filterMonthLbl">Month & Year</label>
               <select id="filterMonth" onchange="renderDashboard()">
-                <option value="ALL" data-i18n="allMonthsOpt">सभी माह (All Months)</option>
+                <option value="ALL" data-i18n="allMonthsOpt">All Months</option>
               </select>
             </div>
             <div class="field" style="margin:0;" id="filterBlockWrap">
-              <label for="filterBlock" data-i18n="filterBlockLbl">विकासखंड (Block)</label>
+              <label for="filterBlock" data-i18n="filterBlockLbl">Block</label>
               <select id="filterBlock" onchange="renderDashboard()">
-                <option value="ALL" data-i18n="allBlocksOpt">सभी 7 विकासखंड (जिला सरगुजा)</option>
+                <option value="ALL" data-i18n="allBlocksOpt">All Blocks (Surguja)</option>
               </select>
             </div>
             <div class="field" style="margin:0;" id="filterCadreWrap">
-              <label for="filterCadre" data-i18n="filterCadreLbl">कैडर प्रकार (Cadre)</label>
+              <label for="filterCadre" data-i18n="filterCadreLbl">Cadre Type</label>
               <select id="filterCadre" onchange="renderDashboard()">
-                <option value="ALL" data-i18n="allCadresOpt">सभी कैडर प्रारूप</option>
+                <option value="ALL" data-i18n="allCadresOpt">All Cadres</option>
               </select>
             </div>
-            <div class="field" style="margin:0; display:flex; align-items:flex-end; gap:0.5rem; flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline btn-sm" id="clearFilterBtn" onclick="clearAllFilters()">✕ Remove Filter</button>
-              <button type="button" class="btn btn-outline btn-sm" id="exportExcelBtn" onclick="exportReportsToExcel()">📊 Export Excel</button>
-              <a id="gsheetDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm hidden" onclick="return openMasterSheetGuard(event, this)">📗 Google Sheet</a>
+            <div class="field" style="margin:0; display:flex; align-items:flex-end; gap:0.45rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" id="clearFilterBtn" onclick="clearAllFilters()" data-i18n="clearFilter">Clear Filters</button>
+              <button type="button" class="btn btn-outline btn-sm" id="exportExcelBtn" onclick="exportReportsToExcel()" data-i18n="exportExcel">Export Excel</button>
+              <a id="gsheetDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm hidden" onclick="return openMasterSheetGuard(event, this)" data-i18n="gsheetBtn">Google Sheet</a>
             </div>
           </div>
         </div>
 
-        <!-- Summary KPI Cards -->
         <div class="stat-grid">
           <div class="stat-box">
-            <div class="stat-label">कुल जमा प्रतिवेदन (Total Reports)</div>
+            <div class="stat-label" data-i18n="statTotal">Total Reports</div>
             <div class="stat-value" id="statTotalReports">0</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">औसत प्राप्तांक (Avg Score / 100)</div>
+            <div class="stat-label" data-i18n="statAvg">Average Score (/100)</div>
             <div class="stat-value" id="statAvgScore">0</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">ग्रेड-A (80–100 अंक) कैडर</div>
+            <div class="stat-label" data-i18n="statGradeA">Grade-A Cadres</div>
             <div class="stat-value" id="statGradeA">0</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">ग्रेड-C/D (सुधार आवश्यक)</div>
+            <div class="stat-label" data-i18n="statGradeCD">Grade-C/D Cadres</div>
             <div class="stat-value" id="statGradeCD" style="color: var(--danger);">0</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">कुल अनुशंसित मानदेय (₹)</div>
+            <div class="stat-label" data-i18n="statHon">Recommended Honorarium (₹)</div>
             <div class="stat-value" id="statHonorarium">₹0</div>
           </div>
         </div>
 
-        <!-- Interactive Drill-Down Bar & Charts -->
         <div id="analyticsChartsSection">
-          <div class="card no-print" style="padding: 0.75rem 1rem; margin-bottom: 0.85rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+          <div class="card no-print" style="padding: 0.7rem 1rem; margin-bottom: 0.85rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
             <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap; font-size:0.82rem;">
-              <strong>🔍 Drill-Down:</strong>
-              <span id="drillBreadcrumb" style="color:var(--primary); font-weight:700;">District Surguja (All Blocks • All CLFs • All Cadres)</span>
+              <strong data-i18n="drillLabel">Drill-Down:</strong>
+              <span id="drillBreadcrumb" style="color:var(--primary); font-weight:700;">Surguja</span>
             </div>
             <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
               <select id="filterClf" onchange="renderDashboard()" style="width:auto; padding:0.32rem 0.6rem; font-size:0.8rem;">
-                <option value="ALL">All CLFs</option>
+                <option value="ALL" data-i18n="allClfsOpt">All CLFs</option>
               </select>
-              <button type="button" class="btn btn-outline btn-sm" onclick="clearAllFilters()">Reset Drill-Down</button>
-              <button type="button" class="btn btn-primary btn-sm hidden" id="jumpToSetTargetBtn" onclick="openSetTargetFromCurrentFilter()">🎯 Set Target for Selection</button>
+              <button type="button" class="btn btn-primary btn-sm hidden" id="jumpToSetTargetBtn" onclick="openSetTargetFromCurrentFilter()" data-i18n="setTargetSelBtn">🎯 Set Target</button>
             </div>
           </div>
 
           <div class="chart-grid">
             <div class="chart-box">
-              <div class="card-title" style="margin-bottom: 0.4rem; display:flex; justify-content:space-between; align-items:center;">
-                <span data-i18n="blockChartTitle">Block-wise Reports & Avg Score</span>
-                <small style="font-size:0.7rem; color:var(--text-muted);">Click bar to drill down</small>
-              </div>
-              <div style="position:relative; height:185px; max-height:185px; width:100%;"><canvas id="blockChart"></canvas></div>
+              <div class="card-title" style="margin-bottom: 0.4rem; font-size:0.92rem;" data-i18n="blockChartTitle">Block-wise Reports & Average Score</div>
+              <div style="position:relative; height:195px; max-height:195px; width:100%;"><canvas id="blockChart"></canvas></div>
             </div>
             <div class="chart-box">
-              <div class="card-title" style="margin-bottom: 0.4rem; display:flex; justify-content:space-between; align-items:center;">
-                <span data-i18n="cadreChartTitle">Cadre-wise Performance</span>
-                <small style="font-size:0.7rem; color:var(--text-muted);">Click bar to filter</small>
-              </div>
-              <div style="position:relative; height:185px; max-height:185px; width:100%;"><canvas id="cadreChart"></canvas></div>
+              <div class="card-title" style="margin-bottom: 0.4rem; font-size:0.92rem;" data-i18n="cadreChartTitle">Cadre-wise Performance</div>
+              <div style="position:relative; height:195px; max-height:195px; width:100%;"><canvas id="cadreChart"></canvas></div>
             </div>
             <div class="chart-box">
-              <div class="card-title" style="margin-bottom: 0.4rem; display:flex; justify-content:space-between; align-items:center;">
-                <span data-i18n="clfChartTitle">CLF-wise & Grade Mix</span>
-                <small style="font-size:0.7rem; color:var(--text-muted);">Click slice/bar to filter</small>
-              </div>
-              <div style="position:relative; height:185px; max-height:185px; width:100%;"><canvas id="gradeChart"></canvas></div>
+              <div class="card-title" style="margin-bottom: 0.4rem; font-size:0.92rem;" data-i18n="gradeChartTitle">Grade Distribution</div>
+              <div style="position:relative; height:195px; max-height:195px; width:100%;"><canvas id="gradeChart"></canvas></div>
             </div>
           </div>
         </div>
 
-        <!-- Reports List & Actions -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title" data-i18n="reportListTitle">मासिक कार्य प्रतिवेदन सूची</div>
+            <div class="card-title" data-i18n="reportListTitle">Monthly Progress Reports</div>
             <span style="font-size: 0.78rem; color: var(--text-muted);" id="accessScopeNote"></span>
           </div>
-          <div class="table-wrap">
+          <div class="table-wrap mobile-card-table">
             <table>
               <thead>
                 <tr>
-                  <th data-i18n="thMonth">माह/वर्ष</th>
-                  <th data-i18n="thCadre">कैडर</th>
-                  <th data-i18n="thNameMobile">नाम / मोबाइल</th>
-                  <th data-i18n="thJurisdiction">विकासखंड / CLF / VO</th>
-                  <th data-i18n="thScore">प्राप्तांक</th>
-                  <th data-i18n="thGrade">ग्रेड</th>
-                  <th data-i18n="thHonorarium">मानदेय (₹)</th>
-                  <th data-i18n="thStatus">समीक्षा स्थिति</th>
-                  <th class="no-print" data-i18n="thAction">कार्यवाही</th>
+                  <th data-i18n="thMonth">Month / Year</th>
+                  <th data-i18n="thCadre">Cadre</th>
+                  <th data-i18n="thNameMobile">Name / Mobile</th>
+                  <th data-i18n="thJurisdiction">Block / CLF / VO</th>
+                  <th data-i18n="thScore">Score</th>
+                  <th data-i18n="thGrade">Grade</th>
+                  <th data-i18n="thHonorarium">Honorarium (₹)</th>
+                  <th data-i18n="thStatus">Status</th>
+                  <th class="no-print" data-i18n="thAction">Action</th>
                 </tr>
               </thead>
               <tbody id="reportsTableBody"></tbody>
             </table>
           </div>
         </div>
-
-        <!-- DMMU / CEO District Review Directives (भाग-3 ब निष्कर्ष) -->
-        <div id="districtDirectiveCard" class="card hidden">
-          <div class="card-header">
-            <div class="card-title">जिला स्तरीय समीक्षा निष्कर्ष एवं निर्देश (DMMU / CEO जिला पंचायत सरगुजा)</div>
-          </div>
-          <form onsubmit="saveDistrictDirective(event)">
-            <div class="form-grid">
-              <div class="field" style="text-align: left;">
-                <label>माह व वर्ष</label>
-                <input id="dirMonth" type="month" value="2026-11" min="2020-01" max="2099-12" required />
-              </div>
-              <div class="field" style="text-align: left;">
-                <label>संबंधित कैडर</label>
-                <select id="dirCadre"></select>
-              </div>
-              <div class="field" style="text-align: left;">
-                <label>शीर्ष प्रदर्शन CLF (1)</label>
-                <input id="dirTop1" type="text" placeholder="प्रथम CLF का नाम" />
-              </div>
-              <div class="field" style="text-align: left;">
-                <label>शीर्ष प्रदर्शन CLF (2)</label>
-                <input id="dirTop2" type="text" placeholder="द्वितीय CLF का नाम" />
-              </div>
-              <div class="field" style="text-align: left;">
-                <label>शीर्ष प्रदर्शन CLF (3)</label>
-                <input id="dirTop3" type="text" placeholder="तृतीय CLF का नाम" />
-              </div>
-              <div class="field" style="text-align: left;">
-                <label>ग्रेड C/D प्रशिक्षण विकासखंड व तिथि</label>
-                <input id="dirTraining" type="text" placeholder="जैसे: लखनपुर - 15/12/2026" />
-              </div>
-            </div>
-            <div class="field" style="text-align: left;">
-              <label>जिला मिशन प्रबंधक / CEO जिला पंचायत के निर्देश</label>
-              <textarea id="dirRemarks" rows="2" placeholder="अंतर-विभागीय अभिसरण व प्रशिक्षण निर्देश..."></textarea>
-            </div>
-            <button type="submit" class="btn btn-primary">जिला निर्देश सुरक्षित करें</button>
-          </form>
-        </div>
       </section>
 
-      <!-- TAB 2: MONTHLY REPORT ENTRY / EDIT / REVIEW FORM (ALL 10 FORMATS) -->
+      <!-- TAB 2: MONTHLY REPORT ENTRY -->
       <section id="tabEntry" class="hidden">
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-title" id="formHeaderTitle">मासिक कार्य प्रगति प्रतिवेदन प्रपत्र</div>
+              <div class="card-title" id="formHeaderTitle" data-i18n="formDefaultTitle">Monthly Progress Report</div>
               <div style="font-size: 0.78rem; color: var(--text-muted);" id="formHierarchyNote"></div>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" onclick="resetReportForm()">नया फॉर्म रीसेट करें</button>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="submitMonthlyReport(null, false)" data-i18n="saveDraftBtn">💾 Save Draft</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="resetReportForm()" data-i18n="resetFormBtn">Reset</button>
+            </div>
           </div>
 
-          <form id="monthlyReportForm" onsubmit="submitMonthlyReport(event)">
+          <form id="monthlyReportForm" onsubmit="submitMonthlyReport(event, true)">
             <input type="hidden" id="editingReportId" value="" />
 
             <div class="form-grid">
-              <div class="field" style="text-align: left;">
-                <label for="formCadreType">कैडर प्रारूप चुनें (Cadre Format)</label>
+              <div class="field">
+                <label for="formCadreType" data-i18n="lblCadreFormat">Select Cadre Format</label>
                 <select id="formCadreType" onchange="buildDynamicKpiForm()"></select>
               </div>
-              <div class="field" style="text-align: left;">
-                <label for="formMonthYear">प्रतिवेदन माह व वर्ष</label>
+              <div class="field">
+                <label for="formMonthYear" data-i18n="lblReportMonth">Reporting Month & Year</label>
                 <input id="formMonthYear" type="month" required onchange="buildDynamicKpiForm()" />
               </div>
-              <div class="field" style="text-align: left;">
-                <label for="formBlock">विकासखंड (सरगुजा)</label>
+              <div class="field">
+                <label for="formBlock" data-i18n="lblBlock">Block</label>
                 <select id="formBlock" required onchange="buildDynamicKpiForm()"></select>
               </div>
-              <div class="field" style="text-align: left;">
-                <label for="formClf">संकुल स्तरीय संगठन (CLF) का नाम</label>
+              <div class="field">
+                <label for="formClf" data-i18n="lblClfName">Cluster Level Federation (CLF)</label>
                 <input id="formClf" type="text" required onchange="buildDynamicKpiForm()" />
               </div>
             </div>
 
             <div class="form-grid" id="cadreProfileFieldsWrap">
-              <div class="field" style="text-align: left;">
-                <label for="formVo">ग्राम संगठन (VO) / OSF / बैंक शाखा</label>
+              <div class="field">
+                <label for="formVo" data-i18n="lblVoName">Village Organization (VO) / Branch</label>
                 <input id="formVo" type="text" />
               </div>
-              <div class="field" style="text-align: left;">
-                <label for="formGp">ग्राम पंचायत / ग्राम</label>
+              <div class="field">
+                <label for="formGp" data-i18n="lblGpName">Gram Panchayat / Village</label>
                 <input id="formGp" type="text" />
               </div>
-              <div class="field" style="text-align: left;">
-                <label for="formCadreName">कैडर का पूरा नाम</label>
+              <div class="field">
+                <label for="formCadreName" data-i18n="lblCadreName">Cadre Full Name</label>
                 <input id="formCadreName" type="text" required />
               </div>
-              <div class="field" style="text-align: left;">
-                <label for="formMobile">कैडर कोड / मोबाइल नंबर</label>
+              <div class="field">
+                <label for="formMobile" data-i18n="lblMobileCode">Cadre Code / Mobile Number</label>
                 <input id="formMobile" type="text" required />
               </div>
             </div>
 
             <div class="form-grid">
-              <div class="field" style="text-align: left;">
-                <label for="formAllocVo">आवंटित कुल VO / GP / PG संख्या</label>
-                <input id="formAllocVo" type="text" placeholder="जैसे: 08 VO" />
+              <div class="field">
+                <label for="formAllocVo" data-i18n="lblAllocVo">Allocated VOs / GPs / PGs</label>
+                <input id="formAllocVo" type="text" data-i18n-ph="phAllocVo" placeholder="e.g. 08 VO" />
               </div>
-              <div class="field" style="text-align: left;">
-                <label for="formAllocShg">आवंटित कुल SHG / उद्यमी / परिवार संख्या</label>
-                <input id="formAllocShg" type="text" placeholder="जैसे: 85 SHG" />
+              <div class="field">
+                <label for="formAllocShg" data-i18n="lblAllocShg">Allocated SHGs / Entrepreneurs / Families</label>
+                <input id="formAllocShg" type="text" data-i18n-ph="phAllocShg" placeholder="e.g. 85 SHG" />
               </div>
             </div>
 
-            
-            <!-- Submitter / Cadre Identification Banner -->
-            <div id="reportSubmitterBanner" style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:0.75rem 1rem; margin-bottom:0.9rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; font-size:0.84rem;">
-              <div><strong>👤 Cadre / Submitter:</strong> <span id="bannerCadreDetails">—</span></div>
-              <div><strong>📍 Area:</strong> <span id="bannerAreaDetails">—</span></div>
+            <div id="reportSubmitterBanner" style="background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:0.75rem 1rem; margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; font-size:0.84rem;">
+              <div><strong data-i18n="bannerCadreLbl">Cadre:</strong> <span id="bannerCadreDetails">—</span></div>
+              <div><strong data-i18n="bannerAreaLbl">Area:</strong> <span id="bannerAreaDetails">—</span></div>
             </div>
 
-            <!-- Dynamic KPI Table -->
-            <div class="table-wrap" style="margin: 1rem 0;">
+            <div class="table-wrap kpi-responsive-list" style="margin: 1rem 0;">
               <table>
                 <thead>
                   <tr>
-                    <th style="width: 44px;" data-i18n="thSno">क्र.</th>
-                    <th data-i18n="thKpi">समीक्षा बिंदु / कार्य संकेतक (KPI)</th>
-                    <th style="width: 110px;" data-i18n="thTarget">मासिक लक्ष्य</th>
-                    <th style="width: 110px;" data-i18n="thAchieved">पूर्ण उपलब्धि</th>
-                    <th style="width: 85px;" data-i18n="thPct">प्रगति %</th>
-                    <th style="width: 115px;" id="kpiMarksColHeader" data-i18n="thMarks">अधिकतम / प्राप्त अंक</th>
-                    <th style="width: 155px;" data-i18n="thEvidence">सत्यापन साक्ष्य</th>
+                    <th style="width: 44px;" data-i18n="thSno">No.</th>
+                    <th data-i18n="thKpi">Key Performance Indicator (KPI)</th>
+                    <th style="width: 115px;" data-i18n="thTarget">Monthly Target</th>
+                    <th style="width: 115px;" data-i18n="thAchieved">Achievement</th>
+                    <th style="width: 85px;" data-i18n="thPct">Progress</th>
+                    <th style="width: 115px;" id="kpiMarksColHeader" data-i18n="thMarks">Marks (/Max)</th>
+                    <th style="width: 175px;" data-i18n="thEvidence">Verification Evidence</th>
                   </tr>
                 </thead>
                 <tbody id="dynamicKpiBody"></tbody>
               </table>
-              <div style="margin-top:0.6rem;">
-                <button type="button" class="btn btn-outline btn-sm" onclick="addCustomKpiRow()" data-i18n="addCustomKpiBtn">+ Add Custom KPI Row</button>
+              <div style="margin-top:0.65rem;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="addCustomKpiRow()" data-i18n="addCustomKpiBtn">+ Add KPI Indicator</button>
               </div>
             </div>
 
-            <!-- Section E: Numerical Summary for District Consolidation -->
-            <div style="margin: 1.1rem 0;">
-              <div class="card-title" style="margin-bottom: 0.6rem;">खंड-ई: संक्षिप्त स्थिति विवरण (जिला समरी हेतु अनिवार्य संख्यात्मक डेटा)</div>
+            <div style="margin: 1.25rem 0;">
+              <div class="card-title" style="margin-bottom: 0.65rem;" data-i18n="secETitle">Section E: District Summary Metrics</div>
               <div class="form-grid" id="dynamicSectionE"></div>
             </div>
 
-            <!-- Remarks, Grading & Honorarium -->
             <div class="form-grid">
-              <div class="field" style="text-align: left;">
-                <label for="formCadreRemarks">कैडर द्वारा दर्ज प्रमुख उपलब्धि / क्षेत्रीय चुनौती</label>
+              <div class="field">
+                <label for="formCadreRemarks" data-i18n="lblCadreRemarks">Key Achievements & Field Challenges</label>
                 <textarea id="formCadreRemarks" rows="2"></textarea>
               </div>
               <div class="field" id="reviewerRemarksWrap">
-                <label for="formReviewerRemarks">VO / CLF समीक्षा समिति की टिप्पणी एवं निर्देश</label>
+                <label for="formReviewerRemarks" data-i18n="lblReviewerRemarks">VO / CLF Review Committee Remarks</label>
                 <textarea id="formReviewerRemarks" rows="2"></textarea>
               </div>
             </div>
 
-            <div class="card" style="background: var(--surface-2); margin-top: 0.75rem;">
+            <div class="card" style="background: var(--surface-2); margin-top: 0.75rem; padding:1rem;">
               <div class="form-grid">
                 <div class="field" style="margin:0;" id="totalScoreFieldWrap">
-                  <label id="lblTotalScore">कुल प्राप्तांक (Total Score / 100)</label>
-                  <input id="formTotalScore" type="number" readonly value="0" style="font-weight: 800; font-size: 1.1rem;" />
+                  <label id="lblTotalScore" data-i18n="lblTotalScore">Total Score (/100)</label>
+                  <input id="formTotalScore" type="number" readonly value="0" style="font-weight: 800; font-size: 1.05rem;" />
                 </div>
                 <div class="field" style="margin:0;" id="gradeFieldWrap">
-                  <label id="lblGrade">ग्रेड (Grade A / B / C / D)</label>
-                  <input id="formGrade" type="text" readonly value="-" style="font-weight: 800; font-size: 1.1rem;" />
+                  <label id="lblGrade" data-i18n="lblGrade">Grade (A / B / C / D)</label>
+                  <input id="formGrade" type="text" readonly value="-" style="font-weight: 800; font-size: 1.05rem;" />
                 </div>
                 <div class="field" style="margin:0;" id="honorariumFieldWrap">
-                  <label for="formHonorarium" id="lblHonorarium">अनुशंसित मासिक मानदेय (₹)</label>
+                  <label for="formHonorarium" id="lblHonorarium" data-i18n="lblHonorarium">Recommended Honorarium (₹)</label>
                   <input id="formHonorarium" type="number" min="0" value="0" />
                 </div>
                 <div class="field" style="margin:0;" id="approvalActionWrap">
-                  <label for="formReviewAction" id="lblApprovalAction">सत्यापन / अनुमोदन स्थिति</label>
+                  <label for="formReviewAction" id="lblApprovalAction" data-i18n="lblApprovalAction">Verification / Approval Status</label>
                   <select id="formReviewAction">
-                    <option value="SUBMITTED">कैडर द्वारा प्रस्तुत (Submitted)</option>
-                    <option value="VO_VERIFIED">VO द्वारा सत्यापित (VO Verified)</option>
-                    <option value="CLF_APPROVED">CLF द्वारा अनुमोदित (CLF Approved)</option>
-                    <option value="BMMU_VERIFIED">BMMU द्वारा सत्यापित (BPM Verified)</option>
-                    <option value="DMMU_APPROVED">DMMU / CEO अंतिम अनुमोदन</option>
+                    <option value="SUBMITTED" data-i18n="optStatusSub">Submitted by Cadre</option>
+                    <option value="VO_VERIFIED" data-i18n="optStatusVo">Verified by VO</option>
+                    <option value="CLF_APPROVED" data-i18n="optStatusClf">Approved by CLF</option>
+                    <option value="BMMU_VERIFIED" data-i18n="optStatusBmmu">Verified by BMMU</option>
+                    <option value="DMMU_APPROVED" data-i18n="optStatusDmmu">Final Approval (DMMU / CEO)</option>
                   </select>
                 </div>
               </div>
             </div>
 
-            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem;">
-              <button type="submit" class="btn btn-primary">💾 Save</button>
-              <button type="button" class="btn btn-outline" onclick="switchMainTab('tabDashboard', document.querySelector('[data-tab=tabDashboard]'))">रद्द करें</button>
+            <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; margin-top: 1.1rem;">
+              <button type="button" class="btn btn-outline" onclick="submitMonthlyReport(null, false)" data-i18n="saveDraftBtn">💾 Save Draft</button>
+              <button type="submit" class="btn btn-primary" data-i18n="submitFinalBtn">✅ Submit Final Report</button>
+              <button type="button" class="btn btn-outline" onclick="switchMainTab('tabDashboard', document.querySelector('[data-tab=tabDashboard]'))" data-i18n="cancelBtn">Cancel</button>
             </div>
           </form>
         </div>
       </section>
 
-      <!-- TAB 2B: CEO ZP / DMMU / DEVELOPER TARGET SETTING PANEL -->
+      <!-- TAB 2B: TARGETS -->
       <section id="tabTargets" class="hidden">
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-title" id="targetPanelTitle">🎯 Fix Monthly KPI Targets (CEO Zilla Panchayat / DMMU Surguja)</div>
-              <div style="font-size:0.78rem; color:var(--text-muted);">Set targets individually by Month, Block, CLF, and Cadre. Cadres automatically see their assigned targets.</div>
+              <div class="card-title" id="targetPanelTitle" data-i18n="targetPanelTitle">Fix Monthly KPI Targets</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);" data-i18n="targetPanelSub">Set monthly targets by Block, CLF, and Cadre.</div>
             </div>
           </div>
 
           <form id="targetSetupForm" onsubmit="saveCadreTargets(event)">
             <div class="form-grid">
-              <div class="field" style="text-align:left;">
-                <label for="targetMonthYear">Target Month & Year</label>
+              <div class="field">
+                <label for="targetMonthYear" data-i18n="lblReportMonth">Month & Year</label>
                 <input id="targetMonthYear" type="month" required onchange="loadTargetFormKpis()" />
               </div>
-              <div class="field" style="text-align:left;">
-                <label for="targetBlock">Block (Surguja)</label>
+              <div class="field">
+                <label for="targetBlock" data-i18n="lblBlock">Block</label>
                 <select id="targetBlock" onchange="loadTargetFormKpis()">
-                  <option value="ALL">All Blocks (District-wide Default)</option>
+                  <option value="ALL" data-i18n="allBlocksOpt">All Blocks (District-wide Default)</option>
                 </select>
               </div>
-              <div class="field" style="text-align:left;">
-                <label for="targetClf">CLF Name (Optional - Specific CLF or ALL)</label>
-                <input id="targetClf" type="text" placeholder="Leave blank or ALL for entire Block" onchange="loadTargetFormKpis()" />
+              <div class="field">
+                <label for="targetClf" data-i18n="lblClfOptional">CLF Name (Optional)</label>
+                <input id="targetClf" type="text" data-i18n-ph="phClfOptional" placeholder="Leave blank for entire Block" onchange="loadTargetFormKpis()" />
               </div>
-              <div class="field" style="text-align:left;">
-                <label for="targetCadreType">Cadre Format</label>
+              <div class="field">
+                <label for="targetCadreType" data-i18n="lblCadreFormat">Cadre Format</label>
                 <select id="targetCadreType" onchange="loadTargetFormKpis()"></select>
               </div>
             </div>
@@ -588,36 +518,36 @@
               <table>
                 <thead>
                   <tr>
-                    <th style="width:48px;">No.</th>
-                    <th>KPI / Action Indicator</th>
-                    <th style="width:180px;">Fixed Monthly Target</th>
-                    <th style="width:150px;">Verification Evidence</th>
+                    <th style="width:48px;" data-i18n="thSno">No.</th>
+                    <th data-i18n="thKpi">KPI / Action Indicator</th>
+                    <th style="width:180px;" data-i18n="thTarget">Monthly Target</th>
+                    <th style="width:150px;" data-i18n="thEvidence">Verification Evidence</th>
                   </tr>
                 </thead>
                 <tbody id="targetKpiBody"></tbody>
               </table>
             </div>
 
-            <button type="submit" class="btn btn-primary" id="targetSubmitBtn">💾 Save Fixed Targets</button>
+            <button type="submit" class="btn btn-primary" id="targetSubmitBtn" data-i18n="targetSubmitBtn">Save Fixed Targets</button>
           </form>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Saved Target Rules (Active Block / CLF / Cadre Targets)</div>
+            <div class="card-title" data-i18n="savedTargetsTitle">Saved Target Rules</div>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Month</th>
-                  <th>Block</th>
+                  <th data-i18n="thMonth">Month</th>
+                  <th data-i18n="lblBlock">Block</th>
                   <th>CLF</th>
-                  <th>Cadre</th>
-                  <th>Set By</th>
-                  <th>Approval Status</th>
-                  <th>Updated</th>
-                  <th>Action</th>
+                  <th data-i18n="thCadre">Cadre</th>
+                  <th data-i18n="thSetBy">Set By</th>
+                  <th data-i18n="thStatus">Status</th>
+                  <th data-i18n="thUpdated">Updated</th>
+                  <th data-i18n="thAction">Action</th>
                 </tr>
               </thead>
               <tbody id="savedTargetsTableBody"></tbody>
@@ -626,92 +556,11 @@
         </div>
       </section>
 
-      <!-- TAB 3: DMMU / ZILLA CEO / DEVELOPER ABSOLUTE CONTROL PANEL -->
-      <section id="tabAdmin" class="hidden">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">यूज़र खाता प्रबंधन एवं अनुमोदन (User Access Control)</div>
-            <span class="role-pill">केवल DMMU, Zilla CEO एवं Developer</span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>User ID</th>
-                  <th>नाम</th>
-                  <th>श्रेणी</th>
-                  <th>भूमिका (Role)</th>
-                  <th>कैडर</th>
-                  <th>विकासखंड / CLF</th>
-                  <th>स्थिति</th>
-                  <th>अंतिम डिवाइस</th>
-                  <th>कार्यवाही</th>
-                </tr>
-              </thead>
-              <tbody id="usersTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-
-        <div class="card" id="auditLogCard">
-          <div class="card-header">
-            <div class="card-title">सुरक्षा ऑडिट लॉग (Security & Change Trail)</div>
-            <button type="button" class="btn btn-outline btn-sm" onclick="loadAuditLogs()">लॉग रिफ्रेश करें</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>समय (Timestamp)</th>
-                  <th>Actor ID</th>
-                  <th>Role</th>
-                  <th>Action</th>
-                  <th>Target</th>
-                  <th>विवरण</th>
-                </tr>
-              </thead>
-              <tbody id="auditLogsBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 3B: DELETED DATA & WHO DELETED IT (DMMU / ZILLA CEO / DEVELOPER) -->
-      <section id="tabDeleted" class="hidden">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title" data-i18n="deletedTabTitle">Deleted Records & Who Deleted Them</div>
-            <button type="button" class="btn btn-outline btn-sm" onclick="loadDeletedRecords()" data-i18n="refreshBtn">Refresh</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th data-i18n="thDeletedAt">Deleted At</th>
-                  <th data-i18n="thDeletedBy">Deleted By</th>
-                  <th data-i18n="thRole">Role</th>
-                  <th data-i18n="thReportId">Report ID</th>
-                  <th data-i18n="thMonth">Month</th>
-                  <th data-i18n="thCadre">Cadre</th>
-                  <th data-i18n="thNameMobile">Cadre Name</th>
-                  <th data-i18n="thJurisdiction">Block / CLF</th>
-                  <th data-i18n="thScore">Score / Grade</th>
-                </tr>
-              </thead>
-              <tbody id="deletedRecordsBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 4: CATEGORIZED SETTINGS (PROFILE, DISPLAY & FONT SIZE, SECURITY, ADMIN & DELETED DATA, MASTER SHEET) -->
+      <!-- TAB 4: CATEGORIZED SETTINGS -->
       <section id="tabSettings" class="hidden">
-
-        <!-- Category 1: Profile, Role & Quick Device Actions -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title" data-i18n="setAccountTitle">👤 Profile, Role & Device Actions</div>
+            <div class="card-title" data-i18n="setAccountTitle">👤 Profile & Session Controls</div>
             <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
               <span class="role-pill" id="headerRoleBadge">ROLE</span>
               <button type="button" class="btn btn-outline btn-sm" id="installAppBtn" onclick="triggerPwaInstall()" data-i18n="installAppBtn">📲 Install App</button>
@@ -721,54 +570,51 @@
           </div>
           <form onsubmit="updateAccountSettings(event)">
             <div class="form-grid-3">
-              <div class="field" style="text-align: left;">
-                <label data-i18n="lblSetUserId">Login ID (Unchangeable)</label>
+              <div class="field">
+                <label data-i18n="lblSetUserId">Login ID</label>
                 <input id="setUserId" type="text" readonly />
               </div>
-              <div class="field" style="text-align: left;">
-                <label data-i18n="lblSetRole">Category & Role</label>
+              <div class="field">
+                <label data-i18n="lblSetRole">Role</label>
                 <input id="setRoleInfo" type="text" readonly />
               </div>
-              <div class="field" style="text-align: left;">
-                <label data-i18n="lblSetJurisdiction">Allocated Workspace (Block / CLF / VO)</label>
+              <div class="field">
+                <label data-i18n="lblSetJurisdiction">Workspace</label>
                 <input id="setJurisdiction" type="text" readonly />
               </div>
-              <div class="field" style="text-align: left;">
+              <div class="field">
                 <label for="setFullName" data-i18n="lblSetFullName">Full Name</label>
                 <input id="setFullName" type="text" required />
               </div>
-              <div class="field" style="text-align: left;">
+              <div class="field">
                 <label for="setMobile" data-i18n="lblSetMobile">Mobile Number</label>
                 <input id="setMobile" type="tel" />
               </div>
-              <div class="field" style="text-align: left;">
-                <label for="setNewPassword" data-i18n="lblSetNewPass">New Password (min 6 chars)</label>
-                <input id="setNewPassword" type="password" minlength="6" placeholder="Leave blank to keep current" data-i18n-ph="phSetNewPass" />
+              <div class="field">
+                <label for="setNewPassword" data-i18n="lblSetNewPass">New Password</label>
+                <input id="setNewPassword" type="password" minlength="6" data-i18n-ph="phSetNewPass" placeholder="Leave blank to keep current" />
               </div>
             </div>
             <div style="margin-top:0.85rem;">
-              <button type="submit" class="btn btn-primary" data-i18n="updateProfileBtn">Update Profile & Password</button>
+              <button type="submit" class="btn btn-primary btn-sm" data-i18n="updateProfileBtn">Update Profile & Password</button>
             </div>
           </form>
         </div>
 
-        <!-- Category 2: Appearance, Theme & 3 Font Size Options -->
-        <div class="form-grid">
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title" data-i18n="setThemeTitle">🎨 Display, Theme & Font Size</div>
-            </div>
-            <div class="field" style="text-align: left;">
+        <details class="card settings-accordion" open>
+          <summary class="accordion-header" data-i18n="setThemeTitle">🎨 Display, Theme & Text Size</summary>
+          <div class="form-grid" style="margin-top:0.85rem;">
+            <div class="field" style="margin:0;">
               <label for="themeSelect" data-i18n="lblThemeSelect">App Theme</label>
               <select id="themeSelect" onchange="applyTheme(this.value)">
-                <option value="system" data-i18n="optThemeSys">📱 Default Phone Mode</option>
-                <option value="light" data-i18n="optThemeLight">☀️ Light Mode</option>
-                <option value="dark" data-i18n="optThemeDark">🌙 Dark Mode</option>
-                <option value="high-contrast" data-i18n="optThemeHc">👁️ High Contrast Mode</option>
+                <option value="system" data-i18n="optThemeSys">Default Phone Mode</option>
+                <option value="light" data-i18n="optThemeLight">Light Mode</option>
+                <option value="dark" data-i18n="optThemeDark">Dark Mode</option>
+                <option value="high-contrast" data-i18n="optThemeHc">High Contrast Mode</option>
               </select>
             </div>
-            <div class="field" style="text-align: left; margin-bottom:0;">
-              <label for="fontSizeSelect" data-i18n="lblFontSize">Text Size (Mobile & Desktop Readability)</label>
+            <div class="field" style="margin:0;">
+              <label for="fontSizeSelect" data-i18n="lblFontSize">Text Size</label>
               <select id="fontSizeSelect" onchange="applyFontSize(this.value)">
                 <option value="small" data-i18n="optFontSmall">Small (Compact)</option>
                 <option value="normal" selected data-i18n="optFontNormal">Normal (Default)</option>
@@ -776,68 +622,91 @@
               </select>
             </div>
           </div>
+        </details>
 
-          <!-- Category 3: Fingerprint & PIN Device Lock -->
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title" data-i18n="setPinTitle">🔐 Fingerprint & PIN Device Lock</div>
-            </div>
-            <div class="field" style="text-align: left;">
+        <details class="card settings-accordion">
+          <summary class="accordion-header" data-i18n="setPinTitle">🔐 Fingerprint & 4-Digit PIN Lock</summary>
+          <div style="margin-top:0.85rem;">
+            <div class="field">
               <label for="newPinInput" data-i18n="lblNewPin">Set / Edit 4-Digit Device PIN</label>
-              <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Enter 4 digits (e.g. 2580)" />
+              <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="e.g. 2580" style="max-width:220px;" />
             </div>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-              <button type="button" class="btn btn-primary btn-sm" data-i18n="btnSavePin" onclick="saveDevicePin()">Save / Update PIN</button>
-              <button type="button" class="btn btn-outline btn-sm" data-i18n="btnRegBio" onclick="registerDeviceBiometric()">👆 Set / Update Fingerprint</button>
-              <button type="button" class="btn btn-danger btn-sm" data-i18n="btnClearPin" onclick="clearDevicePin()">✕ Remove PIN</button>
+              <button type="button" class="btn btn-primary btn-sm" data-i18n="btnSavePin" onclick="saveDevicePin()">Save PIN</button>
+              <button type="button" class="btn btn-outline btn-sm" data-i18n="btnRegBio" onclick="registerDeviceBiometric()">👆 Set Fingerprint</button>
+              <button type="button" class="btn btn-danger btn-sm" data-i18n="btnClearPin" onclick="clearDevicePin()">Remove PIN</button>
             </div>
             <p id="biometricStatusText" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.65rem;"></p>
           </div>
-        </div>
+        </details>
 
-        <!-- Category 4: Admin Master Google Sheet & Field Photo Policy (DMMU / Zilla CEO / Developer Only) -->
-        <div id="adminSystemSettingsCard" class="card hidden">
-          <div class="card-header">
-            <div class="card-title" data-i18n="setSystemTitle">📗 Master Google Sheet & Photo Policy (DMMU & Above)</div>
-            <span class="role-pill">Auto-Synced Single Sheet</span>
-          </div>
-          <div style="padding-bottom:0.95rem; margin-bottom:0.95rem; border-bottom:1px solid var(--border);">
-            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.65rem;">
-              <div>
-                <div style="font-weight:700; font-size:0.9rem;">Master District Database Sheet</div>
-                <div style="font-size:0.78rem; color:var(--text-muted);">All devices automatically sync to this single Google Sheet. Accessible only to DMMU, Zilla CEO, and Developer.</div>
-              </div>
-              <a id="adminGsheetBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" data-i18n="openMasterSheetBtn" onclick="return openMasterSheetGuard(event, this)">📗 Open Master Google Sheet</a>
+        <details id="adminSystemSettingsCard" class="card settings-accordion hidden">
+          <summary class="accordion-header" data-i18n="setSystemTitle">📗 Master Google Sheet & Photo Policy</summary>
+          <div style="margin-top:0.85rem;">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem;">
+              <div style="font-size:0.82rem; color:var(--text-muted);" data-i18n="masterSheetDesc">Single synced database sheet for DMMU, Zilla CEO, and Developer.</div>
+              <a id="adminGsheetBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" data-i18n="openMasterSheetBtn" onclick="return openMasterSheetGuard(event, this)">Open Master Google Sheet</a>
             </div>
-            <div class="field" style="text-align:left; margin-bottom:0.5rem;">
-              <label for="adminMasterSheetUrlInput">Change / Update Master Google Sheet Link</label>
+            <div class="field">
+              <label for="adminMasterSheetUrlInput" data-i18n="changeSheetUrlLbl">Master Google Sheet Link</label>
               <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                 <input id="adminMasterSheetUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." style="flex:1 1 240px;" />
-                <button type="button" class="btn btn-outline btn-sm" onclick="saveMasterSheetUrl()">💾 Update Sheet Link</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="saveMasterSheetUrl()" data-i18n="saveSheetLinkBtn">Update Link</button>
               </div>
             </div>
-          </div>
-          <div id="photoPolicyCard" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
-            <div>
-              <div style="font-weight:700; font-size:0.88rem;">Allow Geo-Tagged Gallery Image Upload</div>
-              <div style="font-size:0.78rem; color:var(--text-muted);">
-                OFF (Default): Only live camera capture is allowed. ON: Cadres can also upload EXIF geo-tagged photos from gallery.
+            <div id="photoPolicyCard" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; padding-top:0.75rem; border-top:1px solid var(--border);">
+              <div>
+                <div style="font-weight:700; font-size:0.86rem;" data-i18n="allowGalleryTitle">Allow Geo-Tagged Gallery Upload</div>
+                <div style="font-size:0.76rem; color:var(--text-muted);" data-i18n="allowGallerySub">OFF: Live camera only. ON: Allow EXIF geo-tagged gallery images.</div>
               </div>
+              <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:700; margin:0;">
+                <input type="checkbox" id="toggleGalleryGeoPerm" onchange="savePhotoPolicySetting(this.checked)" style="width:18px; height:18px;" />
+                <span id="galleryPermStatusLabel">OFF</span>
+              </label>
             </div>
-            <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:700; margin:0;">
-              <input type="checkbox" id="toggleGalleryGeoPerm" onchange="savePhotoPolicySetting(this.checked)" style="width:18px; height:18px;" />
-              <span id="galleryPermStatusLabel">OFF (Live Camera Only)</span>
-            </label>
           </div>
-        </div>
+        </details>
 
-        <!-- Category 5: Admin & Users Management (Moved into Settings) -->
-        <div id="settingsUsersCard" class="card hidden">
-          <div class="card-header">
-            <div class="card-title">🛡️ Admin & Users — User Access Control</div>
-            <span class="role-pill">DMMU, Zilla CEO & Developer</span>
-          </div>
-          <div class="table-wrap">
+        <details id="districtDirectiveCard" class="card settings-accordion hidden">
+          <summary class="accordion-header" data-i18n="dirCardTitle">📌 District Review Directives (DMMU / CEO)</summary>
+          <form onsubmit="saveDistrictDirective(event)" style="margin-top:0.85rem;">
+            <div class="form-grid">
+              <div class="field">
+                <label data-i18n="lblReportMonth">Month & Year</label>
+                <input id="dirMonth" type="month" value="2026-12" required />
+              </div>
+              <div class="field">
+                <label data-i18n="filterCadreLbl">Cadre Type</label>
+                <select id="dirCadre"></select>
+              </div>
+              <div class="field">
+                <label>Top CLF (1)</label>
+                <input id="dirTop1" type="text" />
+              </div>
+              <div class="field">
+                <label>Top CLF (2)</label>
+                <input id="dirTop2" type="text" />
+              </div>
+              <div class="field">
+                <label>Top CLF (3)</label>
+                <input id="dirTop3" type="text" />
+              </div>
+              <div class="field">
+                <label>Grade C/D Training Block & Date</label>
+                <input id="dirTraining" type="text" />
+              </div>
+            </div>
+            <div class="field">
+              <label>District Directives / Remarks</label>
+              <textarea id="dirRemarks" rows="2"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" data-i18n="saveDirBtn">Save Directive</button>
+          </form>
+        </details>
+
+        <details id="settingsUsersCard" class="card settings-accordion hidden">
+          <summary class="accordion-header" data-i18n="usersMgmtTitle">🛡️ User Access Control & Approvals</summary>
+          <div class="table-wrap" style="margin-top:0.85rem;">
             <table>
               <thead>
                 <tr>
@@ -848,85 +717,78 @@
                   <th>Cadre</th>
                   <th>Block / CLF</th>
                   <th>Status</th>
-                  <th>Last Device</th>
+                  <th>Device</th>
                   <th>Action</th>
                 </tr>
               </thead>
               <tbody id="settingsUsersTableBody"></tbody>
             </table>
           </div>
-        </div>
+        </details>
 
-        <!-- Category 6: Deleted Data & Security Audit Trail (Moved into Settings) -->
-        <div id="settingsDeletedCard" class="card hidden">
-          <div class="card-header">
-            <div class="card-title" data-i18n="deletedTabTitle">🗑️ Deleted Data & Who Deleted It</div>
-            <button type="button" class="btn btn-outline btn-sm" onclick="loadDeletedRecords()" data-i18n="refreshBtn">Refresh</button>
+        <details id="settingsDeletedCard" class="card settings-accordion hidden">
+          <summary class="accordion-header" data-i18n="deletedTabTitle">🗑️ Deleted Records & Audit Trail</summary>
+          <div style="margin-top:0.85rem;">
+            <div style="display:flex; justify-content:flex-end; margin-bottom:0.5rem;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="loadDeletedRecords(); loadAuditLogs();" data-i18n="refreshBtn">Refresh</button>
+            </div>
+            <div class="table-wrap" style="margin-bottom:1rem;">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="thDeletedAt">Deleted At</th>
+                    <th data-i18n="thDeletedBy">Deleted By</th>
+                    <th data-i18n="thRole">Role</th>
+                    <th data-i18n="thReportId">Report ID</th>
+                    <th data-i18n="thMonth">Month</th>
+                    <th data-i18n="thCadre">Cadre</th>
+                    <th data-i18n="thNameMobile">Name</th>
+                    <th data-i18n="thJurisdiction">Block / CLF</th>
+                    <th data-i18n="thScore">Score</th>
+                  </tr>
+                </thead>
+                <tbody id="settingsDeletedRecordsBody"></tbody>
+              </table>
+            </div>
+            <div id="settingsAuditLogCard">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Timestamp</th>
+                      <th>Actor ID</th>
+                      <th>Role</th>
+                      <th>Action</th>
+                      <th>Target</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody id="settingsAuditLogsBody"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th data-i18n="thDeletedAt">Deleted At</th>
-                  <th data-i18n="thDeletedBy">Deleted By</th>
-                  <th data-i18n="thRole">Role</th>
-                  <th data-i18n="thReportId">Report ID</th>
-                  <th data-i18n="thMonth">Month</th>
-                  <th data-i18n="thCadre">Cadre</th>
-                  <th data-i18n="thNameMobile">Cadre Name</th>
-                  <th data-i18n="thJurisdiction">Block / CLF</th>
-                  <th data-i18n="thScore">Score / Grade</th>
-                </tr>
-              </thead>
-              <tbody id="settingsDeletedRecordsBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div id="settingsAuditLogCard" class="card hidden">
-          <div class="card-header">
-            <div class="card-title">📋 Security & Change Audit Trail</div>
-            <button type="button" class="btn btn-outline btn-sm" onclick="loadAuditLogs()">Refresh Logs</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Timestamp</th>
-                  <th>Actor ID</th>
-                  <th>Role</th>
-                  <th>Action</th>
-                  <th>Target</th>
-                  <th>Details</th>
-                </tr>
-              </thead>
-              <tbody id="settingsAuditLogsBody"></tbody>
-            </table>
-          </div>
-        </div>
-
+        </details>
       </section>
     </main>
   </div>
 
-
-  <!-- EVIDENCE PHOTO VIEWER MODAL (For District Admin / Reviewers) -->
+  <!-- EVIDENCE PHOTO VIEWER MODAL -->
   <div id="photoViewerModal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:999; display:flex; align-items:center; justify-content:center; padding:1rem;">
     <div class="card" style="width:100%; max-width:780px; max-height:88vh; overflow-y:auto; margin:0;">
       <div class="card-header">
-        <div class="card-title" id="photoModalTitle">Uploaded Verification Evidence Photos</div>
+        <div class="card-title" id="photoModalTitle">Verification Evidence Photos</div>
         <button type="button" class="btn btn-danger btn-sm" onclick="closePhotoModal()">✕ Close</button>
       </div>
       <div id="photoModalBody" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.85rem;"></div>
     </div>
   </div>
 
-
-  <!-- INBUILT CAMERA MODAL (Forces Chrome Camera Permission + Direct Native Camera + Geo-Stamp) -->
+  <!-- INBUILT CAMERA MODAL -->
   <div id="geoCameraModal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.86); z-index:1000; display:flex; align-items:center; justify-content:center; padding:0.75rem;">
     <div class="card" style="width:100%; max-width:500px; max-height:92vh; overflow-y:auto; margin:0;">
       <div class="card-header">
-        <div class="card-title" id="cameraModalTitle">📍 Inbuilt Geo-Tag Camera</div>
+        <div class="card-title" id="cameraModalTitle">📍 Geo-Tag Camera</div>
         <button type="button" class="btn btn-danger btn-sm" onclick="closeGeoCameraModal()">✕ Close</button>
       </div>
       <div id="geoCameraStatus" class="alert" style="margin-bottom:0.65rem; font-size:0.78rem;">Requesting camera & GPS permission...</div>
@@ -935,16 +797,13 @@
       </div>
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
         <label class="btn btn-primary" style="margin:0; cursor:pointer; flex:1 1 175px;">
-          <span>📷 Open Phone Camera</span>
+          <span data-i18n="openPhoneCamBtn">📷 Open Phone Camera</span>
           <input id="directPhoneCamInput" type="file" accept="image/*" capture="environment" style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" onchange="handleDirectPhoneCameraCapture(this)" />
         </label>
-        <button type="button" class="btn btn-outline" id="captureLiveBtn" onclick="captureGeoStampedPhoto()">📸 Snap Live Preview</button>
-        <button type="button" class="btn btn-outline" onclick="forceRequestCameraAndGps()">🔓 Allow Camera / GPS</button>
+        <button type="button" class="btn btn-outline" id="captureLiveBtn" onclick="captureGeoStampedPhoto()" data-i18n="snapLiveBtn">📸 Snap Preview</button>
+        <button type="button" class="btn btn-outline" onclick="forceRequestCameraAndGps()" data-i18n="allowCamGpsBtn">🔓 Allow Camera / GPS</button>
         <button type="button" class="btn btn-danger btn-sm" onclick="openAndroidAppSettings_('APP')">⚙️ Android Settings</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="openAndroidAppSettings_('LOCATION')">📍 Location Settings</button>
-      </div>
-      <div style="font-size:0.74rem; color:var(--text-muted); margin-top:0.55rem;">
-        If Camera is blocked in Chrome: tap the lock/tune icon in the address bar → Permissions → Camera → Allow, or tap <strong>📷 Open Phone Camera</strong>.
+        <button type="button" class="btn btn-outline btn-sm" onclick="openAndroidAppSettings_('LOCATION')">📍 Location</button>
       </div>
     </div>
   </div>

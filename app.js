@@ -1,3 +1,4 @@
+const PORTAL_BUILD_VERSION = "v57";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -238,33 +239,44 @@ function registerServiceWorker() {
 }
 
 function populateStaticDropdowns() {
-  // Blocks
   const blockSelects = ["regBlock", "filterBlock", "formBlock", "devPreviewBlock", "targetBlock"];
   blockSelects.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
+    const prevVal = el.value;
+    const firstOpt = el.querySelector('option[value="ALL"]');
+    el.innerHTML = "";
+    if (firstOpt) el.appendChild(firstOpt);
     SURGUJA_BLOCKS.forEach(b => {
       const opt = document.createElement("option");
       opt.value = b;
-      opt.textContent = b;
+      opt.textContent = getBlockDisplayLabel_(b, currentLang);
       el.appendChild(opt);
     });
+    if (prevVal) el.value = prevVal;
   });
 
-  // Cadres (clean short label for filters/selectors)
   const cadreSelects = ["regCadreSelect", "filterCadre", "formCadreType", "dirCadre", "devPreviewCadre", "targetCadreType"];
   cadreSelects.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
+    const prevVal = el.value;
+    const firstOpt = el.querySelector('option[value="ALL"]');
+    el.innerHTML = "";
+    if (firstOpt) el.appendChild(firstOpt);
     Object.values(CADRE_SCHEMAS).forEach(c => {
       const opt = document.createElement("option");
       opt.value = c.code;
-      opt.textContent = c.code + " — " + c.titleEn.replace(/ Monthly.*$/i, "");
+      const cleanTitle = currentLang === "hi"
+        ? translateSchemaString_(c.titleHi, "hi")
+        : c.titleEn.replace(/ Monthly.*$/i, "");
+      opt.textContent = `${c.code} — ${cleanTitle}`;
       el.appendChild(opt);
     });
+    if (prevVal) el.value = prevVal;
   });
 
-  selectRegCategory("DEPARTMENT");
+  selectRegCategory(regCategory || "DEPARTMENT");
 }
 
 // ==========================================================================
@@ -773,6 +785,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   }
 
   resetReportForm();
+  mergeLocalReports_();
   if (!skipSync) await syncData();
   else renderDashboard();
 }
@@ -857,6 +870,7 @@ async function syncData() {
     const gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL;
     if (!gasUrl) {
       mergeLocalTargets_();
+    mergeLocalReports_();
       renderDashboard();
       renderSavedTargetsTable();
       return;
@@ -880,6 +894,7 @@ async function syncData() {
       localStorage.setItem("bihaan_allow_geo_gallery", allowGeoGalleryUpload ? "true" : "false");
     }
     mergeLocalTargets_();
+    mergeLocalReports_();
     gsheetMasterUrl = data.gsheetUrl || localStorage.getItem("bihaan_surguja_gsheet_url") || "";
     if (data.gsheetUrl) localStorage.setItem("bihaan_surguja_gsheet_url", data.gsheetUrl);
 
@@ -1360,15 +1375,15 @@ function renderReportsTable(list) {
 
     const isCadreView = currentUser.role === "CADRE";
     tr.innerHTML = `
-      <td><strong>${escHtml(r.monthYear)}</strong></td>
-      <td>${escHtml(r.cadreType)}</td>
-      <td>${escHtml(r.cadreName)}<br><small style="color:var(--text-muted)">${escHtml(r.mobile)}</small></td>
-      <td>${escHtml(r.block)}<br><small style="color:var(--text-muted)">CLF: ${escHtml(r.clf)}${r.vo ? " | VO: " + escHtml(r.vo) : ""}</small></td>
-      <td><strong>${isCadreView ? "—" : (r.cadreType === "PRP" ? "SOP" : escHtml(r.totalScore) + "/100")}</strong></td>
-      <td><span class="badge badge-${escHtml(r.grade || 'B')}">${escHtml(r.grade || "-")}</span></td>
-      <td>${isCadreView ? "—" : "₹" + Number(r.honorarium || 0).toLocaleString("en-IN")}</td>
-      <td>${escHtml(statusText)}</td>
-      <td class="no-print" style="white-space:nowrap;">${actionBtns}</td>
+      <td data-col-label="${currentLang === "en" ? "Month / Year" : "माह / वर्ष"}"><strong>${escHtml(r.monthYear)}</strong></td>
+      <td data-col-label="${currentLang === "en" ? "Cadre" : "कैडर"}">${escHtml(r.cadreType)}</td>
+      <td data-col-label="${currentLang === "en" ? "Name / Mobile" : "नाम / मोबाइल"}">${escHtml(r.cadreName)}<br><small style="color:var(--text-muted)">${escHtml(r.mobile)}</small></td>
+      <td data-col-label="${currentLang === "en" ? "Block / CLF" : "विकासखंड / संकुल"}">${escHtml(getBlockDisplayLabel_(r.block, currentLang))}<br><small style="color:var(--text-muted)">CLF: ${escHtml(r.clf)}${r.vo ? " | VO: " + escHtml(r.vo) : ""}</small></td>
+      <td data-col-label="${currentLang === "en" ? "Score" : "प्राप्तांक"}"><strong>${isCadreView ? "—" : (r.cadreType === "PRP" ? "SOP" : escHtml(r.totalScore) + "/100")}</strong></td>
+      <td data-col-label="${currentLang === "en" ? "Grade" : "ग्रेड"}"><span class="badge badge-${escHtml(r.grade || 'B')}">${escHtml(r.grade || "-")}</span></td>
+      <td data-col-label="${currentLang === "en" ? "Honorarium" : "मानदेय"}">${isCadreView ? "—" : "₹" + Number(r.honorarium || 0).toLocaleString("en-IN")}</td>
+      <td data-col-label="${currentLang === "en" ? "Status" : "स्थिति"}">${escHtml(statusText)}</td>
+      <td data-col-label="${currentLang === "en" ? "Action" : "कार्यवाही"}" class="no-print" style="white-space:nowrap;">${actionBtns}</td>
     `;
     tbody.appendChild(tr);
   });
@@ -1546,75 +1561,76 @@ function resetReportForm() {
 
 
 function translateKpiText_(text) {
-  const s = String(text || "");
-  if (currentLang !== "en" || !s) return s;
-  const phrases = [
-    ["संस्थागत विकास एवं बैठकें: संकुल अंतर्गत निर्धारित कुल ग्राम संगठनों (VOs) की नियमित मासिक बैठकों का आयोजन एवं समीक्षा ई सी के माध्यम से सुनिश्चित कराना", "Institutional Development & Meetings: Conduct regular monthly meetings of all Village Organizations (VOs) under CLF and review via EC."],
-    ["सीएलएफ कार्यकारिणी समिति (EC) बैठक का नियमित एवं कोरम (1/3) सहित आयोजन (SOP अनुसार) सुनिश्चित कराना", "Conduct regular CLF Executive Committee (EC) meetings with mandatory 1/3 quorum as per SOP."],
-    ["उप-समितियों की सक्रियता: सीएलएफ की उप-समितियों (निगरानी, सामाजिक, आजीविका आदि) की मासिक बैठक व समीक्षा कराना", "Monthly meetings and review of CLF sub-committees (Monitoring, Social, Livelihood, etc.)."],
-    ["विशेष व वंचित परिवारों का समावेशन: एससी/एसटी, अति-गरीब व छूटे परिवारों का नवीन समूह गठन/जुड़ाव सुनिश्चित कराना", "Inclusion of Special & Deprived Households: Form/link new groups for SC/ST, Poorest of Poor, and excluded families."],
-    ["स्व-सहायता समूहों की 05 सूत्र अनुपालन निगरानी एवं 'ए' ग्रेडिंग में उन्नयन (कम से कम 80% 'ए' ग्रेड) सुनिश्चित कराना", "Monitor 5-point compliance of SHGs and upgrade to 'A' grade (minimum 80% 'A' grade)."],
-    ["सामुदायिक निवेश निधि (CIF) एवं चक्रीय निधि (RF) वितरण: अनुमोदित एमसीपी (MCP) अनुसार पूंजी प्रदाय सुनिश्चित कराना", "Ensure Community Investment Fund (CIF) and Revolving Fund (RF) disbursement as per approved MCP."],
-    ["ऋण वापसी एवं डीसीबी (DCB) अनुश्रवण: ग्राम संगठनों से सीएलएफ को निर्धारित मासिक किस्त व ब्याज की शत-प्रतिशत री-पेमेंट सुनिश्चित कराना", "Loan Repayment & DCB Monitoring: Ensure 100% monthly principal and interest repayment from VOs to CLF."],
-    ["बैंक क्रेडिट लिंकेज (CCL): बैंक शाखाओं से समन्वय कर समूहों का क्रेडिट लिंकेज व नवीनीकरण प्रकरण तैयार/स्वीकृत कराना", "Bank Credit Linkage (CCL): Coordinate with bank branches to prepare/approve SHG credit linkage and renewals."],
-    ["आदर्श वित्तीय नियमावली: सीएलएफ में दोहरी लेखा प्रणाली, कैश लिमिट (अधिकतम 5000) एवं चेक संचालन अनुपालन कराना", "Model Financial Rules: Enforce double-entry bookkeeping, cash limit (max ₹5,000), and cheque operations in CLF."],
-    ["आंतरिक एवं वैधानिक अंकेक्षण (Audit): समयबद्ध ऑडिट कराना एवं पाई गई त्रुटियों का निराकरण (SOP पृ. 56) कराना", "Internal & Statutory Audit: Conduct timely audits and resolve discrepancies as per SOP."],
-    ["सामुदायिक कैडर प्रबंधन: आरबीके, एफएलसीआरपी, उद्योग सखी, बैंक सखी आदि के कार्यों का पाक्षिक/मासिक मूल्यांकन व मानदेय प्रस्ताव कराना", "Community Cadre Management: Fortnightly/monthly appraisal and honorarium proposal for RBK, FLCRP, Udyog Sakhi, Bank Sakhi, etc."],
-    ["कैडर्स की क्षमता संवर्धन: प्रशिक्षण आवश्यकता पहचान (TNA) कर संकुल स्तर पर रिफ्रेशर प्रशिक्षण का आयोजन कराना", "Cadre Capacity Building: Conduct Training Need Assessment (TNA) and cluster-level refresher trainings."],
-    ["LokOS / MIS डेटा अद्यतनीकरण: कम्प्यूटर ऑपरेटर के माध्यम से प्रति माह 10 तारीख तक समस्त प्रोफाइल्स व ट्रांजैक्शन अपडेट कराना", "LokOS / MIS Data Updation: Update all profiles and transactions via computer operator by the 10th of every month."],
-    ["सीएलएफ रिकॉर्ड सुरक्षा: आवक-जावक, स्थायी संपत्ति, स्टॉक, बिल-वाउचर व बैंक रिकंसिलिएशन अद्यतन संधारण कराना", "CLF Record Maintenance: Maintain inward/outward registers, fixed assets, stock, vouchers, and bank reconciliation."],
-    ["आजीविका गतिविधियों का विस्तार: कृषि, पशुपालन व गैर-कृषि व्यक्तिगत/सामूहिक सूक्ष्म उद्यमों का संचालन व लिंकेज कराना", "Livelihood Expansion: Support farm, livestock, and non-farm individual/group micro-enterprises and linkages."],
-    ["युवा कौशल प्रशिक्षण नामांकन: DDU-GKY, R-SETI एवं लाइवलीहुड कॉलेज हेतु पात्र ग्रामीण युवाओं का चिन्हांकन व मोबिलाइजेशन कराना", "Youth Skill Mobilization: Identify and mobilize eligible rural youth for DDU-GKY, R-SETI, and Livelihood College."],
-    ["शासकीय योजनाओं से अभिसरण (Convergence): मनरेगा (VBG-RAM-G), स्वास्थ्य, पोषण, पेंशन, पीएम आवास आदि से वंचित परिवारों को जोड़ना", "Government Scheme Convergence: Link excluded households with MGNREGA (VBG-RAM-G), health, nutrition, pension, PM Awas, etc."],
-    ["वार्षिक आमसभा (GB): वित्तीय वर्ष समाप्ति के 3 माह भीतर वार्षिक आमसभा तैयारी व सफल क्रियान्वयन कराना", "Annual General Body (GB): Prepare and conduct AGM within 3 months of financial year close."],
-    ["सूकरपालन (Piggery) गतिविधि में कितने नए लोग / परिवार जोड़े गए एवं इकाई विस्तार", "Piggery Activity: Number of new persons/families added to piggery and unit expansion."],
-    ["मशरूम खेती (Mushroom Farming) इकाई स्थापना, स्पॉन/बैग उत्पादन एवं विपणन विस्तार", "Mushroom Farming: Unit setup, spawn/bag production, and marketing expansion."]
-  ];
-  for (const [hiStr, enStr] of phrases) {
-    if (s.trim() === hiStr) return enStr;
-  }
-  return s;
+  return translateSchemaString_(text, currentLang);
 }
 
 function localizeSchemaText_(txt) {
-  const s = String(txt || "");
-  if (currentLang !== "en" || !s) return s;
-  const map = {
-    "मुख्य निष्पादन संकेतक (KPI Points - SOP आधार)": "Key Performance Indicators (KPI Points - SOP Basis)",
-    "खंड-अ: संभावित उद्यमी पहचान, उद्यामिता प्रशिक्षण (EDP) एवं व्यवसाय योजना निर्माण": "Section-A: Entrepreneur Identification, EDP Training & Business Plan",
-    "खंड-ब: उद्यम वित्त पोषण (CEF / बैंक लिंकेज), इकाई स्थापना एवं ऋण वसूली": "Section-B: Enterprise Financing (CEF / Bank Linkage), Setup & Recovery",
-    "खंड-स: उद्यम बहीखाता, वैधानिक पंजीयन एवं बाजार लिंकेज (OSF Services)": "Section-C: Bookkeeping, Statutory Registration & Market Linkage",
-    "खंड-द: लखपति दीदी ट्रैकिंग, डिजिटल प्रविष्टि एवं संस्थागत अनुपालन": "Section-D: Lakhpati Didi Tracking, Digital Entry & Compliance",
-    "खंड-अ: संस्थागत बैठक एवं बही-खाता अद्यतनीकरण (Bookkeeping & Registers)": "Section-A: Institutional Meetings & Bookkeeping Registers",
-    "खंड-ब: वित्तीय लेनदेन, ऋण वसूली एवं बैंक लिंकेज प्रबंधन": "Section-B: Financial Transactions, Loan Recovery & Bank Linkage",
-    "खंड-स: डिजिटल पोर्टल (LokOS) एवं मासिक वित्तीय समाधान (Reconciliation)": "Section-C: Digital Portal (LokOS) & Monthly Bank Reconciliation",
-    "खंड-द: प्रशिक्षण, ऑडिट सहयोग एवं अनुपालन": "Section-D: Training, Audit Support & Compliance",
-    "बैठक पंजी": "Meeting Register",
-    "प्रस्ताव पंजी": "Resolution / Proposal Register",
-    "उप-समिति मिनिट्स": "Sub-Committee Minutes",
-    "सदस्यता पंजी": "Membership Register",
-    "ग्रेडिंग रजिस्टर": "Grading Register",
-    "वितरण पंजी": "Disbursement Register",
-    "डीसीबी रजिस्टर": "DCB Register",
-    "बैंक स्वीकृति पत्र": "Bank Sanction Letter",
-    "लेखा बही": "Account Ledger",
-    "ऑडिट प्रतिवेदन": "Audit Report",
-    "कार्य मूल्यांकन पंजी": "Performance Evaluation Register",
-    "प्रशिक्षण पंजी": "Training Register",
-    "MIS स्टेटस रिपोर्ट": "MIS Status Report",
-    "सत्यापन टीप": "Verification Note",
-    "आजीविका रजिस्टर": "Livelihood Register",
-    "नामांकन सूची": "Enrollment List",
-    "लाभान्वित सूची": "Beneficiary List",
-    "जीबी मिनिट्स": "GB Minutes",
-    "01 बैठक": "01 Meeting",
-    "मासिक": "Monthly",
-    "अनिवार्य": "Mandatory",
-    "10 तारीख तक": "By 10th of Month",
-    "नियमित": "Regular",
-    "वार्षिक": "Annual"
+  return translateSchemaString_(txt, currentLang);
+}
+
+function getDraftStorageKey_() {
+  const uid = (currentUser && currentUser.userId) || "GUEST";
+  const cadre = (document.getElementById("formCadreType") && document.getElementById("formCadreType").value) || "PRP";
+  const month = (document.getElementById("formMonthYear") && document.getElementById("formMonthYear").value) || "CURRENT";
+  return `bihaan_draft_${uid}_${cadre}_${month}`;
+}
+
+function saveIndividualKpiRow(el) {
+  const tr = el && el.closest ? el.closest("tr[data-kpi-id]") : null;
+  if (!tr) return;
+  const kpiId = String(tr.dataset.kpiId);
+  const key = getDraftStorageKey_();
+  let draft = {};
+  try { draft = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) { draft = {}; }
+  if (!draft.kpis) draft.kpis = {};
+
+  draft.kpis[kpiId] = {
+    id: Number(kpiId),
+    target: tr.querySelector(".kpi-target").value.trim(),
+    achieved: tr.querySelector(".kpi-achieved").value.trim(),
+    pct: tr.querySelector(".kpi-pct").value.trim(),
+    marks: tr.querySelector(".kpi-marks").value.trim(),
+    evidencePhoto: tr.dataset.evidencePhoto || "",
+    evidenceFileName: tr.dataset.evidenceFileName || "",
+    evidencePhotos: (() => { try { return JSON.parse(tr.dataset.evidencePhotosJson || "[]"); } catch (err) { return []; } })(),
+    savedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
   };
-  return map[s] || s;
+  draft.updatedAt = new Date().toISOString();
+  localStorage.setItem(key, JSON.stringify(draft));
+
+  const badge = tr.querySelector(".kpi-saved-pill");
+  if (badge) {
+    badge.textContent = currentLang === "en" ? `✓ Saved ${draft.kpis[kpiId].savedAt}` : `✓ सहेजा गया ${draft.kpis[kpiId].savedAt}`;
+    badge.style.display = "inline-block";
+  }
+}
+
+function restoreKpiDraftsIntoForm_() {
+  const key = getDraftStorageKey_();
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { draft = null; }
+  if (!draft || !draft.kpis) return;
+
+  document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]").forEach(tr => {
+    const saved = draft.kpis[String(tr.dataset.kpiId)];
+    if (!saved) return;
+    if (saved.target && !tr.querySelector(".kpi-target").value) tr.querySelector(".kpi-target").value = saved.target;
+    if (saved.achieved && !tr.querySelector(".kpi-achieved").value) tr.querySelector(".kpi-achieved").value = saved.achieved;
+    if (saved.pct && !tr.querySelector(".kpi-pct").value) tr.querySelector(".kpi-pct").value = saved.pct;
+    if (saved.marks && !tr.querySelector(".kpi-marks").value) tr.querySelector(".kpi-marks").value = saved.marks;
+    if (saved.evidencePhotos && saved.evidencePhotos.length && !tr.dataset.evidencePhoto) {
+      tr.dataset.evidencePhotosJson = JSON.stringify(saved.evidencePhotos);
+      tr.dataset.evidencePhoto = saved.evidencePhoto || saved.evidencePhotos[0].dataUrl || "";
+      tr.dataset.evidenceFileName = saved.evidenceFileName || "";
+      renderKpiPhotosPreview_(tr);
+    }
+    const badge = tr.querySelector(".kpi-saved-pill");
+    if (badge && saved.savedAt) {
+      badge.textContent = currentLang === "en" ? `✓ Saved ${saved.savedAt}` : `✓ सहेजा गया ${saved.savedAt}`;
+      badge.style.display = "inline-block";
+    }
+  });
+  recalculateTotals();
 }
 
 function buildDynamicKpiForm(existingData = null) {
@@ -1622,27 +1638,37 @@ function buildDynamicKpiForm(existingData = null) {
   const schema = CADRE_SCHEMAS[code];
   if (!schema) return;
 
-  document.getElementById("formHeaderTitle").textContent = currentLang === "en" ? schema.titleEn : schema.titleHi;
-  document.getElementById("formHierarchyNote").textContent = `समीक्षा प्रवाह: ${schema.hierarchy} (${schema.titleEn})`;
+  document.getElementById("formHeaderTitle").textContent = currentLang === "en" ? schema.titleEn : translateSchemaString_(schema.titleHi, "hi");
+  document.getElementById("formHierarchyNote").textContent = currentLang === "en"
+    ? `Review Flow: ${schema.hierarchy}`
+    : `समीक्षा प्रवाह: ${schema.hierarchy}`;
   const isCadreFormView = currentUser && currentUser.role === "CADRE";
   const marksTh = document.getElementById("kpiMarksColHeader");
   marksTh.classList.toggle("hidden", isCadreFormView);
-  marksTh.textContent = schema.hasScoring ? "Marks (/Max)" : "Status";
+  marksTh.textContent = schema.hasScoring
+    ? (currentLang === "en" ? "Marks (/Max)" : "प्राप्तांक")
+    : (currentLang === "en" ? "Status" : "स्थिति");
 
   const tbody = document.getElementById("dynamicKpiBody");
   tbody.innerHTML = "";
 
   const canScore = currentUser && ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
+  const lblTarget = currentLang === "en" ? "Monthly Target" : "मासिक लक्ष्य";
+  const lblAchieved = currentLang === "en" ? "Achievement" : "पूर्ण उपलब्धि";
+  const lblPct = currentLang === "en" ? "Progress %" : "प्रगति %";
+  const lblMarks = schema.hasScoring ? (currentLang === "en" ? "Marks (/Max)" : "प्राप्तांक") : (currentLang === "en" ? "Status" : "स्थिति");
 
   schema.sections.forEach(sec => {
     const secRow = document.createElement("tr");
-    secRow.innerHTML = `<td colspan="${isCadreFormView ? 6 : 7}" style="background:var(--primary-soft); color:var(--primary); font-weight:700;">${escHtml(localizeSchemaText_(sec.name))}${sec.maxMarks ? ` — [कुल ${sec.maxMarks} अंक]` : ""}</td>`;
+    const marksTag = sec.maxMarks ? (currentLang === "en" ? ` — [${sec.maxMarks} Marks]` : ` — [कुल ${sec.maxMarks} अंक]`) : "";
+    secRow.innerHTML = `<td colspan="${isCadreFormView ? 6 : 7}" style="background:var(--primary-soft); color:var(--primary); font-weight:700;">${escHtml(localizeSchemaText_(sec.name))}${marksTag}</td>`;
     tbody.appendChild(secRow);
 
     sec.kpis.forEach(kpi => {
       const savedKpi = existingData && existingData.kpis ? existingData.kpis.find(x => x.id === kpi.id) : null;
       const fixedTargetVal = getFixedTargetForKpi_(code, kpi.id);
-      const targetVal = (savedKpi && savedKpi.target) ? savedKpi.target : (fixedTargetVal !== "" ? fixedTargetVal : (kpi.defaultTarget || ""));
+      const rawTarget = (savedKpi && savedKpi.target) ? savedKpi.target : (fixedTargetVal !== "" ? fixedTargetVal : (kpi.defaultTarget || ""));
+      const targetVal = translateSchemaString_(rawTarget, currentLang);
       const achievedVal = savedKpi ? savedKpi.achieved : "";
       const pctVal = savedKpi ? savedKpi.pct : "";
       const marksVal = savedKpi ? savedKpi.marks : "";
@@ -1680,38 +1706,39 @@ function buildDynamicKpiForm(existingData = null) {
         ? `<div style="display:flex; align-items:center; gap:4px;">
              <span>${kpi.maxMarks} /</span>
              <input type="number" class="kpi-marks" min="0" max="${kpi.maxMarks}" step="0.5"
-               value="${escHtml(marksVal)}" ${canScore ? "" : "readonly title='Scores are entered at VO/CLF/DMMU review'"}
-               oninput="recalculateTotals()" style="width:65px; padding:4px;" />
+               value="${escHtml(marksVal)}" ${canScore ? "" : "readonly"}
+               oninput="recalculateTotals(); saveIndividualKpiRow(this);" style="width:65px; padding:5px;" />
            </div>`
-        : `<input type="text" class="kpi-marks" value="${escHtml(marksVal)}" placeholder="${escHtml(statusPlaceholder)}" oninput="this.dataset.userEdited='1'" style="padding:4px;" />`;
+        : `<input type="text" class="kpi-marks" value="${escHtml(marksVal)}" placeholder="${escHtml(statusPlaceholder)}" oninput="this.dataset.userEdited='1'; saveIndividualKpiRow(this);" style="padding:5px;" />`;
 
-      const photoPreviewHtml = savedPhoto
-        ? `<div class="kpi-photo-preview" style="margin-top:4px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-             <img src="${savedPhoto}" alt="Evidence" style="width:42px; height:42px; object-fit:cover; border-radius:6px; border:1px solid var(--border);" />
-             <span style="font-size:0.72rem; color:var(--primary); word-break:break-all;">${escHtml(savedPhotoName || "Photo attached")}</span>
-             <button type="button" class="btn btn-danger btn-sm" style="padding:2px 6px; font-size:0.7rem;" onclick="clearKpiEvidence(this)">✕</button>
-           </div>`
-        : `<div class="kpi-photo-preview" style="margin-top:4px;"></div>`;
+      const geoBtnTxt = currentLang === "en" ? "📍 Geo-Tag Cam" : "📍 जिओ-टैग कैमरा";
+      const liveBtnTxt = currentLang === "en" ? "📸 Live Cam" : "📸 लाइव कैमरा";
+      const galBtnTxt = currentLang === "en" ? "🖼️ Gallery" : "🖼️ गैलरी";
+      const saveRowBtnTxt = currentLang === "en" ? "Save Item" : "सहेजें";
 
       tr.innerHTML = `
-        <td>${kpi.id}</td>
-        <td>${escHtml(translateKpiText_(kpi.text))}</td>
-        <td><input type="text" class="kpi-target" value="${escHtml(targetVal)}" oninput="calcRowPct(this)"
-  ${(currentUser && currentUser.isAbsoluteAdmin) ? 'style="padding:4px;"' : 'readonly tabindex="-1" title="Target is set by DMMU and above" style="padding:4px; background:var(--surface-2); pointer-events:none; cursor:default;"'} /></td>
-        <td><input type="text" class="kpi-achieved" value="${escHtml(achievedVal)}" oninput="calcRowPct(this)" style="padding:4px;" /></td>
-        <td><input type="text" class="kpi-pct" readonly tabindex="-1" value="${escHtml(pctVal)}" style="padding:4px; background:var(--surface-2); pointer-events:none; cursor:default;" /></td>
-        <td class="${isCadreFormView ? 'hidden' : ''}">${marksCell}</td>
         <td>
-          <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:4px;">${escHtml(localizeSchemaText_(kpi.evidence))}</div>
-          <div style="display:flex; gap:4px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="openCameraForRow(this, 'GEO')">📍 Geo-Tag Cam</button>
-            <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="openCameraForRow(this, 'LIVE')">📸 Live Cam</button>
-            ${allowGeoGalleryUpload ? `<label class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
-              <span>🖼️ Gallery (Geo)</span>
+          <span>#${kpi.id}</span>
+          <span class="kpi-saved-pill"></span>
+        </td>
+        <td>${escHtml(translateKpiText_(kpi.text))}</td>
+        <td data-lbl-target="${escHtml(lblTarget)}"><input type="text" class="kpi-target" value="${escHtml(targetVal)}" oninput="calcRowPct(this); saveIndividualKpiRow(this);"
+          ${(currentUser && currentUser.isAbsoluteAdmin) ? 'style="padding:5px;"' : 'readonly tabindex="-1" style="padding:5px; background:var(--surface-2); pointer-events:none; cursor:default;"'} /></td>
+        <td data-lbl-achieved="${escHtml(lblAchieved)}"><input type="text" class="kpi-achieved" value="${escHtml(achievedVal)}" oninput="calcRowPct(this); saveIndividualKpiRow(this);" style="padding:5px;" /></td>
+        <td data-lbl-pct="${escHtml(lblPct)}"><input type="text" class="kpi-pct" readonly tabindex="-1" value="${escHtml(pctVal)}" style="padding:5px; background:var(--surface-2); pointer-events:none; cursor:default;" /></td>
+        <td data-lbl-marks="${escHtml(lblMarks)}" class="${isCadreFormView ? 'hidden' : ''}">${marksCell}</td>
+        <td>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:5px;">${escHtml(localizeSchemaText_(kpi.evidence))}</div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn btn-primary btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="openCameraForRow(this, 'GEO')">${geoBtnTxt}</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="openCameraForRow(this, 'LIVE')">${liveBtnTxt}</button>
+            ${allowGeoGalleryUpload ? `<label class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:0.72rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
+              <span>${galBtnTxt}</span>
               <input type="file" accept="image/*" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
             </label>` : ""}
+            <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="saveIndividualKpiRow(this)">✓ ${saveRowBtnTxt}</button>
           </div>
-          <div class="kpi-photo-preview" style="margin-top:4px;"></div>
+          <div class="kpi-photo-preview" style="margin-top:5px;"></div>
         </td>
       `;
       tbody.appendChild(tr);
@@ -1719,24 +1746,26 @@ function buildDynamicKpiForm(existingData = null) {
     });
   });
 
-  // Render Section E fields
   const secEDiv = document.getElementById("dynamicSectionE");
   secEDiv.innerHTML = "";
   schema.sectionEFields.forEach(f => {
     const val = existingData && existingData.sectionE ? (existingData.sectionE[f.key] ?? "") : "";
     const wrap = document.createElement("div");
     wrap.className = "field";
+    const fieldLabel = currentLang === "en" ? (f.labelEn || translateSchemaString_(f.label, "en")) : f.label;
     wrap.innerHTML = `
-      <label>${escHtml(currentLang === "en" && f.labelEn ? f.labelEn : f.label)}</label>
+      <label>${escHtml(fieldLabel)}</label>
       <input type="${f.type === 'number' ? 'number' : 'text'}" data-sec-e-key="${escHtml(f.key)}" value="${escHtml(val)}" />
     `;
     secEDiv.appendChild(wrap);
   });
 
+  if (!existingData) {
+    restoreKpiDraftsIntoForm_();
+  }
   recalculateTotals();
   updateSubmitterBanner_(existingData);
 }
-
 
 function compressImageToDataUrl_(file, maxWidth = 900, quality = 0.72) {
   return new Promise((resolve, reject) => {
@@ -2059,6 +2088,7 @@ function attachPhotoToActiveRow_(photoObj) {
   activeGeoRowTr.dataset.evidencePhoto = existing[0].dataUrl || existing[0].url || "";
   activeGeoRowTr.dataset.evidenceFileName = existing.map(x => x.name).join(", ");
   renderKpiPhotosPreview_(activeGeoRowTr);
+  saveIndividualKpiRow(activeGeoRowTr);
   queueOfflinePhotoForLaterSync_(photoObj);
 }
 
@@ -2621,19 +2651,47 @@ function openReportForEditOrReview(reportId) {
   buildDynamicKpiForm(rep);
 }
 
-async function submitMonthlyReport(e) {
-  e.preventDefault();
+function saveReportLocally_(reportPayload) {
+  const localKey = "bihaan_surguja_local_reports";
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(localKey) || "[]"); } catch (e) { list = []; }
+  const idx = list.findIndex(r => r.reportId === reportPayload.reportId);
+  if (idx >= 0) list[idx] = reportPayload;
+  else list.unshift(reportPayload);
+  localStorage.setItem(localKey, JSON.stringify(list));
+
+  const memIdx = allReports.findIndex(r => r.reportId === reportPayload.reportId);
+  if (memIdx >= 0) allReports[memIdx] = reportPayload;
+  else allReports.unshift(reportPayload);
+}
+
+function mergeLocalReports_() {
+  const localKey = "bihaan_surguja_local_reports";
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(localKey) || "[]"); } catch (e) { list = []; }
+  if (!list.length) return;
+  const merged = Array.isArray(allReports) ? [...allReports] : [];
+  list.forEach(loc => {
+    const idx = merged.findIndex(r => r.reportId === loc.reportId);
+    if (idx < 0) merged.unshift(loc);
+  });
+  allReports = merged;
+}
+
+async function submitMonthlyReport(e, isFinalSubmit = true) {
+  if (e) e.preventDefault();
   const kpis = [];
   document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]").forEach(tr => {
+    saveIndividualKpiRow(tr);
     kpis.push({
-id: Number(tr.dataset.kpiId),
+      id: Number(tr.dataset.kpiId),
       target: tr.querySelector(".kpi-target").value.trim(),
       achieved: tr.querySelector(".kpi-achieved").value.trim(),
       pct: tr.querySelector(".kpi-pct").value.trim(),
       marks: tr.querySelector(".kpi-marks").value.trim(),
       evidencePhoto: tr.dataset.evidencePhoto || "",
       evidenceFileName: tr.dataset.evidenceFileName || "",
-      evidencePhotos: (() => { try { return JSON.parse(tr.dataset.evidencePhotosJson || "[]"); } catch (e) { return []; } })()
+      evidencePhotos: (() => { try { return JSON.parse(tr.dataset.evidencePhotosJson || "[]"); } catch (err) { return []; } })()
     });
   });
 
@@ -2663,36 +2721,70 @@ id: Number(tr.dataset.kpiId),
     grade: document.getElementById("formGrade").value,
     honorarium: Number(document.getElementById("formHonorarium").value || 0),
     cadreRemarks: document.getElementById("formCadreRemarks").value.trim(),
+    submissionState: isFinalSubmit ? "FINAL_SUBMITTED" : "DRAFT",
     voStatus: reviewAction === "VO_VERIFIED" ? "VERIFIED" : undefined,
     voRemarks: document.getElementById("formReviewerRemarks").value.trim(),
     clfStatus: reviewAction === "CLF_APPROVED" ? "APPROVED" : undefined,
     clfRemarks: document.getElementById("formReviewerRemarks").value.trim(),
     bmmuStatus: reviewAction === "BMMU_VERIFIED" ? "VERIFIED" : undefined,
-    dmmuStatus: reviewAction === "DMMU_APPROVED" ? "APPROVED" : undefined
+    dmmuStatus: reviewAction === "DMMU_APPROVED" ? "APPROVED" : undefined,
+    updatedAt: new Date().toISOString()
   };
 
-  try {
-    if (!navigator.onLine) {
-      queueOfflineReport(reportPayload);
-      showAlert("globalAlert", "इंटरनेट उपलब्ध नहीं है — प्रतिवेदन ऑफ़लाइन सुरक्षित किया गया है और ऑनलाइन होते ही सिंक हो जाएगा।", "success");
-      switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
-      return;
-    }
+  saveReportLocally_(reportPayload);
+  queueOfflineReport(reportPayload);
+  populateMonthFilter();
+  renderDashboard();
 
+  const token = localStorage.getItem(STORAGE_KEYS.TOKEN) || "";
+  const isLocalOnly = !token || token.startsWith("LOCAL_SESSION_");
+
+  if (!navigator.onLine || isLocalOnly) {
+    showAlert(
+      "globalAlert",
+      currentLang === "en"
+        ? "✅ Saved on device! Your report is stored safely and will auto-sync when online."
+        : "✅ डिवाइस पर सुरक्षित हो गया! आपका प्रतिवेदन सुरक्षित है और ऑनलाइन होने पर स्वतः सिंक हो जाएगा।",
+      "success"
+    );
+    switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
+    return;
+  }
+
+  try {
     const isReviewerEdit = editingId && ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
     const res = isReviewerEdit
       ? await apiRequest({ action: "reviewReport", ...reportPayload })
       : await apiRequest({ action: "submitReport", report: reportPayload });
 
-    if (!res.ok) {
-      showAlert("globalAlert", res.error, "danger");
-    } else {
-      showAlert("globalAlert", res.message, "success");
+    if (res && res.ok) {
+      const q = JSON.parse(localStorage.getItem(STORAGE_KEYS.OFFLINE_QUEUE) || "[]").filter(x => x.reportId !== reportPayload.reportId);
+      localStorage.setItem(STORAGE_KEYS.OFFLINE_QUEUE, JSON.stringify(q));
+      showAlert(
+        "globalAlert",
+        currentLang === "en" ? "✅ Report submitted & synced!" : "✅ प्रतिवेदन सफलतापूर्वक जमा एवं सिंक हो गया!",
+        "success"
+      );
       await syncData();
-      switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
+    } else {
+      showAlert(
+        "globalAlert",
+        currentLang === "en"
+          ? "✅ Saved locally on device (queued for background sync)."
+          : "✅ डिवाइस पर सुरक्षित किया गया (पृष्ठभूमि सिंक के लिए कतारबद्ध)।",
+        "success"
+      );
     }
+    switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
   } catch (err) {
-    showAlert("globalAlert", err.message, "danger");
+    showAlert(
+      "globalAlert",
+      currentLang === "en"
+        ? "✅ Saved offline on device — will auto-sync when online."
+        : "✅ ऑफ़लाइन सुरक्षित किया गया — इंटरनेट जुड़ते ही स्वतः सिंक होगा।",
+      "success"
+    );
+    switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
   }
 }
 
@@ -3085,181 +3177,340 @@ let currentLang = localStorage.getItem("bihaan_surguja_lang") || ((navigator.lan
 
 const FULL_I18N = {
   en: {
+    brandBadge: "BIHAAN",
     brandTitle: "CGSRLM Bihan — District Surguja",
     brandSub: "Monthly Cadre Review & Monitoring Portal",
     loginTab: "Login",
     registerTab: "Register",
     loginIdLabel: "Login ID or Mobile Number",
+    loginIdPh: "Enter Login ID or 10-digit Mobile",
     passwordLabel: "Password",
+    rememberMeLbl: "Keep me signed in on this device",
     signInBtn: "Sign In",
-    loginHint: "Password required on new devices • Quick unlock with PIN or fingerprint after first sign-in",
+    loginHint: "Works offline and online • Remembers your login on this device",
+    quickPinBioBtn: "🔐 Quick Unlock with PIN / Fingerprint",
+    regSelectCatLbl: "Select Registration Category",
+    catDeptTitle: "1. Department",
+    catDeptSub: "BPM / Block Coordinator / Staff",
+    catOtherTitle: "2. Cadre & Others",
+    catOtherSub: "PRP, Sakhi, CRP, CLF / VO",
+    regRoleLbl: "Role / Designation",
+    regCadreLbl: "Cadre Format",
+    phFullName: "Enter full name",
+    phMobile: "10-digit mobile number",
+    phClfName: "Enter CLF name",
+    lblVoOptional: "Village Organization (Optional)",
+    phVoName: "Enter VO name",
+    regDesiredIdLbl: "Desired Login ID",
+    phMinPass: "Minimum 6 characters",
+    regSubmitBtn: "Submit Registration Request",
+    bioUnlockBtn: "👆 Unlock with Fingerprint / Biometric",
+    enterPinPrompt: "Or enter 4-digit security PIN",
+    continueDirectlyBtn: "Continue Directly",
+    switchAccountBtn: "Switch Account / Logout",
     sync: "🔄 Sync",
     lock: "🔒 Lock",
-    navDashboard: "📊 Dashboard",
-    navEntry: "📝 Monthly Report",
-    navAdmin: "🛡️ Admin & Users",
-    navSettings: "⚙️ Settings",
-    clearFilter: "✕ Remove Filter",
-    printPdf: "🖨️ Print / PDF",
-    saveBtn: "💾 Save",
+    navDashboard: "Dashboard",
+    navEntry: "Monthly Report",
+    navTargets: "Targets",
+    navSettings: "Settings",
+    clearFilter: "Clear Filters",
+    exportExcel: "Export Excel",
+    gsheetBtn: "Google Sheet",
     statTotal: "Total Reports",
-    statAvg: "Avg Score (/100)",
+    statAvg: "Average Score (/100)",
     statGradeA: "Grade-A Cadres",
     statGradeCD: "Grade-C/D Cadres",
     statHon: "Recommended Honorarium (₹)",
-    cadreScopeNote: "Cadre View: Grade only (marks & honorarium hidden). Dashboard & your report entries shown.",
+    cadreScopeNote: "Cadre View: Grade only (marks & honorarium hidden).",
     otherScopeNote: "Jurisdiction View: Scoped data & review access.",
-    adminScopeNote: "District & Above Full Access: Marks, Grades, Analytics, Edit/Delete & Google Sheet.",
+    adminScopeNote: "District Admin Full Access: Scores, Grades, Analytics & Google Sheet.",
     filterMonthLbl: "Month & Year",
     filterBlockLbl: "Block",
     filterCadreLbl: "Cadre Type",
     allMonthsOpt: "All Months",
     allBlocksOpt: "All Blocks (Surguja)",
     allCadresOpt: "All Cadres",
+    allClfsOpt: "All CLFs",
+    drillLabel: "Drill-Down:",
+    setTargetSelBtn: "🎯 Set Target",
     blockChartTitle: "Block-wise Reports & Average Score",
-    gradeChartTitle: "Cadre Performance & Grade Distribution",
-    reportListTitle: "Monthly Cadre Reports",
-    thMonth: "Month/Year",
+    cadreChartTitle: "Cadre-wise Performance",
+    gradeChartTitle: "Grade Distribution",
+    reportListTitle: "Monthly Progress Reports",
+    thMonth: "Month / Year",
     thCadre: "Cadre",
     thNameMobile: "Name / Mobile",
     thJurisdiction: "Block / CLF / VO",
     thScore: "Score",
     thGrade: "Grade",
     thHonorarium: "Honorarium (₹)",
-    thStatus: "Review Status",
+    thStatus: "Status",
     thAction: "Action",
+    formDefaultTitle: "Monthly Progress Report",
+    resetFormBtn: "Reset",
+    lblCadreFormat: "Select Cadre Format",
+    lblReportMonth: "Reporting Month & Year",
+    lblBlock: "Block",
+    lblClfName: "Cluster Level Federation (CLF)",
+    lblVoName: "Village Organization (VO) / Branch",
+    lblGpName: "Gram Panchayat / Village",
+    lblCadreName: "Cadre Full Name",
+    lblMobileCode: "Cadre Code / Mobile Number",
+    lblAllocVo: "Allocated VOs / GPs / PGs",
+    phAllocVo: "e.g. 08 VO",
+    lblAllocShg: "Allocated SHGs / Entrepreneurs / Families",
+    phAllocShg: "e.g. 85 SHG",
+    bannerCadreLbl: "Cadre:",
+    bannerAreaLbl: "Area:",
     thSno: "No.",
-    thKpi: "Review Points / Action Indicators (KPIs)",
+    thKpi: "Key Performance Indicator (KPI)",
     thTarget: "Monthly Target",
-    thAchieved: "Complete Achievement",
-    thPct: "Progress %",
+    thAchieved: "Achievement",
+    thPct: "Progress",
     thMarks: "Marks (/Max)",
     thEvidence: "Verification Evidence",
-    uploadPhotosBtn: "📷 Upload Photos",
-    deletedTabTitle: "Deleted Records & Who Deleted Them",
+    addCustomKpiBtn: "+ Add KPI Indicator",
+    secETitle: "Section E: District Summary Metrics",
+    lblCadreRemarks: "Key Achievements & Field Challenges",
+    lblReviewerRemarks: "VO / CLF Review Committee Remarks",
+    lblTotalScore: "Total Score (/100)",
+    lblGrade: "Grade (A / B / C / D)",
+    lblHonorarium: "Recommended Honorarium (₹)",
+    lblApprovalAction: "Verification / Approval Status",
+    optStatusSub: "Submitted by Cadre",
+    optStatusVo: "Verified by VO",
+    optStatusClf: "Approved by CLF",
+    optStatusBmmu: "Verified by BMMU",
+    optStatusDmmu: "Final Approval (DMMU / CEO)",
+    saveDraftBtn: "💾 Save Draft",
+    submitFinalBtn: "✅ Submit Final Report",
+    cancelBtn: "Cancel",
+    targetPanelTitle: "Fix Monthly KPI Targets",
+    targetPanelSub: "Set monthly targets by Block, CLF, and Cadre.",
+    lblClfOptional: "CLF Name (Optional)",
+    phClfOptional: "Leave blank for entire Block",
+    targetSubmitBtn: "Save Fixed Targets",
+    savedTargetsTitle: "Saved Target Rules",
+    thSetBy: "Set By",
+    thUpdated: "Updated",
+    setAccountTitle: "👤 Profile & Session Controls",
+    installAppBtn: "📲 Install App",
+    logoutBtn: "Logout",
+    lblSetUserId: "Login ID",
+    lblSetRole: "Role",
+    lblSetJurisdiction: "Workspace",
+    lblSetFullName: "Full Name",
+    lblSetMobile: "Mobile Number",
+    lblSetNewPass: "New Password",
+    phSetNewPass: "Leave blank to keep current",
+    updateProfileBtn: "Update Profile & Password",
+    setThemeTitle: "🎨 Display, Theme & Text Size",
+    lblThemeSelect: "App Theme",
+    optThemeSys: "Default Phone Mode",
+    optThemeLight: "Light Mode",
+    optThemeDark: "Dark Mode",
+    optThemeHc: "High Contrast Mode",
+    lblFontSize: "Text Size",
+    optFontSmall: "Small (Compact)",
+    optFontNormal: "Normal (Default)",
+    optFontLarge: "Large (Easy Read)",
+    setPinTitle: "🔐 Fingerprint & 4-Digit PIN Lock",
+    lblNewPin: "Set / Edit 4-Digit Device PIN",
+    btnSavePin: "Save PIN",
+    btnRegBio: "👆 Set Fingerprint",
+    btnClearPin: "Remove PIN",
+    setSystemTitle: "📗 Master Google Sheet & Photo Policy",
+    masterSheetDesc: "Single synced database sheet for DMMU, Zilla CEO, and Developer.",
+    openMasterSheetBtn: "Open Master Google Sheet",
+    changeSheetUrlLbl: "Master Google Sheet Link",
+    saveSheetLinkBtn: "Update Link",
+    allowGalleryTitle: "Allow Geo-Tagged Gallery Upload",
+    allowGallerySub: "OFF: Live camera only. ON: Allow EXIF geo-tagged gallery images.",
+    dirCardTitle: "📌 District Review Directives (DMMU / CEO)",
+    saveDirBtn: "Save Directive",
+    usersMgmtTitle: "🛡️ User Access Control & Approvals",
+    deletedTabTitle: "🗑️ Deleted Records & Audit Trail",
     refreshBtn: "Refresh",
     thDeletedAt: "Deleted At",
     thDeletedBy: "Deleted By",
     thRole: "Role",
     thReportId: "Report ID",
-    setThemeTitle: "🎨 Appearance & Theme Settings",
-    setPinTitle: "🔐 Fingerprint & PIN Device Lock",
-    setAccountTitle: "👤 Account Details & Password",
-    setSystemTitle: "🛠️ System & Google Sheet Controls (Admin Only)",
-    logoutBtn: "Logout from Device",
-    updateProfileBtn: "Update Profile & Password",
-    updateApiBtn: "Update API URL",
-    openMasterSheetBtn: "Open Master Google Sheet",
-    installAppBtn: "📲 Install App",
-    quickPinBioBtn: "🔐 Quick Sign-In with PIN / Fingerprint",
-    lblThemeSelect: "Select App Theme (Default: Phone System Mode)",
-    optThemeSys: "📱 Default Phone Mode",
-    optThemeLight: "☀️ Light Mode",
-    optThemeDark: "🌙 Dark Mode",
-    optThemeHc: "👁️ High Contrast Mode",
-    lblNewPin: "Set / Edit 4-Digit Device PIN",
-    btnSavePin: "Save / Update PIN",
-    btnRegBio: "👆 Set / Update Fingerprint",
-    btnClearPin: "✕ Remove PIN",
-    lblSetUserId: "Login ID (Unchangeable)",
-    lblSetRole: "Category & Role",
-    lblSetJurisdiction: "Allocated Workspace (Block / CLF / VO)",
-    lblSetFullName: "Full Name",
-    lblSetMobile: "Mobile Number",
-    lblSetNewPass: "New Password (min 6 chars)",
-    phSetNewPass: "Leave blank to keep current",
-    addCustomKpiBtn: "+ Add Custom KPI Row"
+    openPhoneCamBtn: "📷 Open Phone Camera",
+    snapLiveBtn: "📸 Snap Preview",
+    allowCamGpsBtn: "🔓 Allow Camera / GPS"
   },
   hi: {
+    brandBadge: "बिहान",
     brandTitle: "सीजीएसआरएलएम बिहान — जिला सरगुजा",
     brandSub: "मासिक कैडर समीक्षा एवं अनुश्रवण पोर्टल",
     loginTab: "लॉगिन",
     registerTab: "पंजीकरण",
     loginIdLabel: "लॉगिन आईडी या मोबाइल नंबर",
+    loginIdPh: "लॉगिन आईडी या 10 अंकों का मोबाइल दर्ज करें",
     passwordLabel: "पासवर्ड",
+    rememberMeLbl: "इस डिवाइस पर मुझे लॉगिन रखें",
     signInBtn: "लॉगिन करें",
-    loginHint: "नए डिवाइस पर पासवर्ड अनिवार्य • पहली बार लॉगिन के बाद पिन या फिंगरप्रिंट से अनलॉक करें",
+    loginHint: "ऑफ़लाइन और ऑनलाइन दोनों में कार्य करता है • डिवाइस पर आपका खाता याद रखता है",
+    quickPinBioBtn: "🔐 पिन या फिंगरप्रिंट से त्वरित अनलॉक",
+    regSelectCatLbl: "पंजीकरण श्रेणी चुनें",
+    catDeptTitle: "1. विभाग",
+    catDeptSub: "विकासखंड प्रबंधक / समन्वयक / स्टाफ",
+    catOtherTitle: "2. कैडर एवं अन्य",
+    catOtherSub: "पीआरपी, सखी, सीआरपी, संकुल / ग्राम संगठन",
+    regRoleLbl: "पद / भूमिका",
+    regCadreLbl: "कैडर प्रारूप",
+    phFullName: "पूरा नाम दर्ज करें",
+    phMobile: "10 अंकों का मोबाइल नंबर",
+    phClfName: "संकुल संगठन का नाम दर्ज करें",
+    lblVoOptional: "ग्राम संगठन का नाम (वैकल्पिक)",
+    phVoName: "ग्राम संगठन का नाम दर्ज करें",
+    regDesiredIdLbl: "वांछित लॉगिन आईडी",
+    phMinPass: "कम से कम 6 अक्षर",
+    regSubmitBtn: "पंजीकरण अनुरोध भेजें",
+    bioUnlockBtn: "👆 फिंगरप्रिंट से खोलें",
+    enterPinPrompt: "या 4 अंकों का सुरक्षा पिन दर्ज करें",
+    continueDirectlyBtn: "सीधे प्रवेश करें",
+    switchAccountBtn: "खाता बदलें / लॉगआउट",
     sync: "🔄 सिंक",
     lock: "🔒 लॉक",
-    navDashboard: "📊 डैशबोर्ड",
-    navEntry: "📝 मासिक प्रतिवेदन",
-    navAdmin: "🛡️ एडमिन व यूज़र",
-    navSettings: "⚙️ सेटिंग्स",
-    clearFilter: "✕ फ़िल्टर हटाएं",
-    printPdf: "🖨️ प्रिंट / पीडीएफ",
-    saveBtn: "💾 सहेजें",
+    navDashboard: "डैशबोर्ड",
+    navEntry: "मासिक प्रतिवेदन",
+    navTargets: "लक्ष्य निर्धारण",
+    navSettings: "सेटिंग्स",
+    clearFilter: "फ़िल्टर हटाएं",
+    exportExcel: "एक्सेल निर्यात",
+    gsheetBtn: "गूगल शीट",
     statTotal: "कुल प्रतिवेदन",
-    statAvg: "औसत अंक (/100)",
+    statAvg: "औसत प्राप्तांक (/100)",
     statGradeA: "ग्रेड-ए कैडर",
     statGradeCD: "ग्रेड-सी/डी कैडर",
     statHon: "अनुशंसित मानदेय (₹)",
-    cadreScopeNote: "कैडर दृश्य: केवल ग्रेड दिखता है (अंक व मानदेय छिपे हैं)। डैशबोर्ड व आपके भरने योग्य विवरण उपलब्ध हैं।",
+    cadreScopeNote: "कैडर दृश्य: केवल ग्रेड प्रदर्शित है (अंक व मानदेय गोपनीय हैं)।",
     otherScopeNote: "कार्यक्षेत्र दृश्य: सीमित डेटा एवं समीक्षा पहुँच।",
-    adminScopeNote: "जिला एवं उच्च स्तर: अंक, ग्रेड, डैशबोर्ड, संशोधन/हटाने व गूगल शीट पहुँच।",
-    filterMonthLbl: "माह व वर्ष",
+    adminScopeNote: "जिला प्रशासन पूर्ण पहुँच: प्राप्तांक, ग्रेड, विश्लेषण एवं गूगल शीट।",
+    filterMonthLbl: "माह एवं वर्ष",
     filterBlockLbl: "विकासखंड",
     filterCadreLbl: "कैडर प्रकार",
     allMonthsOpt: "सभी माह",
     allBlocksOpt: "सभी विकासखंड (सरगुजा)",
     allCadresOpt: "सभी कैडर",
+    allClfsOpt: "सभी संकुल",
+    drillLabel: "विस्तृत फ़िल्टर:",
+    setTargetSelBtn: "🎯 लक्ष्य तय करें",
     blockChartTitle: "विकासखंडवार प्रतिवेदन एवं औसत अंक",
-    gradeChartTitle: "कैडर प्रदर्शन एवं ग्रेड वितरण",
-    reportListTitle: "मासिक कार्य प्रतिवेदन सूची",
-    thMonth: "माह/वर्ष",
+    cadreChartTitle: "कैडरवार प्रदर्शन",
+    gradeChartTitle: "ग्रेड वितरण",
+    reportListTitle: "मासिक कार्य प्रगति प्रतिवेदन सूची",
+    thMonth: "माह / वर्ष",
     thCadre: "कैडर",
     thNameMobile: "नाम / मोबाइल",
-    thJurisdiction: "विकासखंड / CLF / VO",
+    thJurisdiction: "विकासखंड / संकुल / ग्राम संगठन",
     thScore: "प्राप्तांक",
     thGrade: "ग्रेड",
     thHonorarium: "मानदेय (₹)",
-    thStatus: "समीक्षा स्थिति",
+    thStatus: "स्थिति",
     thAction: "कार्यवाही",
+    formDefaultTitle: "मासिक कार्य प्रगति प्रतिवेदन",
+    resetFormBtn: "नया फॉर्म",
+    lblCadreFormat: "कैडर प्रारूप चुनें",
+    lblReportMonth: "प्रतिवेदन माह एवं वर्ष",
+    lblBlock: "विकासखंड",
+    lblClfName: "संकुल स्तरीय संगठन (CLF) का नाम",
+    lblVoName: "ग्राम संगठन (VO) / शाखा का नाम",
+    lblGpName: "ग्राम पंचायत / ग्राम",
+    lblCadreName: "कैडर का पूरा नाम",
+    lblMobileCode: "कैडर कोड / मोबाइल नंबर",
+    lblAllocVo: "आवंटित कुल ग्राम संगठन / पंचायत",
+    phAllocVo: "जैसे: 08 ग्राम संगठन",
+    lblAllocShg: "आवंटित कुल स्व-सहायता समूह / परिवार",
+    phAllocShg: "जैसे: 85 समूह",
+    bannerCadreLbl: "कैडर:",
+    bannerAreaLbl: "कार्यक्षेत्र:",
     thSno: "क्र.",
-    thKpi: "समीक्षा बिंदु / कार्य संकेतक (KPI)",
+    thKpi: "मुख्य कार्य संकेतक (KPI)",
     thTarget: "मासिक लक्ष्य",
     thAchieved: "पूर्ण उपलब्धि",
     thPct: "प्रगति %",
-    thMarks: "अधिकतम / प्राप्त अंक",
+    thMarks: "प्राप्तांक",
     thEvidence: "सत्यापन साक्ष्य",
-    uploadPhotosBtn: "📷 फ़ोटो अपलोड करें",
-    deletedTabTitle: "हटाए गए प्रतिवेदन एवं हटाने वाले का विवरण",
+    addCustomKpiBtn: "+ नया संकेतक जोड़ें",
+    secETitle: "खंड-ई: जिला संकलन हेतु संख्यात्मक विवरण",
+    lblCadreRemarks: "प्रमुख उपलब्धि एवं क्षेत्रीय चुनौतियाँ",
+    lblReviewerRemarks: "समीक्षा समिति की टिप्पणी एवं निर्देश",
+    lblTotalScore: "कुल प्राप्तांक (/100)",
+    lblGrade: "ग्रेड (A / B / C / D)",
+    lblHonorarium: "अनुशंसित मासिक मानदेय (₹)",
+    lblApprovalAction: "सत्यापन / अनुमोदन स्थिति",
+    optStatusSub: "कैडर द्वारा प्रस्तुत",
+    optStatusVo: "ग्राम संगठन द्वारा सत्यापित",
+    optStatusClf: "संकुल द्वारा अनुमोदित",
+    optStatusBmmu: "विकासखंड द्वारा सत्यापित",
+    optStatusDmmu: "अंतिम अनुमोदन (जिला स्तर)",
+    saveDraftBtn: "💾 ड्राफ्ट सहेजें",
+    submitFinalBtn: "✅ अंतिम प्रतिवेदन जमा करें",
+    cancelBtn: "रद्द करें",
+    targetPanelTitle: "मासिक कार्य लक्ष्य निर्धारित करें",
+    targetPanelSub: "विकासखंड, संकुल और कैडर के अनुसार मासिक लक्ष्य तय करें।",
+    lblClfOptional: "संकुल का नाम (वैकल्पिक)",
+    phClfOptional: "पूरे विकासखंड के लिए खाली छोड़ें",
+    targetSubmitBtn: "लक्ष्य सुरक्षित करें",
+    savedTargetsTitle: "सुरक्षित लक्ष्य नियम",
+    thSetBy: "निर्धारितकर्ता",
+    thUpdated: "अद्यतन तिथि",
+    setAccountTitle: "👤 प्रोफ़ाइल एवं सत्र नियंत्रण",
+    installAppBtn: "📲 ऐप इंस्टॉल करें",
+    logoutBtn: "लॉगआउट",
+    lblSetUserId: "लॉगिन आईडी",
+    lblSetRole: "भूमिका",
+    lblSetJurisdiction: "आवंटित कार्यक्षेत्र",
+    lblSetFullName: "पूरा नाम",
+    lblSetMobile: "मोबाइल नंबर",
+    lblSetNewPass: "नया पासवर्ड",
+    phSetNewPass: "वर्तमान पासवर्ड रखने हेतु खाली छोड़ें",
+    updateProfileBtn: "प्रोफ़ाइल व पासवर्ड अपडेट करें",
+    setThemeTitle: "🎨 डिस्प्ले, थीम एवं अक्षर आकार",
+    lblThemeSelect: "ऐप थीम",
+    optThemeSys: "डिफ़ॉल्ट फ़ोन मोड",
+    optThemeLight: "उजला मोड",
+    optThemeDark: "डार्क मोड",
+    optThemeHc: "उच्च कंट्रास्ट मोड",
+    lblFontSize: "अक्षर आकार",
+    optFontSmall: "छोटा",
+    optFontNormal: "सामान्य",
+    optFontLarge: "बड़ा",
+    setPinTitle: "🔐 फिंगरप्रिंट एवं 4-अंकों का पिन लॉक",
+    lblNewPin: "4-अंकों का पिन सेट / बदलें",
+    btnSavePin: "पिन सहेजें",
+    btnRegBio: "👆 फिंगरप्रिंट सेट करें",
+    btnClearPin: "पिन हटाएं",
+    setSystemTitle: "📗 मास्टर गूगल शीट एवं फ़ोटो नीति",
+    masterSheetDesc: "जिला प्रशासन एवं डेवलपर के लिए एकीकृत डेटाबेस शीट।",
+    openMasterSheetBtn: "मास्टर गूगल शीट खोलें",
+    changeSheetUrlLbl: "मास्टर गूगल शीट लिंक",
+    saveSheetLinkBtn: "लिंक अपडेट करें",
+    allowGalleryTitle: "गैलरी से जिओ-टैग फ़ोटो अपलोड अनुमति",
+    allowGallerySub: "बंद: केवल लाइव कैमरा। चालू: गैलरी से जिओ-टैग फ़ोटो अपलोड संभव।",
+    dirCardTitle: "📌 जिला स्तरीय समीक्षा निर्देश",
+    saveDirBtn: "निर्देश सुरक्षित करें",
+    usersMgmtTitle: "🛡️ यूज़र खाता प्रबंधन एवं अनुमोदन",
+    deletedTabTitle: "🗑️ हटाए गए रिकॉर्ड एवं ऑडिट लॉग",
     refreshBtn: "रिफ्रेश करें",
     thDeletedAt: "हटाने का समय",
     thDeletedBy: "किसने हटाया",
     thRole: "भूमिका",
     thReportId: "रिपोर्ट आईडी",
-    setThemeTitle: "🎨 डिस्प्ले एवं थीम मोड",
-    setPinTitle: "🔐 फिंगरप्रिंट एवं PIN लॉक",
-    setAccountTitle: "👤 खाता विवरण एवं पासवर्ड",
-    setSystemTitle: "🛠️ सिस्टम एवं Google Sheet नियंत्रण",
-    logoutBtn: "लॉगआउट करें",
-    updateProfileBtn: "प्रोफ़ाइल व पासवर्ड अपडेट करें",
-    updateApiBtn: "API URL अपडेट करें",
-    openMasterSheetBtn: "मास्टर Google Sheet खोलें",
-    installAppBtn: "📲 ऐप इंस्टॉल करें",
-    quickPinBioBtn: "🔐 PIN / फिंगरप्रिंट से त्वरित लॉगिन",
-    lblThemeSelect: "ऐप थीम चुनें (डिफ़ॉल्ट: फ़ोन सिस्टम मोड)",
-    optThemeSys: "📱 डिफ़ॉल्ट फ़ोन मोड",
-    optThemeLight: "☀️ उजला मोड (Light)",
-    optThemeDark: "🌙 डार्क मोड (Dark)",
-    optThemeHc: "👁️ उच्च कंट्रास्ट मोड",
-    lblNewPin: "4-अंकों का नया PIN सेट / बदलें",
-    btnSavePin: "PIN सुरक्षित करें",
-    btnRegBio: "👆 फिंगरप्रिंट सेट / बदलें",
-    btnClearPin: "✕ PIN हटाएं",
-    lblSetUserId: "लॉगिन आईडी (अपरिवर्तनीय)",
-    lblSetRole: "श्रेणी एवं भूमिका",
-    lblSetJurisdiction: "आवंटित कार्यक्षेत्र (Block / CLF / VO)",
-    lblSetFullName: "पूरा नाम",
-    lblSetMobile: "मोबाइल नंबर",
-    lblSetNewPass: "नया पासवर्ड (कम से कम 6 अक्षर)",
-    phSetNewPass: "खाली छोड़ें यदि नहीं बदलना है",
-    addCustomKpiBtn: "+ नया KPI जोड़ें"
+    openPhoneCamBtn: "📷 फ़ोन कैमरा खोलें",
+    snapLiveBtn: "📸 लाइव फ़ोटो लें",
+    allowCamGpsBtn: "🔓 कैमरा / जीपीएस अनुमति दें"
   }
 };
 
+const I18N = FULL_I18N;
+
 function translateDomElements() {
-  const dict = FULL_I18N[currentLang] || FULL_I18N.en;
+  const dict = FULL_I18N[currentLang] || FULL_I18N.hi;
+  document.documentElement.setAttribute("lang", currentLang);
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const key = el.getAttribute("data-i18n");
     if (dict[key]) el.textContent = dict[key];
@@ -3268,90 +3519,23 @@ function translateDomElements() {
     const key = el.getAttribute("data-i18n-ph");
     if (dict[key]) el.setAttribute("placeholder", dict[key]);
   });
+  const langLabel = currentLang === "en" ? "🌐 हिन्दी" : "🌐 English";
+  const b1 = document.getElementById("langToggleBtn");
+  const b2 = document.getElementById("authLangBtn");
+  if (b1) b1.textContent = langLabel;
+  if (b2) b2.textContent = langLabel;
 }
-
-const I18N = {
-  en: {
-    brandTitle: "CGSRLM Bihan — District Surguja",
-    brandSub: "Monthly Cadre Review & Monitoring Portal",
-    sync: "🔄 Sync",
-    lock: "🔒 Lock",
-    navDashboard: "📊 Dashboard",
-    navEntry: "📝 Monthly Report",
-    navAdmin: "🛡️ Admin & Users",
-    navSettings: "⚙️ Settings",
-    clearFilter: "✕ Remove Filter",
-    printPdf: "🖨️ Print / PDF",
-    saveBtn: "💾 Save",
-    statTotal: "Total Reports",
-    statAvg: "Avg Score (/100)",
-    statGradeA: "Grade-A Cadres",
-    statGradeCD: "Grade-C/D Cadres",
-    statHon: "Recommended Honorarium (₹)",
-    cadreScopeNote: "Cadre View: Grade only (marks & honorarium hidden). Dashboard & your report entries shown.",
-    otherScopeNote: "Jurisdiction View: Scoped data & review access.",
-    adminScopeNote: "District & Above Full Access: Marks, Grades, Analytics, Edit/Delete & Google Sheet."
-  },
-  hi: {
-    brandTitle: "CGSRLM बिहान — जिला सरगुजा",
-    brandSub: "मासिक कैडर समीक्षा एवं अनुश्रवण पोर्टल",
-    sync: "🔄 सिंक",
-    lock: "🔒 लॉक",
-    navDashboard: "📊 डैशबोर्ड",
-    navEntry: "📝 मासिक प्रतिवेदन",
-    navAdmin: "🛡️ एडमिन व यूज़र",
-    navSettings: "⚙️ सेटिंग्स",
-    clearFilter: "✕ फ़िल्टर हटाएं",
-    printPdf: "🖨️ प्रिंट / PDF",
-    saveBtn: "💾 Save",
-    statTotal: "कुल प्रतिवेदन",
-    statAvg: "औसत प्राप्तांक (/100)",
-    statGradeA: "ग्रेड-A कैडर",
-    statGradeCD: "ग्रेड-C/D कैडर",
-    statHon: "अनुशंसित मानदेय (₹)",
-    cadreScopeNote: "कैडर दृश्य: केवल ग्रेड दिखता है (अंक व मानदेय छिपे हैं)। डैशबोर्ड व आपके भरने योग्य डेटा उपलब्ध हैं।",
-    otherScopeNote: "कार्यक्षेत्र दृश्य: सीमित डेटा एवं समीक्षा पहुँच।",
-    adminScopeNote: "जिला एवं उच्च स्तर: अंक, ग्रेड, डैशबोर्ड, संशोधन/डिलीट व Google Sheet पहुँच।"
-  }
-};
 
 function toggleLanguage() {
   currentLang = currentLang === "en" ? "hi" : "en";
   localStorage.setItem("bihaan_surguja_lang", currentLang);
   localStorage.setItem("bihaan_surguja_lang_manual", "1");
+  populateStaticDropdowns();
   applyLanguageUI();
 }
 
 function applyLanguageUI() {
-  const t = I18N[currentLang] || I18N.en;
-  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   translateDomElements();
-  setTxt("authBrandTitle", t.brandTitle);
-  setTxt("authBrandSub", t.brandSub);
-  setTxt("syncBtn", t.sync);
-  setTxt("lockBtn", t.lock);
-  setTxt("clearFilterBtn", t.clearFilter);
-  setTxt("printPdfBtn", t.printPdf);
-
-  const setTabLabel = (tabName, text) => {
-    const lbl = document.querySelector(`#mainNavTabs .nav-btn[data-tab="${tabName}"] .nav-lbl`);
-    if (lbl) lbl.textContent = text;
-  };
-  setTabLabel("tabDashboard", currentLang === "en" ? "Dashboard" : "डैशबोर्ड");
-  setTabLabel("tabEntry", currentLang === "en" ? "Report" : "प्रतिवेदन");
-  setTabLabel("tabTargets", currentLang === "en" ? "Targets" : "लक्ष्य");
-  setTabLabel("tabSettings", currentLang === "en" ? "Settings" : "सेटिंग्स");
-
-  const statLabels = document.querySelectorAll("#tabDashboard .stat-label");
-  if (statLabels[0]) statLabels[0].textContent = t.statTotal;
-  if (statLabels[1]) statLabels[1].textContent = t.statAvg;
-  if (statLabels[2]) statLabels[2].textContent = t.statGradeA;
-  if (statLabels[3]) statLabels[3].textContent = t.statGradeCD;
-  if (statLabels[4]) statLabels[4].textContent = t.statHon;
-
-  const saveSubmit = document.querySelector("#monthlyReportForm button[type='submit']");
-  if (saveSubmit) saveSubmit.textContent = t.saveBtn;
-
   if (currentUser) {
     enterPortal(true);
     if (!document.getElementById("tabEntry").classList.contains("hidden")) buildDynamicKpiForm();
@@ -3367,24 +3551,17 @@ function clearAllFilters() {
   renderDashboard();
 }
 
-function toggleLoginGasBox() {
-  const box = document.getElementById("loginGasSetupBox");
-  if (!box) return;
-  box.classList.toggle("hidden");
-  const inp = document.getElementById("loginGasUrlInput");
-  if (inp && !inp.value) {
-    inp.value = localStorage.getItem(STORAGE_KEYS.GAS_URL) || "";
+function updateOnlinePill_() {
+  const p = document.getElementById("connStatusPill");
+  if (!p) return;
+  if (navigator.onLine) {
+    p.textContent = currentLang === "en" ? "● Online" : "● ऑनलाइन";
+    p.style.color = "var(--primary)";
+  } else {
+    p.textContent = currentLang === "en" ? "● Offline" : "● ऑफ़लाइन";
+    p.style.color = "var(--warning)";
   }
 }
-
-function saveGasUrlFromLogin() {
-  const inp = document.getElementById("loginGasUrlInput");
-  if (!inp) return;
-  const val = inp.value.trim();
-  if (!val) {
-    showAlert("authAlert", "Please enter a valid Google Apps Script /exec URL.", "danger");
-    return;
-  }
-  localStorage.setItem(STORAGE_KEYS.GAS_URL, val);
-  showAlert("authAlert", "Backend URL saved. Click Sign In now.", "success");
-}
+window.addEventListener("online", updateOnlinePill_);
+window.addEventListener("offline", updateOnlinePill_);
+window.addEventListener("DOMContentLoaded", updateOnlinePill_);
