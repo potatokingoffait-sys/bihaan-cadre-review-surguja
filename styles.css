@@ -825,3 +825,89 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
   .mobile-card-table tbody td:last-child { border-bottom: none; padding-top: 0.55rem; justify-content: flex-end; }
   .mobile-card-table tbody td::before { content: attr(data-col-label); font-size: 0.74rem; font-weight: 700; color: var(--text-muted); text-align: left; }
 }
+
+
+/* ==========================================================================
+   V58 SETTINGS VISIBILITY & MOBILE CARD VIEW OVERRIDE
+   ========================================================================== */
+#tabSettings:not(.hidden) {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+@media (max-width: 900px) {
+  .kpi-responsive-list,
+  .kpi-responsive-list .table-wrap,
+  .mobile-card-table {
+    overflow-x: visible !important;
+    max-width: 100% !important;
+  }
+
+  .kpi-responsive-list table,
+  .kpi-responsive-list tbody,
+  .kpi-responsive-list tr,
+  .mobile-card-table table,
+  .mobile-card-table tbody,
+  .mobile-card-table tr {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .kpi-responsive-list thead,
+  .mobile-card-table thead {
+    display: none !important;
+  }
+
+  .kpi-responsive-list tbody tr[data-kpi-id] {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 14px !important;
+    padding: 0.9rem !important;
+    margin-bottom: 0.85rem !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0.65rem !important;
+  }
+
+  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(1) {
+    grid-column: 1 / -1 !important;
+    border: none !important;
+    padding: 0 !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+
+  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(2) {
+    grid-column: 1 / -1 !important;
+    border: none !important;
+    border-bottom: 1px dashed var(--border) !important;
+    padding: 0 0 0.55rem 0 !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+  }
+
+  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(3),
+  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(4),
+  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(5),
+  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(6) {
+    border: none !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+  }
+
+  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(3)::before { content: attr(data-lbl-target); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(4)::before { content: attr(data-lbl-achieved); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(5)::before { content: attr(data-lbl-pct); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(6)::before { content: attr(data-lbl-marks); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+
+  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(7) {
+    grid-column: 1 / -1 !important;
+    border: none !important;
+    border-top: 1px dashed var(--border) !important;
+    padding: 0.6rem 0 0 0 !important;
+  }
+}

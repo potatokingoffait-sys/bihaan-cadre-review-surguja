@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v57";
+const PORTAL_BUILD_VERSION = "v58";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -855,14 +855,34 @@ function switchMainTab(tabId, btnEl) {
     tabId = "tabDashboard";
     btnEl = document.querySelector("[data-tab=tabDashboard]");
   }
-  ["tabDashboard", "tabEntry", "tabTargets", "tabAdmin", "tabDeleted", "tabSettings"].forEach(id => {
-    document.getElementById(id).classList.add("hidden");
+  const allTabs = ["tabDashboard", "tabEntry", "tabTargets", "tabAdmin", "tabDeleted", "tabSettings"];
+  allTabs.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add("hidden");
   });
-  document.getElementById(tabId).classList.remove("hidden");
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-  if (btnEl) btnEl.classList.add("active");
-  if (tabId === "tabDeleted" || (tabId === "tabSettings" && currentUser && currentUser.isAbsoluteAdmin)) { loadDeletedRecords(); loadAuditLogs(); }
-  if (tabId === "tabTargets") { loadTargetFormKpis(); renderSavedTargetsTable(); }
+  const targetSec = document.getElementById(tabId) || document.getElementById("tabDashboard");
+  if (targetSec) {
+    targetSec.classList.remove("hidden");
+    targetSec.style.removeProperty("display");
+  }
+  document.querySelectorAll("#mainNavTabs .nav-btn").forEach(b => b.classList.remove("active"));
+  const activeBtn = btnEl || document.querySelector(`#mainNavTabs .nav-btn[data-tab="${tabId}"]`);
+  if (activeBtn) activeBtn.classList.add("active");
+
+  if (tabId === "tabSettings" && currentUser) {
+    document.getElementById("setUserId").value = currentUser.userId || "";
+    document.getElementById("setRoleInfo").value = `${currentUser.category || ""} — ${currentUser.role || ""} (${currentUser.cadreType || ""})`;
+    document.getElementById("setJurisdiction").value = `Block: ${currentUser.block || ""} | CLF: ${currentUser.clf || ""} | VO: ${currentUser.vo || ""}`;
+    document.getElementById("setFullName").value = currentUser.fullName || "";
+    document.getElementById("setMobile").value = currentUser.mobile || "";
+  }
+  if (tabId === "tabDeleted" || (tabId === "tabSettings" && currentUser && currentUser.isAbsoluteAdmin)) {
+    try { loadDeletedRecords(); } catch (e) {}
+    try { loadAuditLogs(); } catch (e) {}
+  }
+  if (tabId === "tabTargets") {
+    try { loadTargetFormKpis(); renderSavedTargetsTable(); } catch (e) {}
+  }
 }
 
 async function syncData() {
