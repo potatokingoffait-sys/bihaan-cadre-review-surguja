@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v58";
+const PORTAL_BUILD_VERSION = "v59";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -736,7 +736,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   document.getElementById("honorariumFieldWrap").classList.toggle("hidden", isCadreUser);
   document.getElementById("approvalActionWrap").classList.toggle("hidden", isCadreUser);
   document.getElementById("reviewerRemarksWrap").classList.toggle("hidden", isCadreUser);
-  document.getElementById("gradeFieldWrap").classList.remove("hidden");
+  document.getElementById("gradeFieldWrap").classList.toggle("hidden", isCadreUser);
 
   // Honorarium KPI card is only for District & above / reviewers, not Cadres
   const honStatBox = document.getElementById("statHonorarium") ? document.getElementById("statHonorarium").closest(".stat-box") : null;
@@ -1412,8 +1412,8 @@ function renderReportsTable(list) {
 function renderCharts(list) {
   if (typeof Chart === "undefined") return;
 
-  const styles = getComputedStyle(document.documentElement);
-  const textColor = (styles.getPropertyValue("--text") || "#eef5f1").trim();
+  const isDarkTheme = document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme") === "high-contrast";
+  const textColor = isDarkTheme ? "#eef5f1" : "#11221a";
   const mutedColor = (styles.getPropertyValue("--text-muted") || "#9eb5a8").trim();
   const borderColor = (styles.getPropertyValue("--border") || "#283e33").trim();
 
@@ -1785,6 +1785,7 @@ function buildDynamicKpiForm(existingData = null) {
   }
   recalculateTotals();
   updateSubmitterBanner_(existingData);
+  applyKpiViewMode_();
 }
 
 function compressImageToDataUrl_(file, maxWidth = 900, quality = 0.72) {
@@ -2055,7 +2056,13 @@ async function openCameraForRow(btnEl, mode = "GEO") {
   const refGpsBtn = document.getElementById("refreshGpsBtn");
   const video = document.getElementById("geoCameraVideo");
   const videoWrap = document.getElementById("geoCameraVideoWrap");
+  const phoneCamLbl = document.getElementById("directPhoneCamLabel");
+  const androidBtns = document.querySelectorAll(".android-only-btn");
   if (!modal || !video) return;
+
+  const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+  if (phoneCamLbl) phoneCamLbl.classList.toggle("hidden", !isMobileDevice);
+  androidBtns.forEach(b => b.classList.toggle("hidden", !/Android/i.test(navigator.userAgent || "")));
 
   if (titleEl) {
     titleEl.textContent = mode === "GEO"
@@ -2088,17 +2095,20 @@ async function openCameraForRow(btnEl, mode = "GEO") {
       if (videoWrap) videoWrap.classList.add("hidden");
       const stEl = document.getElementById("geoCameraStatus");
       if (stEl) stEl.textContent = currentLang === "en"
-        ? "GPS ready. Tap '📷 Open Phone Camera' below to take a geo-stamped photo."
-        : "GPS तैयार है। जिओ-टैग फ़ोटो लेने के लिए नीचे '📷 Open Phone Camera' पर टैप करें।";
+        ? "Camera API unavailable in this browser."
+        : "इस ब्राउज़र में कैमरा उपलब्ध नहीं है।";
     }
   } catch (err) {
     if (videoWrap) videoWrap.classList.add("hidden");
     const stEl = document.getElementById("geoCameraStatus");
-    if (stEl) stEl.textContent = currentLang === "en"
-      ? "Tap '📷 Open Phone Camera' below to take your live geo-stamped photo."
-      : "लाइव जिओ-टैग फ़ोटो लेने के लिए नीचे '📷 Open Phone Camera' पर टैप करें।";
+    if (stEl) {
+      stEl.textContent = currentLang === "en"
+        ? "⚠️ Camera access was blocked or declined. Allow Camera permission in your browser's address bar lock icon and tap 'Allow Camera / GPS'."
+        : "⚠️ कैमरा अनुमति अस्वीकृत या बंद है। ब्राउज़र के एड्रेस बार आइकन से Camera अनुमति चालू करें और पुनः प्रयास करें।";
+    }
   }
 }
+
 function attachPhotoToActiveRow_(photoObj) {
   if (!activeGeoRowTr) return;
   let existing = [];
@@ -2128,7 +2138,6 @@ function queueOfflinePhotoForLaterSync_(photoObj) {
   localStorage.setItem(key, JSON.stringify(q.slice(-100)));
 }
 
-
 async function reverseGeocodePlace_(lat, lon) {
   try {
     if (!navigator.onLine || !lat || !lon) return null;
@@ -2142,14 +2151,7 @@ async function reverseGeocodePlace_(lat, lon) {
     const villageOrLocality = a.village || a.hamlet || a.neighbourhood || a.suburb || "";
     const division = a.state_district || "Surguja Division";
     const state = a.state || "Chhattisgarh";
-    return {
-      road,
-      blockOrCity,
-      villageOrLocality,
-      division,
-      state,
-      displayName: (j && j.display_name) || ""
-    };
+    return { road, blockOrCity, villageOrLocality, division, state, displayName: (j && j.display_name) || "" };
   } catch (e) {
     return null;
   }
@@ -2242,11 +2244,12 @@ function captureGeoStampedPhoto() {
     refreshGeoLock();
   }
   const video = document.getElementById("geoCameraVideo");
-  if (!video || !video.videoWidth) {
-    const fallbackInput = document.querySelector('#geoCameraModal input[type="file"]');
-    if (fallbackInput) {
-      fallbackInput.click();
-      return;
+  const stEl = document.getElementById("geoCameraStatus");
+  if (!video || !video.videoWidth || !geoCameraStream) {
+    if (stEl) {
+      stEl.textContent = currentLang === "en"
+        ? "⚠️ Live camera preview is not active. Please allow Camera permission first (never opens desktop file browser)."
+        : "⚠️ लाइव कैमरा सक्रिय नहीं है। कृपया पहले कैमरा अनुमति दें।";
     }
     return;
   }
@@ -2254,10 +2257,14 @@ function captureGeoStampedPhoto() {
   closeGeoCameraModal();
   if (!navigator.onLine) {
     showAlert("globalAlert", currentLang === "en" ? "Photo saved offline on device. It will upload automatically when internet reconnects." : "फ़ोटो ऑफ़लाइन सुरक्षित हो गई है। इंटरनेट जुड़ते ही स्वतः अपलोड हो जाएगी।", "success");
+  } else {
+    showAlert("globalAlert", currentLang === "en" ? "✅ Live camera photo attached!" : "✅ लाइव कैमरा फ़ोटो जुड़ गई है!", "success");
   }
 }
 
 function triggerDirectPhoneCamera() {
+  const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+  if (!isMobileDevice) return;
   if (!currentGeoStamp.lat || !currentGeoStamp.lon) {
     refreshGeoLock();
   }
@@ -2454,6 +2461,9 @@ function interpretKpiLocalAI_(kpiText, tRaw, aRaw) {
   const hasNumericQuantityTarget = !isNaN(tNum) && tNum > 0 && !isDeadlineTarget && /^\d+(\.\d+)?(\s*[a-zA-Z\u0900-\u097F]+)?$/.test(tStr);
 
   // 1. Explicit completion / affirmative words (ONLY when target is qualitative/non-numeric, NOT when target is a number like 1000!)
+  if (!hasNumericQuantityTarget && /^(no|not done|pending|नहीं|अपूर्ण|लंबित)$/i.test(aLower)) {
+    return { pct: "0%", ratio: 0, statusLabel: currentLang === "en" ? "Pending" : "लंबित" };
+  }
   if (!hasNumericQuantityTarget && /^(completed|complete|done|yes|पूर्ण|संपन्न|हो गया|हाँ|ok|okay)$/i.test(aLower)) {
     return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "Completed" : "पूर्ण" };
   }
@@ -2667,6 +2677,11 @@ function openReportForEditOrReview(reportId) {
   document.getElementById("formCadreRemarks").value = rep.cadreRemarks || "";
   document.getElementById("formReviewerRemarks").value = rep.clfRemarks || rep.voRemarks || "";
   document.getElementById("formHonorarium").value = rep.honorarium || 0;
+
+  const isCadreUser = currentUser && currentUser.role === "CADRE";
+  const isReviewed = rep.voStatus === "VERIFIED" || rep.clfStatus === "APPROVED" || rep.bmmuStatus === "VERIFIED" || rep.dmmuStatus === "APPROVED";
+  const gWrap = document.getElementById("gradeFieldWrap");
+  if (gWrap) gWrap.classList.toggle("hidden", isCadreUser && !isReviewed);
 
   buildDynamicKpiForm(rep);
 }
@@ -3269,6 +3284,8 @@ const FULL_I18N = {
     thAction: "Action",
     formDefaultTitle: "Monthly Progress Report",
     resetFormBtn: "Reset",
+    viewCardsBtn: "🃏 Cards",
+    viewTableBtn: "📋 Table",
     lblCadreFormat: "Select Cadre Format",
     lblReportMonth: "Reporting Month & Year",
     lblBlock: "Block",
@@ -3433,6 +3450,8 @@ const FULL_I18N = {
     thAction: "कार्यवाही",
     formDefaultTitle: "मासिक कार्य प्रगति प्रतिवेदन",
     resetFormBtn: "नया फॉर्म",
+    viewCardsBtn: "🃏 कार्ड दृश्य",
+    viewTableBtn: "📋 तालिका दृश्य",
     lblCadreFormat: "कैडर प्रारूप चुनें",
     lblReportMonth: "प्रतिवेदन माह एवं वर्ष",
     lblBlock: "विकासखंड",
@@ -3585,3 +3604,31 @@ function updateOnlinePill_() {
 window.addEventListener("online", updateOnlinePill_);
 window.addEventListener("offline", updateOnlinePill_);
 window.addEventListener("DOMContentLoaded", updateOnlinePill_);
+
+
+let kpiViewMode = localStorage.getItem("bihaan_kpi_view_mode") || (window.innerWidth <= 900 ? "cards" : "table");
+
+function setKpiViewMode(mode) {
+  kpiViewMode = mode === "cards" ? "cards" : "table";
+  localStorage.setItem("bihaan_kpi_view_mode", kpiViewMode);
+  applyKpiViewMode_();
+}
+
+function applyKpiViewMode_() {
+  const wrap = document.querySelector(".kpi-responsive-list");
+  const btnC = document.getElementById("btnViewCards");
+  const btnT = document.getElementById("btnViewTable");
+  if (wrap) {
+    wrap.classList.toggle("force-card-mode", kpiViewMode === "cards");
+    wrap.classList.toggle("force-table-mode", kpiViewMode === "table");
+  }
+  if (btnC) {
+    btnC.style.background = kpiViewMode === "cards" ? "var(--primary)" : "transparent";
+    btnC.style.color = kpiViewMode === "cards" ? "#fff" : "var(--text)";
+  }
+  if (btnT) {
+    btnT.style.background = kpiViewMode === "table" ? "var(--primary)" : "transparent";
+    btnT.style.color = kpiViewMode === "table" ? "#fff" : "var(--text)";
+  }
+}
+window.addEventListener("DOMContentLoaded", applyKpiViewMode_);

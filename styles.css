@@ -911,3 +911,114 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
     padding: 0.6rem 0 0 0 !important;
   }
 }
+
+
+/* ==========================================================================
+   V59 USER-SELECTABLE CARD MODE / TABLE MODE & POLISHED BADGES
+   ========================================================================== */
+.kpi-saved-pill {
+  display: none;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--success);
+  background: var(--primary-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.kpi-responsive-list.force-card-mode {
+  overflow-x: visible !important;
+}
+.kpi-responsive-list.force-card-mode table,
+.kpi-responsive-list.force-card-mode tbody,
+.kpi-responsive-list.force-card-mode tr {
+  display: block !important;
+  width: 100% !important;
+}
+.kpi-responsive-list.force-card-mode thead {
+  display: none !important;
+}
+.kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 14px !important;
+  padding: 1rem !important;
+  margin-bottom: 0.9rem !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04) !important;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)) !important;
+  gap: 0.75rem !important;
+}
+.kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(1) {
+  grid-column: 1 / -1 !important;
+  border: none !important;
+  padding: 0 !important;
+  font-weight: 800 !important;
+  color: var(--primary) !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+}
+.kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(2) {
+  grid-column: 1 / -1 !important;
+  border: none !important;
+  border-bottom: 1px dashed var(--border) !important;
+  padding: 0 0 0.6rem 0 !important;
+  font-size: 0.93rem !important;
+  font-weight: 600 !important;
+}
+.kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(3),
+.kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(4),
+.kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(5),
+.kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(6) {
+  border: none !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+}
+.kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(3)::before { content: attr(data-lbl-target); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+.kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(4)::before { content: attr(data-lbl-achieved); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+.kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(5)::before { content: attr(data-lbl-pct); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+.kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(6)::before { content: attr(data-lbl-marks); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+.kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(7) {
+  grid-column: 1 / -1 !important;
+  border: none !important;
+  border-top: 1px dashed var(--border) !important;
+  padding: 0.65rem 0 0 0 !important;
+}
+.kpi-responsive-list.force-card-mode tbody tr:not([data-kpi-id]) {
+  margin: 0.9rem 0 0.55rem 0 !important;
+  border-radius: 10px !important;
+}
+.kpi-responsive-list.force-card-mode tbody tr:not([data-kpi-id]) td {
+  display: block !important;
+  width: 100% !important;
+  border: none !important;
+  padding: 0.65rem 0.85rem !important;
+}
+
+.kpi-responsive-list.force-table-mode {
+  overflow-x: auto !important;
+}
+.kpi-responsive-list.force-table-mode table {
+  display: table !important;
+  width: 100% !important;
+}
+.kpi-responsive-list.force-table-mode thead {
+  display: table-header-group !important;
+}
+.kpi-responsive-list.force-table-mode tbody {
+  display: table-row-group !important;
+}
+.kpi-responsive-list.force-table-mode tr {
+  display: table-row !important;
+}
+.kpi-responsive-list.force-table-mode td,
+.kpi-responsive-list.force-table-mode th {
+  display: table-cell !important;
+}
+.kpi-responsive-list.force-table-mode td::before {
+  content: none !important;
+}

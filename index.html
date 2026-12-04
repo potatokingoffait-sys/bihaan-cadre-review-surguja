@@ -347,7 +347,11 @@
               <div class="card-title" id="formHeaderTitle" data-i18n="formDefaultTitle">Monthly Progress Report</div>
               <div style="font-size: 0.78rem; color: var(--text-muted);" id="formHierarchyNote"></div>
             </div>
-            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+              <div class="view-mode-toggle" style="display:inline-flex; background:var(--surface-2); padding:3px; border-radius:9px; border:1px solid var(--border);">
+                <button type="button" id="btnViewCards" class="btn btn-sm" style="padding:4px 10px; border-radius:7px;" onclick="setKpiViewMode('cards')" data-i18n="viewCardsBtn">🃏 Cards</button>
+                <button type="button" id="btnViewTable" class="btn btn-sm" style="padding:4px 10px; border-radius:7px;" onclick="setKpiViewMode('table')" data-i18n="viewTableBtn">📋 Table</button>
+              </div>
               <button type="button" class="btn btn-outline btn-sm" onclick="submitMonthlyReport(null, false)" data-i18n="saveDraftBtn">💾 Save Draft</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="resetReportForm()" data-i18n="resetFormBtn">Reset</button>
             </div>
@@ -796,14 +800,14 @@
         <video id="geoCameraVideo" autoplay playsinline muted style="width:100%; max-height:250px; object-fit:cover; display:block;"></video>
       </div>
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-        <label class="btn btn-primary" style="margin:0; cursor:pointer; flex:1 1 175px;">
+        <label id="directPhoneCamLabel" class="btn btn-primary" style="margin:0; cursor:pointer; flex:1 1 175px;">
           <span data-i18n="openPhoneCamBtn">📷 Open Phone Camera</span>
           <input id="directPhoneCamInput" type="file" accept="image/*" capture="environment" style="position:absolute; left:-9999px; width:1px; height:1px; opacity:0;" onchange="handleDirectPhoneCameraCapture(this)" />
         </label>
         <button type="button" class="btn btn-outline" id="captureLiveBtn" onclick="captureGeoStampedPhoto()" data-i18n="snapLiveBtn">📸 Snap Preview</button>
         <button type="button" class="btn btn-outline" onclick="forceRequestCameraAndGps()" data-i18n="allowCamGpsBtn">🔓 Allow Camera / GPS</button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="openAndroidAppSettings_('APP')">⚙️ Android Settings</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="openAndroidAppSettings_('LOCATION')">📍 Location</button>
+        <button type="button" class="btn btn-danger btn-sm android-only-btn" onclick="openAndroidAppSettings_('APP')">⚙️ Android Settings</button>
+        <button type="button" class="btn btn-outline btn-sm android-only-btn" onclick="openAndroidAppSettings_('LOCATION')">📍 Location</button>
       </div>
     </div>
   </div>
