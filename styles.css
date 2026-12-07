@@ -1097,3 +1097,20 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
     content: none !important;
   }
 }
+
+@media (min-width: 901px) {
+  .kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] {
+    grid-template-columns: repeat(4, minmax(150px, 1fr)) !important;
+    padding: 1.15rem 1.25rem !important;
+    gap: 0.9rem 1.1rem !important;
+    border-radius: 16px !important;
+  }
+  .kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(7) {
+    grid-column: 1 / -1 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.65rem !important;
+  }
+}

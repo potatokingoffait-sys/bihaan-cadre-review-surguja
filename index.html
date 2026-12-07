@@ -164,7 +164,6 @@
       </div>
 
       <div style="margin-top: 1rem; display: flex; justify-content: center; gap: 0.65rem; flex-wrap:wrap;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="bypassLockIfNoPin()" data-i18n="continueDirectlyBtn">Continue Directly</button>
         <button type="button" class="btn btn-danger btn-sm" onclick="logoutUser()" data-i18n="switchAccountBtn">Switch Account / Logout</button>
       </div>
     </div>
@@ -348,6 +347,7 @@
               <div style="font-size: 0.78rem; color: var(--text-muted);" id="formHierarchyNote"></div>
             </div>
             <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnFillMonthlyReview" onclick="openFillMonthlyReviewForm()">📝 Fill Monthly Review</button>
               <div class="view-mode-toggle" style="display:inline-flex; background:var(--surface-2); padding:3px; border-radius:9px; border:1px solid var(--border);">
                 <button type="button" id="btnViewCards" class="btn btn-sm" style="padding:4px 10px; border-radius:7px;" onclick="setKpiViewMode('cards')" data-i18n="viewCardsBtn">🃏 Cards</button>
                 <button type="button" id="btnViewTable" class="btn btn-sm" style="padding:4px 10px; border-radius:7px;" onclick="setKpiViewMode('table')" data-i18n="viewTableBtn">📋 Table</button>
@@ -698,6 +698,16 @@
               <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:700; margin:0;">
                 <input type="checkbox" id="toggleGalleryGeoPerm" onchange="savePhotoPolicySetting(this.checked)" style="width:18px; height:18px;" />
                 <span id="galleryPermStatusLabel">OFF</span>
+              </label>
+            </div>
+            <div id="dmmuReviewToggleCard" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; padding-top:0.75rem; border-top:1px solid var(--border); margin-top:0.75rem;">
+              <div>
+                <div style="font-weight:700; font-size:0.86rem;">Enable Monthly Review Entry for DMMU &amp; Above</div>
+                <div style="font-size:0.76rem; color:var(--text-muted);">Controlled by Developer: allows DMMU / CEO Zilla Panchayat to fill monthly reviews.</div>
+              </div>
+              <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:700; margin:0;">
+                <input type="checkbox" id="toggleDmmuMonthlyReview" onchange="saveDmmuReviewSetting(this.checked)" style="width:18px; height:18px;" />
+                <span id="dmmuReviewStatusLabel">ON</span>
               </label>
             </div>
           </div>

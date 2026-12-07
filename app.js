@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v64";
+const PORTAL_BUILD_VERSION = "v65";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -914,6 +914,19 @@ function switchMainTab(tabId, btnEl) {
   if (tabId === "tabTargets") {
     try { loadTargetFormKpis(); renderSavedTargetsTable(); } catch (e) {}
   }
+  if (tabId === "tabEntry") {
+    try {
+      const isAbs = !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active));
+      const fillBtn = document.getElementById("btnFillMonthlyReview");
+      if (fillBtn) fillBtn.classList.toggle("hidden", !isAbs);
+    } catch (e) {}
+  }
+}
+
+function openFillMonthlyReviewForm() {
+  resetReportForm();
+  const formEl = document.getElementById("monthlyReportForm");
+  if (formEl) formEl.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function syncData() {
@@ -1932,6 +1945,25 @@ let geoCameraStream = null;
 let currentGeoStamp = { lat: null, lon: null, acc: null, tempC: null, timestamp: "" };
 let allowGeoGalleryUpload = localStorage.getItem("bihaan_allow_geo_gallery") === "true";
 
+let allowDmmuMonthlyReview = localStorage.getItem("bihaan_allow_dmmu_review") !== "false";
+
+async function saveDmmuReviewSetting(enabled) {
+  const isRealDev = !!(realAuthenticatedUser && realAuthenticatedUser.role === "DEVELOPER");
+  if (!isRealDev) {
+    showAlert("globalAlert", currentLang === "en" ? "Only Developer can toggle this permission." : "केवल Developer ही इस अनुमति को बदल सकते हैं।", "danger");
+    const chk = document.getElementById("toggleDmmuMonthlyReview");
+    if (chk) chk.checked = allowDmmuMonthlyReview;
+    return;
+  }
+  allowDmmuMonthlyReview = !!enabled;
+  localStorage.setItem("bihaan_allow_dmmu_review", allowDmmuMonthlyReview ? "true" : "false");
+  const lbl = document.getElementById("dmmuReviewStatusLabel");
+  if (lbl) lbl.textContent = allowDmmuMonthlyReview ? "ON" : "OFF";
+  const fillBtn = document.getElementById("btnFillMonthlyReview");
+  if (fillBtn) fillBtn.classList.toggle("hidden", !allowDmmuMonthlyReview);
+  showAlert("globalAlert", allowDmmuMonthlyReview ? "DMMU & above monthly review entry enabled." : "DMMU & above monthly review entry disabled.", "success");
+}
+
 async function savePhotoPolicySetting(enabled) {
   if (!currentUser || !currentUser.isAbsoluteAdmin) return;
   allowGeoGalleryUpload = !!enabled;
@@ -2629,15 +2661,26 @@ function recalculateTotals() {
   const schema = CADRE_SCHEMAS[code];
   if (!schema || !schema.hasScoring) {
     document.getElementById("formTotalScore").value = 0;
-    document.getElementById("formGrade").value = "SOP";
+    document.getElementById("formGrade").value = "0";
     return;
   }
+  let hasAnyMarks = false;
   let sum = 0;
   document.querySelectorAll("#dynamicKpiBody .kpi-marks").forEach(inp => {
-    const v = parseFloat(inp.value);
-    if (!isNaN(v)) sum += v;
+    const raw = String(inp.value || "").trim();
+    if (raw !== "") {
+      const v = parseFloat(raw);
+      if (!isNaN(v)) {
+        hasAnyMarks = true;
+        sum += v;
+      }
+    }
   });
   document.getElementById("formTotalScore").value = sum;
+  if (!hasAnyMarks) {
+    document.getElementById("formGrade").value = "0";
+    return;
+  }
   let grade = "D";
   if (sum >= 80) grade = "A";
   else if (sum >= 60) grade = "B";
