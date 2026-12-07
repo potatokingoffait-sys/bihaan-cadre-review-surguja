@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v72";
+const PORTAL_BUILD_VERSION = "v73";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -371,6 +371,10 @@ function saveGasUrl() {
   }
 }
 
+function payloadToSendWithNewToken(p, newTok) {
+  return { ...p, token: newTok };
+}
+
 async function apiRequest(payload) {
   const gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL;
   if (!gasUrl) {
@@ -388,17 +392,44 @@ async function apiRequest(payload) {
       : null
   };
 
-  const res = await fetch(gasUrl, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(fullPayload)
-  });
-  const text = await res.text();
-  try {
-    return JSON.parse(text);
-  } catch (parseErr) {
-    throw new Error("Apps Script ने वैध JSON नहीं भेजा। सुनिश्चित करें कि 'Who has access: Anyone' पर Deploy किया गया है।");
+  const postOnce = async (payloadToSend) => {
+    const res = await fetch(gasUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payloadToSend)
+    });
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch (parseErr) {
+      throw new Error("Apps Script ने वैध JSON नहीं भेजा। सुनिश्चित करें कि 'Who has access: Anyone' पर Deploy किया गया है।");
+    }
+  };
+
+  let parsed = await postOnce(fullPayload);
+  if (parsed && !parsed.ok && String(parsed.error || "").includes("RELOGIN_REQUIRED") && payload.action !== "login") {
+    let lastCred = null;
+    try { lastCred = JSON.parse(sessionStorage.getItem("bihaan_surguja_last_cred") || "null"); } catch (e) {}
+    if (lastCred && lastCred.loginId && lastCred.password) {
+      const reLogin = await postOnce({
+        action: "login",
+        loginId: lastCred.loginId,
+        password: lastCred.password,
+        deviceFingerprint: fp,
+        deviceLabel: getDeviceLabel()
+      });
+      if (reLogin && reLogin.ok && reLogin.token) {
+        localStorage.setItem(STORAGE_KEYS.TOKEN, reLogin.token);
+        if (reLogin.user) {
+          realAuthenticatedUser = reLogin.user;
+          currentUser = reLogin.user;
+          localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(reLogin.user));
+        }
+        parsed = await postOnce({ ...payloadToSendWithNewToken(fullPayload, reLogin.token) });
+      }
+    }
   }
+  return parsed;
 }
 
 function buildLocalFallbackUser_(loginId) {
@@ -456,6 +487,9 @@ async function handleLoginSubmit(e) {
     if (!data || !data.ok) {
       showAlert("authAlert", (data && data.error) || "Invalid Login ID or Password.", "danger");
     } else {
+      try {
+        sessionStorage.setItem("bihaan_surguja_last_cred", JSON.stringify({ loginId, password }));
+      } catch (e) {}
       const keepSignedIn = document.getElementById("rememberMeCheckbox") ? !!document.getElementById("rememberMeCheckbox").checked : true;
       localStorage.setItem("bihaan_surguja_keep_signed_in", keepSignedIn ? "1" : "0");
       localStorage.setItem(STORAGE_KEYS.TOKEN, data.token);
