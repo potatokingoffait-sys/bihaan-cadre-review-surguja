@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v71";
+const PORTAL_BUILD_VERSION = "v72";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -193,8 +193,21 @@ function applyTheme(mode) {
   const sel = document.getElementById("themeSelect");
   if (sel) sel.value = mode;
   document.querySelectorAll("#themeBtnGroup .seg-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-theme-val") === mode));
-  if (currentUser && currentUser.role !== "CADRE" && !document.getElementById("tabDashboard").classList.contains("hidden")) {
-    try { renderDashboard(); } catch (e) {}
+  if (currentUser && currentUser.role !== "CADRE" && allReports && allReports.length) {
+    try {
+      const mF = (document.getElementById("filterMonth") && document.getElementById("filterMonth").value) || "ALL";
+      const bF = (document.getElementById("filterBlock") && document.getElementById("filterBlock").value) || "ALL";
+      const clfF = (document.getElementById("filterClf") && document.getElementById("filterClf").value) || "ALL";
+      const cF = (document.getElementById("filterCadre") && document.getElementById("filterCadre").value) || "ALL";
+      const fList = allReports.filter(r =>
+        (mF === "ALL" || r.monthYear === mF) &&
+        (bF === "ALL" || r.block === bF) &&
+        (clfF === "ALL" || r.clf === clfF) &&
+        (cF === "ALL" || r.cadreType === cF) &&
+        (selectedGradeFilter === "ALL" || String(r.grade || "").toUpperCase() === selectedGradeFilter)
+      );
+      renderCharts(fList);
+    } catch (e) {}
   }
 }
 
@@ -226,15 +239,12 @@ window.addEventListener("DOMContentLoaded", async () => {
       if (parsedUser && parsedUser.userId) {
         currentUser = parsedUser;
         realAuthenticatedUser = parsedUser;
-        if (!token) {
-          localStorage.setItem(STORAGE_KEYS.TOKEN, "TRUSTED_DEVICE_" + parsedUser.userId);
-        }
         const hasPin = !!localStorage.getItem(STORAGE_KEYS.PIN_HASH);
         const hasBio = !!localStorage.getItem(STORAGE_KEYS.WEBAUTHN_CRED);
         if (hasPin || hasBio) {
           showUnlockScreen();
         } else {
-          await verifySessionAndEnter();
+          enterPortal(false, true);
         }
       } else {
         showAuthScreen();
@@ -1716,11 +1726,12 @@ function renderReportsTable(list) {
 function renderCharts(list) {
   if (typeof Chart === "undefined") return;
 
-  const styles = getComputedStyle(document.documentElement);
   const isDarkTheme = document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme") === "high-contrast";
-  const textColor = isDarkTheme ? "#f1f5f9" : "#0f172a";
-  const mutedColor = isDarkTheme ? "#cbd5e1" : "#1e293b";
-  const borderColor = isDarkTheme ? "#334155" : "#cbd5e1";
+  const textColor = isDarkTheme ? "#f8fafc" : "#0f172a";
+  const mutedColor = isDarkTheme ? "#e2e8f0" : "#1e293b";
+  const borderColor = isDarkTheme ? "#475569" : "#cbd5e1";
+  Chart.defaults.color = textColor;
+  Chart.defaults.borderColor = borderColor;
 
   const blockLabels = SURGUJA_BLOCKS.map(b => b.split(" ")[0]);
   const blockCounts = SURGUJA_BLOCKS.map(b => list.filter(r => r.block === b).length);
@@ -3378,17 +3389,18 @@ async function submitMonthlyReport(e, isFinalSubmit = true) {
       localStorage.setItem(STORAGE_KEYS.OFFLINE_QUEUE, JSON.stringify(q));
       showAlert(
         "globalAlert",
-        currentLang === "en" ? "✅ Report submitted & synced!" : "✅ प्रतिवेदन सफलतापूर्वक जमा एवं सिंक हो गया!",
+        currentLang === "en" ? "✅ Report submitted & synced to Google Sheet!" : "✅ प्रतिवेदन सफलतापूर्वक Google Sheet में जमा एवं सिंक हो गया!",
         "success"
       );
       await syncData();
     } else {
+      const errDetail = (res && res.error) ? (" (" + res.error + ")") : "";
       showAlert(
         "globalAlert",
-        currentLang === "en"
-          ? "✅ Saved locally on device (queued for background sync)."
-          : "✅ डिवाइस पर सुरक्षित किया गया (पृष्ठभूमि सिंक के लिए कतारबद्ध)।",
-        "success"
+        (currentLang === "en"
+          ? "⚠️ Saved on device, not yet in Google Sheet"
+          : "⚠️ डिवाइस पर सहेजा गया, अभी Google Sheet में नहीं गया") + errDetail + ". Tap Sync or re-login to push to Sheet.",
+        "danger"
       );
     }
     if (isFinalSubmit) {
