@@ -456,6 +456,31 @@
             </div>
           </form>
         </div>
+
+        <div id="adminSubmittedReportsInEntryCard" class="card hidden">
+          <div class="card-header">
+            <div class="card-title" data-i18n="reportListTitle">Monthly Progress Reports</div>
+            <span style="font-size:0.78rem; color:var(--text-muted);" id="entrySubmittedHint"></span>
+          </div>
+          <div class="table-wrap mobile-card-table">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="thMonth">Month / Year</th>
+                  <th data-i18n="thCadre">Cadre</th>
+                  <th data-i18n="thNameMobile">Name / Mobile</th>
+                  <th data-i18n="thJurisdiction">Block / CLF / VO</th>
+                  <th data-i18n="thScore">Score</th>
+                  <th data-i18n="thGrade">Grade</th>
+                  <th data-i18n="thHonorarium">Honorarium (₹)</th>
+                  <th data-i18n="thStatus">Status</th>
+                  <th class="no-print" data-i18n="thAction">Action</th>
+                </tr>
+              </thead>
+              <tbody id="entryReportsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- TAB 2B: TARGETS -->

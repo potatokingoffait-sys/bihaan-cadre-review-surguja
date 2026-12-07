@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v63";
+const PORTAL_BUILD_VERSION = "v64";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -1409,7 +1409,12 @@ function renderReportsTable(list) {
   tbody.innerHTML = "";
 
   if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:1.5rem;">कोई प्रतिवेदन उपलब्ध नहीं है।</td></tr>`;
+    const emptyHtml = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:1.5rem;">कोई प्रतिवेदन उपलब्ध नहीं है।</td></tr>`;
+    tbody.innerHTML = emptyHtml;
+    const entryTbody = document.getElementById("entryReportsTableBody");
+    const entryCard = document.getElementById("adminSubmittedReportsInEntryCard");
+    if (entryCard) entryCard.classList.toggle("hidden", !(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active)));
+    if (entryTbody) entryTbody.innerHTML = emptyHtml;
     return;
   }
 
@@ -1452,6 +1457,13 @@ function renderReportsTable(list) {
     `;
     tbody.appendChild(tr);
   });
+
+  const entryTbody = document.getElementById("entryReportsTableBody");
+  const entryCard = document.getElementById("adminSubmittedReportsInEntryCard");
+  if (entryCard) entryCard.classList.toggle("hidden", !isAbsAdmin);
+  if (entryTbody) {
+    entryTbody.innerHTML = tbody.innerHTML;
+  }
 }
 
 function renderCharts(list) {
