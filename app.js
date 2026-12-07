@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v73";
+const PORTAL_BUILD_VERSION = "v74";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -117,6 +117,67 @@ function updateSubmitterBanner_(rep) {
   const clf = (rep && rep.clf) || (document.getElementById("formClf") && document.getElementById("formClf").value) || "";
   cEl.textContent = `${name}${mobile ? " (" + mobile + ")" : ""} • ${cadre}`;
   aEl.textContent = `${block}${clf ? " • CLF: " + clf : ""}`;
+}
+
+
+let kpiMandatoryPolicy = (() => {
+  try {
+    return JSON.parse(localStorage.getItem("bihaan_kpi_mandatory_policy") || '{"requireAchievement":false,"requirePhoto":false}');
+  } catch (e) {
+    return { requireAchievement: false, requirePhoto: false };
+  }
+})();
+
+async function toggleKpiMandatoryRule_(ruleKey) {
+  if (!currentUser || !currentUser.isAbsoluteAdmin) return;
+  kpiMandatoryPolicy[ruleKey] = !kpiMandatoryPolicy[ruleKey];
+  localStorage.setItem("bihaan_kpi_mandatory_policy", JSON.stringify(kpiMandatoryPolicy));
+  syncKpiPolicyBar_();
+  try {
+    await apiRequest({ action: "saveSystemPolicy", kpiMandatoryPolicy });
+  } catch (e) {}
+  showAlert("globalAlert", currentLang === "en" ? "KPI mandatory rule updated." : "KPI अनिवार्य नियम अपडेट किया गया।", "success");
+}
+
+function syncKpiPolicyBar_() {
+  const bar = document.getElementById("dmmuKpiRulesBar");
+  if (!bar) return;
+  const isAbs = !!(currentUser && currentUser.isAbsoluteAdmin);
+  bar.classList.toggle("hidden", !isAbs);
+  const bAch = document.getElementById("btnMandAch");
+  const bPho = document.getElementById("btnMandPhoto");
+  if (bAch) {
+    bAch.classList.toggle("is-on", !!kpiMandatoryPolicy.requireAchievement);
+    bAch.classList.toggle("is-off", !kpiMandatoryPolicy.requireAchievement);
+    bAch.textContent = kpiMandatoryPolicy.requireAchievement ? "● ON" : "● OFF";
+  }
+  if (bPho) {
+    bPho.classList.toggle("is-on", !!kpiMandatoryPolicy.requirePhoto);
+    bPho.classList.toggle("is-off", !kpiMandatoryPolicy.requirePhoto);
+    bPho.textContent = kpiMandatoryPolicy.requirePhoto ? "● ON" : "● OFF";
+  }
+}
+
+function editKpiRowText_(btnEl) {
+  if (!currentUser || !currentUser.isAbsoluteAdmin) return;
+  const tr = btnEl && btnEl.closest ? btnEl.closest("tr[data-kpi-id]") : null;
+  if (!tr || !tr.children[1]) return;
+  const currentTxt = tr.children[1].textContent.trim();
+  const updated = window.prompt(currentLang === "en" ? "Edit KPI text:" : "KPI विवरण संपादित करें:", currentTxt);
+  if (updated && updated.trim()) {
+    tr.children[1].textContent = updated.trim();
+    tr.dataset.customKpiText = updated.trim();
+    showAlert("globalAlert", currentLang === "en" ? "KPI updated." : "KPI अपडेट हो गया।", "success");
+  }
+}
+
+function deleteKpiRow_(btnEl) {
+  if (!currentUser || !currentUser.isAbsoluteAdmin) return;
+  const tr = btnEl && btnEl.closest ? btnEl.closest("tr[data-kpi-id]") : null;
+  if (!tr) return;
+  if (!window.confirm(currentLang === "en" ? "Remove this KPI row from the form?" : "क्या आप इस KPI पंक्ति को फॉर्म से हटाना चाहते हैं?")) return;
+  tr.remove();
+  recalculateTotals();
 }
 
 function addCustomKpiRow() {
@@ -385,6 +446,7 @@ async function apiRequest(payload) {
   const fullPayload = {
     ...payload,
     token,
+    actorUserId: (currentUser && currentUser.userId) || (realAuthenticatedUser && realAuthenticatedUser.userId) || "",
     deviceFingerprint: fp,
     deviceLabel: getDeviceLabel(),
     previewContext: (realAuthenticatedUser && realAuthenticatedUser.role === "DEVELOPER" && devPreviewState.active)
@@ -2153,6 +2215,10 @@ function buildDynamicKpiForm(existingData = null) {
               <input type="file" accept="image/*" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
             </label>` : ""}
             <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="saveIndividualKpiRow(this)">✓ ${saveRowBtnTxt}</button>
+            ${(currentUser && currentUser.isAbsoluteAdmin) ? `
+              <button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px; font-size:0.7rem;" onclick="editKpiRowText_(this)">✏️ Edit KPI</button>
+              <button type="button" class="btn btn-danger btn-sm" style="padding:4px 7px; font-size:0.7rem;" onclick="deleteKpiRow_(this)">🗑️ Del KPI</button>
+            ` : ""}
           </div>
           <div class="kpi-photo-preview" style="margin-top:5px;"></div>
         </td>
@@ -2182,6 +2248,7 @@ function buildDynamicKpiForm(existingData = null) {
   recalculateTotals();
   updateSubmitterBanner_(existingData);
   applyKpiViewMode_();
+  syncKpiPolicyBar_();
 }
 
 function compressImageToDataUrl_(file, maxWidth = 900, quality = 0.72) {
@@ -3281,6 +3348,27 @@ async function submitMonthlyReport(e, isFinalSubmit = true) {
     });
     const hasSecE = Array.from(document.querySelectorAll("#dynamicSectionE [data-sec-e-key]")).some(i => String(i.value || "").trim() !== "");
     const hasRem = Boolean((document.getElementById("formCadreRemarks") && document.getElementById("formCadreRemarks").value.trim()) || (document.getElementById("formReviewerRemarks") && document.getElementById("formReviewerRemarks").value.trim()));
+    if (kpiMandatoryPolicy && kpiMandatoryPolicy.requireAchievement) {
+      const missingAch = Array.from(document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]")).find(tr => {
+        const ach = (tr.querySelector(".kpi-achieved") && tr.querySelector(".kpi-achieved").value.trim()) || "";
+        return !ach;
+      });
+      if (missingAch) {
+        showAlert("globalAlert", currentLang === "en" ? `⚠️ Mandatory Achievement required on KPI #${missingAch.dataset.kpiId} (set by DMMU/CEO).` : `⚠️ KPI #${missingAch.dataset.kpiId} पर उपलब्धि दर्ज करना अनिवार्य है।`, "danger");
+        return;
+      }
+    }
+    if (kpiMandatoryPolicy && kpiMandatoryPolicy.requirePhoto) {
+      const missingPhoto = Array.from(document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]")).find(tr => {
+        let pLen = 0;
+        try { pLen = JSON.parse(tr.dataset.evidencePhotosJson || "[]").length; } catch (e) {}
+        return pLen === 0 && !tr.dataset.evidencePhoto;
+      });
+      if (missingPhoto) {
+        showAlert("globalAlert", currentLang === "en" ? `⚠️ Mandatory Evidence Photo required on KPI #${missingPhoto.dataset.kpiId} (set by DMMU/CEO).` : `⚠️ KPI #${missingPhoto.dataset.kpiId} पर साक्ष्य फ़ोटो अनिवार्य है।`, "danger");
+        return;
+      }
+    }
     if (!hasAnyKpiFill && !hasSecE && !hasRem) {
       showAlert(
         "globalAlert",
