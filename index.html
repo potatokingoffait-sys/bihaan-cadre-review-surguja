@@ -603,32 +603,35 @@
 
         <details class="card settings-accordion" open>
           <summary class="accordion-header" data-i18n="setThemeTitle">🎨 Display, Theme & Text Size</summary>
-          <div class="form-grid" style="margin-top:0.85rem;">
+          <div class="seg-settings-grid" style="margin-top:0.85rem;">
             <div class="field" style="margin:0;">
-              <label for="themeSelect" data-i18n="lblThemeSelect">App Theme</label>
-              <select id="themeSelect" onchange="applyTheme(this.value)">
+              <label data-i18n="lblThemeSelect">App Theme</label>
+              <select id="themeSelect" class="hidden" onchange="applyTheme(this.value)">
                 <option value="system" data-i18n="optThemeSys">Default Phone Mode</option>
                 <option value="light" data-i18n="optThemeLight">Light Mode</option>
                 <option value="dark" data-i18n="optThemeDark">Dark Mode</option>
                 <option value="high-contrast" data-i18n="optThemeHc">High Contrast Mode</option>
               </select>
+              <div class="seg-group" id="themeBtnGroup">
+                <button type="button" class="seg-btn" data-theme-val="system" onclick="applyTheme('system')">📱 Auto</button>
+                <button type="button" class="seg-btn" data-theme-val="light" onclick="applyTheme('light')">☀️ Light</button>
+                <button type="button" class="seg-btn" data-theme-val="dark" onclick="applyTheme('dark')">🌙 Dark</button>
+                <button type="button" class="seg-btn" data-theme-val="high-contrast" onclick="applyTheme('high-contrast')">◐ Contrast</button>
+              </div>
             </div>
             <div class="field" style="margin:0;">
-              <label for="fontSizeSelect" data-i18n="lblFontSize">Text Size</label>
-              <select id="fontSizeSelect" onchange="applyFontSize(this.value)">
+              <label data-i18n="lblFontSize">Text Size</label>
+              <select id="fontSizeSelect" class="hidden" onchange="applyFontSize(this.value)">
                 <option value="small" data-i18n="optFontSmall">Small (Compact)</option>
                 <option value="normal" selected data-i18n="optFontNormal">Normal (Default)</option>
                 <option value="large" data-i18n="optFontLarge">Large (Easy Read)</option>
               </select>
+              <div class="seg-group" id="fontBtnGroup">
+                <button type="button" class="seg-btn" data-font-val="small" onclick="applyFontSize('small')">A- Small</button>
+                <button type="button" class="seg-btn" data-font-val="normal" onclick="applyFontSize('normal')">A Normal</button>
+                <button type="button" class="seg-btn" data-font-val="large" onclick="applyFontSize('large')">A+ Large</button>
+              </div>
             </div>
-          </div>
-          <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-top:0.75rem;">
-            <button type="button" class="btn btn-outline btn-sm" onclick="applyTheme('light')">☀️ Light</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="applyTheme('dark')">🌙 Dark</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="applyTheme('high-contrast')">◐ Contrast</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="applyFontSize('small')">A- Small</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="applyFontSize('normal')">A Normal</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="applyFontSize('large')">A+ Large</button>
           </div>
         </details>
 

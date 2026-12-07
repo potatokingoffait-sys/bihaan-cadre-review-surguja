@@ -1030,3 +1030,44 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
   padding-bottom: 0.55rem;
   line-height: 1.4;
 }
+
+/* ==========================================================================
+   V62 TACTILE SEGMENTED BUTTONS FOR SETTINGS
+   ========================================================================== */
+.seg-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+.seg-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  background: var(--surface-2);
+  padding: 0.4rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.seg-btn {
+  flex: 1 1 auto;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  padding: 0.5rem 0.75rem;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.seg-btn:hover {
+  background: var(--surface);
+}
+.seg-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+[data-theme="dark"] .seg-btn.active {
+  color: #062114;
+}

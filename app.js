@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v61";
+const PORTAL_BUILD_VERSION = "v62";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -178,6 +178,7 @@ function applyFontSize(size) {
   document.documentElement.setAttribute("data-font-size", valid);
   const sel = document.getElementById("fontSizeSelect");
   if (sel) sel.value = valid;
+  document.querySelectorAll("#fontBtnGroup .seg-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-font-val") === valid));
 }
 
 function applyTheme(mode) {
@@ -191,6 +192,7 @@ function applyTheme(mode) {
   }
   const sel = document.getElementById("themeSelect");
   if (sel) sel.value = mode;
+  document.querySelectorAll("#themeBtnGroup .seg-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-theme-val") === mode));
 }
 
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -683,7 +685,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   const isRealDev = realAuthenticatedUser && realAuthenticatedUser.role === "DEVELOPER";
   document.getElementById("devPerspectiveBar").classList.toggle("hidden", !isRealDev);
 
-  const isAbsAdmin = !!(currentUser && currentUser.isAbsoluteAdmin && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role)); // DMMU, ZILLA_CEO, DEVELOPER
+  const isAbsAdmin = !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active)); // DMMU, ZILLA_CEO, DEVELOPER
   document.getElementById("headerUserSubtitle").textContent =
     `${currentUser.fullName} | ${currentUser.block}${currentUser.clf && currentUser.clf !== "ALL" ? " • " + currentUser.clf : ""}`;
   document.getElementById("headerRoleBadge").textContent =
@@ -1625,21 +1627,35 @@ function saveIndividualKpiRow(el) {
   try { draft = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) { draft = {}; }
   if (!draft.kpis) draft.kpis = {};
 
+  const tVal = tr.querySelector(".kpi-target").value.trim();
+  const aVal = tr.querySelector(".kpi-achieved").value.trim();
+  const pVal = tr.querySelector(".kpi-pct").value.trim();
+  const mVal = tr.querySelector(".kpi-marks").value.trim();
+  const photosArr = (() => { try { return JSON.parse(tr.dataset.evidencePhotosJson || "[]"); } catch (err) { return []; } })();
+  const hasMeaningfulData = Boolean(aVal || mVal || photosArr.length > 0);
+  const badge = tr.querySelector(".kpi-saved-pill");
+
+  if (!hasMeaningfulData) {
+    delete draft.kpis[kpiId];
+    localStorage.setItem(key, JSON.stringify(draft));
+    if (badge) badge.style.display = "none";
+    return;
+  }
+
   draft.kpis[kpiId] = {
     id: Number(kpiId),
-    target: tr.querySelector(".kpi-target").value.trim(),
-    achieved: tr.querySelector(".kpi-achieved").value.trim(),
-    pct: tr.querySelector(".kpi-pct").value.trim(),
-    marks: tr.querySelector(".kpi-marks").value.trim(),
+    target: tVal,
+    achieved: aVal,
+    pct: pVal,
+    marks: mVal,
     evidencePhoto: tr.dataset.evidencePhoto || "",
     evidenceFileName: tr.dataset.evidenceFileName || "",
-    evidencePhotos: (() => { try { return JSON.parse(tr.dataset.evidencePhotosJson || "[]"); } catch (err) { return []; } })(),
+    evidencePhotos: photosArr,
     savedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
   };
   draft.updatedAt = new Date().toISOString();
   localStorage.setItem(key, JSON.stringify(draft));
 
-  const badge = tr.querySelector(".kpi-saved-pill");
   if (badge) {
     badge.textContent = currentLang === "en" ? `✓ Saved ${draft.kpis[kpiId].savedAt}` : `✓ सहेजा गया ${draft.kpis[kpiId].savedAt}`;
     badge.style.display = "inline-block";
@@ -1654,7 +1670,7 @@ function restoreKpiDraftsIntoForm_() {
 
   document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]").forEach(tr => {
     const saved = draft.kpis[String(tr.dataset.kpiId)];
-    if (!saved) return;
+    if (!saved || (!saved.achieved && !saved.marks && !(saved.evidencePhotos && saved.evidencePhotos.length))) return;
     if (saved.target && !tr.querySelector(".kpi-target").value) tr.querySelector(".kpi-target").value = saved.target;
     if (saved.achieved && !tr.querySelector(".kpi-achieved").value) tr.querySelector(".kpi-achieved").value = saved.achieved;
     if (saved.pct && !tr.querySelector(".kpi-pct").value) tr.querySelector(".kpi-pct").value = saved.pct;
@@ -2737,6 +2753,26 @@ function mergeLocalReports_() {
 async function submitMonthlyReport(e, isFinalSubmit = true) {
   if (e) e.preventDefault();
   if (isFinalSubmit) {
+    const hasAnyKpiFill = Array.from(document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]")).some(tr => {
+      const ach = (tr.querySelector(".kpi-achieved") && tr.querySelector(".kpi-achieved").value.trim()) || "";
+      const mrk = (tr.querySelector(".kpi-marks") && tr.querySelector(".kpi-marks").value.trim()) || "";
+      const pJson = tr.dataset.evidencePhotosJson || "[]";
+      let pLen = 0;
+      try { pLen = JSON.parse(pJson).length; } catch (e) {}
+      return Boolean(ach || mrk || pLen > 0);
+    });
+    const hasSecE = Array.from(document.querySelectorAll("#dynamicSectionE [data-sec-e-key]")).some(i => String(i.value || "").trim() !== "");
+    const hasRem = Boolean((document.getElementById("formCadreRemarks") && document.getElementById("formCadreRemarks").value.trim()) || (document.getElementById("formReviewerRemarks") && document.getElementById("formReviewerRemarks").value.trim()));
+    if (!hasAnyKpiFill && !hasSecE && !hasRem) {
+      showAlert(
+        "globalAlert",
+        currentLang === "en"
+          ? "⚠️ Cannot submit an empty report! Please fill at least one KPI achievement, status, photo, summary metric, or remark first."
+          : "⚠️ खाली प्रतिवेदन जमा नहीं किया जा सकता! कृपया कम से कम एक KPI उपलब्धि, स्थिति, फ़ोटो या टिप्पणी दर्ज करें।",
+        "danger"
+      );
+      return;
+    }
     const confirmMsg = currentLang === "en"
       ? "Are you sure you want to submit this Final Report? Please double-check all entries before confirming."
       : "क्या आप इस अंतिम प्रतिवेदन को जमा करना चाहते हैं? पुष्टि करने से पहले सभी विवरण जांच लें।";
@@ -2793,6 +2829,29 @@ async function submitMonthlyReport(e, isFinalSubmit = true) {
     updatedAt: new Date().toISOString()
   };
 
+  if (isFinalSubmit) {
+    const dedupSig = JSON.stringify({
+      cadreType: reportPayload.cadreType,
+      monthYear: reportPayload.monthYear,
+      kpis: reportPayload.kpis.map(k => ({ id: k.id, achieved: k.achieved, marks: k.marks, photos: (k.evidencePhotos || []).length })),
+      sectionE: reportPayload.sectionE,
+      cadreRemarks: reportPayload.cadreRemarks,
+      voRemarks: reportPayload.voRemarks
+    });
+    const lastSigKey = "bihaan_last_submitted_sig_" + ((currentUser && currentUser.userId) || "USER");
+    const prevSig = localStorage.getItem(lastSigKey) || "";
+    if (!editingId && prevSig && prevSig === dedupSig) {
+      showAlert(
+        "globalAlert",
+        currentLang === "en"
+          ? "⚠️ Duplicate submission blocked: No changes were made since your last submitted report."
+          : "⚠️ डुप्लिकेट सबमिशन रोका गया: पिछले जमा प्रतिवेदन के बाद कोई बदलाव नहीं किया गया है।",
+        "danger"
+      );
+      return;
+    }
+    localStorage.setItem(lastSigKey, dedupSig);
+  }
   saveReportLocally_(reportPayload);
   queueOfflineReport(reportPayload);
   populateMonthFilter();
