@@ -344,10 +344,59 @@
           <div class="card-header">
             <div>
               <div class="card-title" data-i18n="reportListTitle">Monthly Progress Reports</div>
-              <div style="font-size:0.78rem; color:var(--text-muted);" id="entrySubmittedHint">District Admin Full Access: Click any report to View/Edit, or click + Fill New Form.</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);" id="entrySubmittedHint">District Admin Full Access: Filter, Sort, Edit/Review any report, or click + Fill New Form.</div>
             </div>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
               <button type="button" class="btn btn-primary btn-sm" id="btnFillNewReportAdmin" onclick="openAdminNewFormSubpage()">➕ Fill New Form</button>
+            </div>
+          </div>
+          <div class="form-grid no-print" style="background:var(--surface-2); padding:0.75rem; border-radius:10px; margin-bottom:0.85rem; border:1px solid var(--border);">
+            <div class="field" style="margin:0;">
+              <label for="entryFilterMonth" data-i18n="filterMonthLbl">Month &amp; Year</label>
+              <select id="entryFilterMonth" onchange="renderEntryAdminReportsList()">
+                <option value="ALL">All Months</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="entryFilterBlock" data-i18n="filterBlockLbl">Block</label>
+              <select id="entryFilterBlock" onchange="renderEntryAdminReportsList()">
+                <option value="ALL">All Blocks</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="entryFilterCadre" data-i18n="filterCadreLbl">Cadre Type</label>
+              <select id="entryFilterCadre" onchange="renderEntryAdminReportsList()">
+                <option value="ALL">All Cadres</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="entryFilterStatus">Status</label>
+              <select id="entryFilterStatus" onchange="renderEntryAdminReportsList()">
+                <option value="ALL">All Statuses</option>
+                <option value="PENDING">Pending Review</option>
+                <option value="VO_VERIFIED">VO Verified</option>
+                <option value="CLF_APPROVED">CLF Approved</option>
+                <option value="BMMU_VERIFIED">BMMU Verified</option>
+                <option value="DMMU_APPROVED">DMMU Approved</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="entrySortBy">Sort By</label>
+              <select id="entrySortBy" onchange="renderEntryAdminReportsList()">
+                <option value="NEWEST">Newest / Latest Month</option>
+                <option value="OLDEST">Oldest First</option>
+                <option value="SCORE_DESC">Score (High → Low)</option>
+                <option value="SCORE_ASC">Score (Low → High)</option>
+                <option value="NAME_ASC">Name (A → Z)</option>
+                <option value="BLOCK_ASC">Block (A → Z)</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="entrySearchBox">Search Name / CLF / VO</label>
+              <div style="display:flex; gap:0.35rem;">
+                <input id="entrySearchBox" type="text" placeholder="Search..." oninput="renderEntryAdminReportsList()" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="clearEntryAdminFilters()">Clear</button>
+              </div>
             </div>
           </div>
           <div class="table-wrap mobile-card-table">

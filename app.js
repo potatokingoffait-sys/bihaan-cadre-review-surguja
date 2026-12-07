@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v70";
+const PORTAL_BUILD_VERSION = "v71";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -254,7 +254,7 @@ function registerServiceWorker() {
 }
 
 function populateStaticDropdowns() {
-  const blockSelects = ["regBlock", "filterBlock", "formBlock", "devPreviewBlock", "targetBlock", "setBlock"];
+  const blockSelects = ["regBlock", "filterBlock", "entryFilterBlock", "formBlock", "devPreviewBlock", "targetBlock", "setBlock"];
   blockSelects.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -271,7 +271,7 @@ function populateStaticDropdowns() {
     if (prevVal) el.value = prevVal;
   });
 
-  const cadreSelects = ["regCadreSelect", "filterCadre", "formCadreType", "dirCadre", "devPreviewCadre", "targetCadreType"];
+  const cadreSelects = ["regCadreSelect", "filterCadre", "entryFilterCadre", "formCadreType", "dirCadre", "devPreviewCadre", "targetCadreType"];
   cadreSelects.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -949,7 +949,7 @@ function configureEntryTabForRole_() {
       if (listCard) listCard.classList.remove("hidden");
       if (formCard) formCard.classList.add("hidden");
       if (backBtn) backBtn.classList.add("hidden");
-      renderReportsTable(allReports || []);
+      renderEntryAdminReportsList();
     }
   } else {
     adminFormSubpageOpen = false;
@@ -1119,6 +1119,18 @@ function populateMonthFilter() {
     sel.appendChild(opt);
   });
   if (months.includes(current)) sel.value = current;
+  const eSel = document.getElementById("entryFilterMonth");
+  if (eSel) {
+    const eCurr = eSel.value;
+    eSel.innerHTML = '<option value="ALL">All Months</option>';
+    months.forEach(m => {
+      const o = document.createElement("option");
+      o.value = m;
+      o.textContent = m;
+      eSel.appendChild(o);
+    });
+    if (months.includes(eCurr)) eSel.value = eCurr;
+  }
 }
 
 // ==========================================================================
@@ -1382,7 +1394,8 @@ async function deleteTargetRule(monthYear, block, clf, cadreType) {
     clf: clf,
     totalScore: "TARGET",
     grade: "-",
-    itemKind: "TARGET"
+    itemKind: "TARGET",
+    fullSnapshot: removedTarget || {}
   });
   allTargets = (allTargets || []).filter(x =>
     !(x.monthYear === monthYear && x.block === block && String(x.clf || "ALL").toLowerCase() === String(clf || "ALL").toLowerCase() && x.cadreType === cadreType)
@@ -1544,6 +1557,105 @@ function renderDashboard() {
   }
 }
 
+
+function clearEntryAdminFilters() {
+  if (document.getElementById("entryFilterMonth")) document.getElementById("entryFilterMonth").value = "ALL";
+  if (document.getElementById("entryFilterBlock")) document.getElementById("entryFilterBlock").value = "ALL";
+  if (document.getElementById("entryFilterCadre")) document.getElementById("entryFilterCadre").value = "ALL";
+  if (document.getElementById("entryFilterStatus")) document.getElementById("entryFilterStatus").value = "ALL";
+  if (document.getElementById("entrySortBy")) document.getElementById("entrySortBy").value = "NEWEST";
+  if (document.getElementById("entrySearchBox")) document.getElementById("entrySearchBox").value = "";
+  renderEntryAdminReportsList();
+}
+
+function buildReportRowHtml_(r, isAbsAdmin, canReview) {
+  const statusText = r.dmmuStatus === "APPROVED" ? "DMMU अनुमोदित"
+    : r.bmmuStatus === "VERIFIED" ? "BMMU सत्यापित"
+    : r.clfStatus === "APPROVED" ? "CLF अनुमोदित"
+    : r.voStatus === "VERIFIED" ? "VO सत्यापित"
+    : "समीक्षा लंबित";
+
+  const photoCount = Array.isArray(r.kpis)
+    ? r.kpis.reduce((cnt, k) => cnt + (Array.isArray(k.evidencePhotos) ? k.evidencePhotos.length : (Array.isArray(k.evidencePhotoUrls) ? k.evidencePhotoUrls.length : (k.evidencePhoto ? 1 : 0))), 0)
+    : 0;
+  const btnLabel = isAbsAdmin
+    ? (currentLang === "en" ? "Edit / Review" : "संपादित / समीक्षा")
+    : (currentLang === "en" ? "View" : "देखें");
+  let actionBtns = `<button type="button" class="btn btn-outline btn-sm" onclick="openReportForEditOrReview('${escHtml(r.reportId)}')">${btnLabel}</button>`;
+  if (isAbsAdmin || canReview || photoCount > 0) {
+    actionBtns += ` <button type="button" class="btn btn-outline btn-sm" onclick="openReportPhotosModal('${escHtml(r.reportId)}')">📷 Photos (${photoCount})</button>`;
+  }
+  if (isAbsAdmin) {
+    actionBtns += ` <button type="button" class="btn btn-danger btn-sm" onclick="deleteReport('${escHtml(r.reportId)}')">${currentLang === "en" ? "Delete" : "डिलीट"}</button>`;
+  }
+  const isCadreView = currentUser && currentUser.role === "CADRE";
+  return `
+    <td data-col-label="${currentLang === "en" ? "Month / Year" : "माह / वर्ष"}"><strong>${escHtml(r.monthYear)}</strong></td>
+    <td data-col-label="${currentLang === "en" ? "Cadre" : "कैडर"}">${escHtml(r.cadreType)}</td>
+    <td data-col-label="${currentLang === "en" ? "Name / Mobile" : "नाम / मोबाइल"}">${escHtml(r.cadreName)}<br><small style="color:var(--text-muted)">${escHtml(r.mobile)}</small></td>
+    <td data-col-label="${currentLang === "en" ? "Block / CLF" : "विकासखंड / संकुल"}">${escHtml(getBlockDisplayLabel_(r.block, currentLang))}<br><small style="color:var(--text-muted)">CLF: ${escHtml(r.clf)}${r.vo ? " | VO: " + escHtml(r.vo) : ""}</small></td>
+    <td data-col-label="${currentLang === "en" ? "Score" : "प्राप्तांक"}"><strong>${isCadreView ? "—" : (r.cadreType === "PRP" ? "SOP" : escHtml(r.totalScore) + "/100")}</strong></td>
+    <td data-col-label="${currentLang === "en" ? "Grade" : "ग्रेड"}"><span class="badge badge-${escHtml(r.grade || 'B')}">${escHtml(r.grade || "-")}</span></td>
+    <td data-col-label="${currentLang === "en" ? "Honorarium" : "मानदेय"}">${isCadreView ? "—" : "₹" + Number(r.honorarium || 0).toLocaleString("en-IN")}</td>
+    <td data-col-label="${currentLang === "en" ? "Status" : "स्थिति"}">${escHtml(statusText)}</td>
+    <td data-col-label="${currentLang === "en" ? "Action" : "कार्यवाही"}" class="no-print" style="white-space:nowrap;">${actionBtns}</td>
+  `;
+}
+
+function renderEntryAdminReportsList() {
+  const entryTbody = document.getElementById("entryReportsTableBody");
+  const entryCard = document.getElementById("adminSubmittedReportsInEntryCard");
+  const isAbsAdmin = isCurrentUserDmmuOrAbove_();
+  if (entryCard) entryCard.classList.toggle("hidden", !isAbsAdmin || adminFormSubpageOpen);
+  if (!entryTbody) return;
+
+  const mVal = (document.getElementById("entryFilterMonth") && document.getElementById("entryFilterMonth").value) || "ALL";
+  const bVal = (document.getElementById("entryFilterBlock") && document.getElementById("entryFilterBlock").value) || "ALL";
+  const cVal = (document.getElementById("entryFilterCadre") && document.getElementById("entryFilterCadre").value) || "ALL";
+  const sVal = (document.getElementById("entryFilterStatus") && document.getElementById("entryFilterStatus").value) || "ALL";
+  const sortVal = (document.getElementById("entrySortBy") && document.getElementById("entrySortBy").value) || "NEWEST";
+  const qVal = ((document.getElementById("entrySearchBox") && document.getElementById("entrySearchBox").value) || "").trim().toLowerCase();
+
+  let list = (allReports || []).filter(r => {
+    if (mVal !== "ALL" && r.monthYear !== mVal) return false;
+    if (bVal !== "ALL" && r.block !== bVal) return false;
+    if (cVal !== "ALL" && r.cadreType !== cVal) return false;
+    if (sVal !== "ALL") {
+      if (sVal === "DMMU_APPROVED" && r.dmmuStatus !== "APPROVED") return false;
+      if (sVal === "BMMU_VERIFIED" && r.bmmuStatus !== "VERIFIED") return false;
+      if (sVal === "CLF_APPROVED" && r.clfStatus !== "APPROVED") return false;
+      if (sVal === "VO_VERIFIED" && r.voStatus !== "VERIFIED") return false;
+      if (sVal === "PENDING" && (r.dmmuStatus === "APPROVED" || r.bmmuStatus === "VERIFIED" || r.clfStatus === "APPROVED" || r.voStatus === "VERIFIED")) return false;
+    }
+    if (qVal) {
+      const hay = `${r.cadreName || ""} ${r.mobile || ""} ${r.clf || ""} ${r.vo || ""} ${r.block || ""} ${r.cadreType || ""}`.toLowerCase();
+      if (!hay.includes(qVal)) return false;
+    }
+    return true;
+  });
+
+  list = [...list].sort((a, b) => {
+    if (sortVal === "OLDEST") return String(a.monthYear || "").localeCompare(String(b.monthYear || ""));
+    if (sortVal === "SCORE_DESC") return Number(b.totalScore || 0) - Number(a.totalScore || 0);
+    if (sortVal === "SCORE_ASC") return Number(a.totalScore || 0) - Number(b.totalScore || 0);
+    if (sortVal === "NAME_ASC") return String(a.cadreName || "").localeCompare(String(b.cadreName || ""));
+    if (sortVal === "BLOCK_ASC") return String(a.block || "").localeCompare(String(b.block || ""));
+    return String(b.monthYear || "").localeCompare(String(a.monthYear || ""));
+  });
+
+  entryTbody.innerHTML = "";
+  if (!list.length) {
+    entryTbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:1.5rem;">कोई प्रतिवेदन उपलब्ध नहीं है।</td></tr>`;
+    return;
+  }
+  const canReview = ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
+  list.forEach(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = buildReportRowHtml_(r, isAbsAdmin, canReview);
+    entryTbody.appendChild(tr);
+  });
+}
+
 function renderReportsTable(list) {
   const tbody = document.getElementById("reportsTableBody");
   tbody.innerHTML = "";
@@ -1598,12 +1710,7 @@ function renderReportsTable(list) {
     tbody.appendChild(tr);
   });
 
-  const entryTbody = document.getElementById("entryReportsTableBody");
-  const entryCard = document.getElementById("adminSubmittedReportsInEntryCard");
-  if (entryCard) entryCard.classList.toggle("hidden", !isAbsAdmin);
-  if (entryTbody) {
-    entryTbody.innerHTML = tbody.innerHTML;
-  }
+  renderEntryAdminReportsList();
 }
 
 function renderCharts(list) {
@@ -3357,11 +3464,31 @@ async function flushOfflineQueue() {
   }
 }
 
-setInterval(() => {
-  if (navigator.onLine && currentUser) {
-    flushOfflineQueue().catch(() => {});
+let isAutoSyncRunning = false;
+async function forceAutoSyncNow_() {
+  if (!navigator.onLine || !currentUser || isAutoSyncRunning) return;
+  isAutoSyncRunning = true;
+  try {
+    await syncData();
+  } catch (e) {
+  } finally {
+    isAutoSyncRunning = false;
   }
-}, 45000);
+}
+
+setInterval(() => {
+  forceAutoSyncNow_();
+}, 20000);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && currentUser) {
+    forceAutoSyncNow_();
+  }
+});
+
+window.addEventListener("focus", () => {
+  if (currentUser) forceAutoSyncNow_();
+});
 
 // ==========================================================================
 // DMMU / ZILLA CEO / DEVELOPER EXCLUSIVE CONTROLS
@@ -3377,6 +3504,63 @@ function recordLocalDeletedItem_(item) {
     ...item
   });
   localStorage.setItem(key, JSON.stringify(list.slice(0, 200)));
+}
+
+function openDeletedRecordDetails(idx) {
+  const d = allDeletedRecords[idx];
+  if (!d) return;
+  const modal = document.getElementById("photoViewerModal");
+  const body = document.getElementById("photoModalBody");
+  const titleEl = document.getElementById("photoModalTitle");
+  if (!modal || !body) return;
+  if (titleEl) titleEl.textContent = `🗑️ Deleted Record Details — ${d.reportId || ""}`;
+
+  let snap = d.fullSnapshot || null;
+  if (!snap && d.snapshotJson) {
+    try { snap = JSON.parse(d.snapshotJson); } catch (e) { snap = null; }
+  }
+
+  let kpiRowsHtml = "";
+  if (snap && Array.isArray(snap.kpis) && snap.kpis.length) {
+    kpiRowsHtml = `
+      <div style="grid-column: 1 / -1; margin-top:0.5rem;">
+        <div style="font-weight:700; margin-bottom:0.4rem; color:var(--primary);">Saved KPI Entries (${snap.kpis.length})</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Target</th><th>Achieved</th><th>Progress</th><th>Marks/Status</th></tr></thead>
+            <tbody>
+              ${snap.kpis.map(k => `<tr><td>${escHtml(k.id)}</td><td>${escHtml(k.target || "-")}</td><td>${escHtml(k.achieved || "-")}</td><td>${escHtml(k.pct || "-")}</td><td>${escHtml(k.marks || "-")}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  } else if (Array.isArray(snap)) {
+    kpiRowsHtml = `
+      <div style="grid-column: 1 / -1; margin-top:0.5rem;">
+        <div style="font-weight:700; margin-bottom:0.4rem; color:var(--primary);">Raw Sheet Row Snapshot</div>
+        <pre style="white-space:pre-wrap; word-break:break-word; font-size:0.78rem; background:var(--surface-2); padding:0.75rem; border-radius:8px; border:1px solid var(--border);">${escHtml(JSON.stringify(snap, null, 2))}</pre>
+      </div>`;
+  }
+
+  body.innerHTML = `
+    <div style="grid-column: 1 / -1; display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:0.65rem; background:var(--surface-2); padding:0.85rem; border-radius:10px; border:1px solid var(--border); font-size:0.84rem;">
+      <div><strong>Record ID:</strong> ${escHtml(d.reportId || "-")}</div>
+      <div><strong>Deleted At:</strong> ${escHtml(d.deletedAt || "-")}</div>
+      <div><strong>Deleted By:</strong> ${escHtml(d.deletedBy || "-")} (${escHtml(d.deletedByRole || "-")})</div>
+      <div><strong>Month / Year:</strong> ${escHtml(d.monthYear || "-")}</div>
+      <div><strong>Cadre:</strong> ${escHtml(d.cadreType || "-")}</div>
+      <div><strong>Name / Title:</strong> ${escHtml(d.cadreName || "-")}</div>
+      <div><strong>Block / CLF:</strong> ${escHtml(d.block || "-")} / ${escHtml(d.clf || "-")}</div>
+      <div><strong>Score / Grade:</strong> ${escHtml(d.totalScore ?? "-")} (${escHtml(d.grade || "-")})</div>
+      ${snap && snap.mobile ? `<div><strong>Mobile:</strong> ${escHtml(snap.mobile)}</div>` : ""}
+      ${snap && snap.vo ? `<div><strong>VO:</strong> ${escHtml(snap.vo)}</div>` : ""}
+      ${snap && snap.honorarium !== undefined ? `<div><strong>Honorarium:</strong> ₹${escHtml(snap.honorarium)}</div>` : ""}
+      ${snap && snap.cadreRemarks ? `<div style="grid-column:1/-1;"><strong>Cadre Remarks:</strong> ${escHtml(snap.cadreRemarks)}</div>` : ""}
+      ${snap && (snap.clfRemarks || snap.voRemarks) ? `<div style="grid-column:1/-1;"><strong>Reviewer Remarks:</strong> ${escHtml(snap.clfRemarks || snap.voRemarks)}</div>` : ""}
+    </div>
+    ${kpiRowsHtml}
+  `;
+  modal.classList.remove("hidden");
 }
 
 function mergeLocalDeleted_() {
@@ -3408,7 +3592,8 @@ async function deleteReport(reportId) {
     clf: targetRep.clf || "-",
     totalScore: targetRep.totalScore !== undefined ? targetRep.totalScore : "-",
     grade: targetRep.grade || "-",
-    itemKind: "REPORT"
+    itemKind: "REPORT",
+    fullSnapshot: targetRep
   });
   allReports = allReports.filter(r => r.reportId !== reportId);
   renderDashboard();
@@ -3541,21 +3726,32 @@ function renderDeletedRecords() {
     if (sTbody) sTbody.innerHTML = emptyRow;
     return;
   }
-  allDeletedRecords.forEach(d => {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
+  allDeletedRecords.forEach((d, idx) => {
+    const rowHtml = `
       <td><small>${escHtml(d.deletedAt)}</small></td>
       <td><strong>${escHtml(d.deletedBy)}</strong></td>
       <td>${escHtml(d.deletedByRole)}</td>
-      <td><small>${escHtml(d.reportId)}</small></td>
+      <td><button type="button" class="btn btn-outline btn-sm" style="padding:2px 6px; font-size:0.74rem;" onclick="openDeletedRecordDetails(${idx})">🔍 ${escHtml(d.reportId)}</button></td>
       <td>${escHtml(d.monthYear)}</td>
       <td>${escHtml(d.cadreType)}</td>
       <td>${escHtml(d.cadreName)}</td>
       <td>${escHtml(d.block)} / ${escHtml(d.clf)}</td>
       <td><strong>${escHtml(d.totalScore)}</strong> (${escHtml(d.grade || "-")})</td>
     `;
-    if (tbody) tbody.appendChild(tr);
-    if (sTbody) sTbody.appendChild(tr.cloneNode(true));
+    if (tbody) {
+      const tr = document.createElement("tr");
+      tr.style.cursor = "pointer";
+      tr.onclick = (ev) => { if (ev.target.tagName !== "BUTTON") openDeletedRecordDetails(idx); };
+      tr.innerHTML = rowHtml;
+      tbody.appendChild(tr);
+    }
+    if (sTbody) {
+      const tr2 = document.createElement("tr");
+      tr2.style.cursor = "pointer";
+      tr2.onclick = (ev) => { if (ev.target.tagName !== "BUTTON") openDeletedRecordDetails(idx); };
+      tr2.innerHTML = rowHtml;
+      sTbody.appendChild(tr2);
+    }
   });
 }
 
