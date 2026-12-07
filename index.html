@@ -695,20 +695,20 @@
                 <div style="font-weight:700; font-size:0.86rem;" data-i18n="allowGalleryTitle">Allow Geo-Tagged Gallery Upload</div>
                 <div style="font-size:0.76rem; color:var(--text-muted);" data-i18n="allowGallerySub">OFF: Live camera only. ON: Allow EXIF geo-tagged gallery images.</div>
               </div>
-              <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:700; margin:0;">
-                <input type="checkbox" id="toggleGalleryGeoPerm" onchange="savePhotoPolicySetting(this.checked)" style="width:18px; height:18px;" />
-                <span id="galleryPermStatusLabel">OFF</span>
-              </label>
+              <div style="display:inline-flex; align-items:center; gap:0.5rem;">
+                <input type="checkbox" id="toggleGalleryGeoPerm" class="hidden" onchange="savePhotoPolicySetting(this.checked)" />
+                <button type="button" id="btnToggleGalleryGeoPerm" class="on-off-pill is-off" onclick="toggleGalleryGeoPillBtn()">● OFF</button>
+              </div>
             </div>
             <div id="dmmuReviewToggleCard" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; padding-top:0.75rem; border-top:1px solid var(--border); margin-top:0.75rem;">
               <div>
                 <div style="font-weight:700; font-size:0.86rem;">Enable Monthly Review Entry for DMMU &amp; Above</div>
                 <div style="font-size:0.76rem; color:var(--text-muted);">Controlled by Developer: allows DMMU / CEO Zilla Panchayat to fill monthly reviews.</div>
               </div>
-              <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:700; margin:0;">
-                <input type="checkbox" id="toggleDmmuMonthlyReview" onchange="saveDmmuReviewSetting(this.checked)" style="width:18px; height:18px;" />
-                <span id="dmmuReviewStatusLabel">ON</span>
-              </label>
+              <div style="display:inline-flex; align-items:center; gap:0.5rem;">
+                <input type="checkbox" id="toggleDmmuMonthlyReview" class="hidden" onchange="saveDmmuReviewSetting(this.checked)" />
+                <button type="button" id="btnToggleDmmuMonthlyReview" class="on-off-pill is-on" onclick="toggleDmmuReviewPillBtn()">● ON</button>
+              </div>
             </div>
           </div>
         </details>

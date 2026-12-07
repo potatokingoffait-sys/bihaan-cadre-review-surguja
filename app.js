@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v65";
+const PORTAL_BUILD_VERSION = "v66";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -717,10 +717,8 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   if (sDelCard) sDelCard.classList.toggle("hidden", !isAbsAdmin);
   const pPolCard = document.getElementById("photoPolicyCard");
   if (pPolCard) pPolCard.classList.toggle("hidden", !isAbsAdmin);
-  const chkPol = document.getElementById("toggleGalleryGeoPerm");
-  if (chkPol) chkPol.checked = !!allowGeoGalleryUpload;
-  const lblPol = document.getElementById("galleryPermStatusLabel");
-  if (lblPol) lblPol.textContent = allowGeoGalleryUpload ? "ON (Geo-Tagged Gallery Enabled)" : "OFF (Live Camera Only)";
+  if (typeof data !== "undefined") {}
+  syncPolicyToggleButtons_();
   const nDel = document.getElementById("navDeletedBtn"); if (nDel) nDel.classList.toggle("hidden", !isAbsAdmin);
   const canAccessTargets = !!(isAbsAdmin || (currentUser && currentUser.role === "BPM"));
   enforceRoleVisibility_();
@@ -957,6 +955,11 @@ async function syncData() {
       allowGeoGalleryUpload = data.allowGeoGalleryUpload;
       localStorage.setItem("bihaan_allow_geo_gallery", allowGeoGalleryUpload ? "true" : "false");
     }
+    if (typeof data.allowDmmuMonthlyReview === "boolean") {
+      allowDmmuMonthlyReview = data.allowDmmuMonthlyReview;
+      localStorage.setItem("bihaan_allow_dmmu_review", allowDmmuMonthlyReview ? "true" : "false");
+    }
+    syncPolicyToggleButtons_();
     mergeLocalTargets_();
     mergeLocalReports_();
     gsheetMasterUrl = data.gsheetUrl || localStorage.getItem("bihaan_surguja_gsheet_url") || "";
@@ -1947,34 +1950,70 @@ let allowGeoGalleryUpload = localStorage.getItem("bihaan_allow_geo_gallery") ===
 
 let allowDmmuMonthlyReview = localStorage.getItem("bihaan_allow_dmmu_review") !== "false";
 
+function syncPolicyToggleButtons_() {
+  const geoBtn = document.getElementById("btnToggleGalleryGeoPerm");
+  const geoChk = document.getElementById("toggleGalleryGeoPerm");
+  if (geoChk) geoChk.checked = !!allowGeoGalleryUpload;
+  if (geoBtn) {
+    geoBtn.classList.toggle("is-on", !!allowGeoGalleryUpload);
+    geoBtn.classList.toggle("is-off", !allowGeoGalleryUpload);
+    geoBtn.textContent = allowGeoGalleryUpload ? "● ON" : "● OFF";
+  }
+
+  const dmmuBtn = document.getElementById("btnToggleDmmuMonthlyReview");
+  const dmmuChk = document.getElementById("toggleDmmuMonthlyReview");
+  if (dmmuChk) dmmuChk.checked = !!allowDmmuMonthlyReview;
+  if (dmmuBtn) {
+    dmmuBtn.classList.toggle("is-on", !!allowDmmuMonthlyReview);
+    dmmuBtn.classList.toggle("is-off", !allowDmmuMonthlyReview);
+    dmmuBtn.textContent = allowDmmuMonthlyReview ? "● ON" : "● OFF";
+  }
+}
+
+function toggleGalleryGeoPillBtn() {
+  const nextVal = !allowGeoGalleryUpload;
+  savePhotoPolicySetting(nextVal);
+}
+
+function toggleDmmuReviewPillBtn() {
+  const isRealDev = !!(realAuthenticatedUser && realAuthenticatedUser.role === "DEVELOPER");
+  if (!isRealDev) {
+    showAlert("globalAlert", currentLang === "en" ? "Only Developer can turn this ON or OFF." : "केवल Developer ही इसे ON या OFF कर सकते हैं।", "danger");
+    syncPolicyToggleButtons_();
+    return;
+  }
+  const nextVal = !allowDmmuMonthlyReview;
+  saveDmmuReviewSetting(nextVal);
+}
+
 async function saveDmmuReviewSetting(enabled) {
   const isRealDev = !!(realAuthenticatedUser && realAuthenticatedUser.role === "DEVELOPER");
   if (!isRealDev) {
     showAlert("globalAlert", currentLang === "en" ? "Only Developer can toggle this permission." : "केवल Developer ही इस अनुमति को बदल सकते हैं।", "danger");
-    const chk = document.getElementById("toggleDmmuMonthlyReview");
-    if (chk) chk.checked = allowDmmuMonthlyReview;
+    syncPolicyToggleButtons_();
     return;
   }
   allowDmmuMonthlyReview = !!enabled;
   localStorage.setItem("bihaan_allow_dmmu_review", allowDmmuMonthlyReview ? "true" : "false");
-  const lbl = document.getElementById("dmmuReviewStatusLabel");
-  if (lbl) lbl.textContent = allowDmmuMonthlyReview ? "ON" : "OFF";
+  syncPolicyToggleButtons_();
   const fillBtn = document.getElementById("btnFillMonthlyReview");
   if (fillBtn) fillBtn.classList.toggle("hidden", !allowDmmuMonthlyReview);
-  showAlert("globalAlert", allowDmmuMonthlyReview ? "DMMU & above monthly review entry enabled." : "DMMU & above monthly review entry disabled.", "success");
+  try {
+    await apiRequest({ action: "saveSystemPolicy", allowGeoGalleryUpload, allowDmmuMonthlyReview });
+  } catch (e) {}
+  showAlert("globalAlert", allowDmmuMonthlyReview ? "DMMU & above monthly review entry turned ON." : "DMMU & above monthly review entry turned OFF.", "success");
 }
 
 async function savePhotoPolicySetting(enabled) {
   if (!currentUser || !currentUser.isAbsoluteAdmin) return;
   allowGeoGalleryUpload = !!enabled;
   localStorage.setItem("bihaan_allow_geo_gallery", allowGeoGalleryUpload ? "true" : "false");
-  const lbl = document.getElementById("galleryPermStatusLabel");
-  if (lbl) lbl.textContent = allowGeoGalleryUpload ? "ON (Geo-Tagged Gallery Enabled)" : "OFF (Live Camera Only)";
+  syncPolicyToggleButtons_();
   if (document.getElementById("dynamicKpiBody")) {
     buildDynamicKpiForm();
   }
   try {
-    const res = await apiRequest({ action: "saveSystemPolicy", allowGeoGalleryUpload });
+    const res = await apiRequest({ action: "saveSystemPolicy", allowGeoGalleryUpload, allowDmmuMonthlyReview });
     if (res && res.ok) {
       showAlert("globalAlert", res.message || "Photo upload policy updated.", "success");
     }
