@@ -340,14 +340,44 @@
 
       <!-- TAB 2: MONTHLY REPORT ENTRY -->
       <section id="tabEntry" class="hidden">
-        <div class="card">
+        <div id="adminSubmittedReportsInEntryCard" class="card hidden">
+          <div class="card-header">
+            <div>
+              <div class="card-title" data-i18n="reportListTitle">Monthly Progress Reports</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);" id="entrySubmittedHint">District Admin Full Access: Click any report to View/Edit, or click + Fill New Form.</div>
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnFillNewReportAdmin" onclick="openAdminNewFormSubpage()">➕ Fill New Form</button>
+            </div>
+          </div>
+          <div class="table-wrap mobile-card-table">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="thMonth">Month / Year</th>
+                  <th data-i18n="thCadre">Cadre</th>
+                  <th data-i18n="thNameMobile">Name / Mobile</th>
+                  <th data-i18n="thJurisdiction">Block / CLF / VO</th>
+                  <th data-i18n="thScore">Score</th>
+                  <th data-i18n="thGrade">Grade</th>
+                  <th data-i18n="thHonorarium">Honorarium (₹)</th>
+                  <th data-i18n="thStatus">Status</th>
+                  <th class="no-print" data-i18n="thAction">Action</th>
+                </tr>
+              </thead>
+              <tbody id="entryReportsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="entryFormCard" class="card">
           <div class="card-header">
             <div>
               <div class="card-title" id="formHeaderTitle" data-i18n="formDefaultTitle">Monthly Progress Report</div>
               <div style="font-size: 0.78rem; color: var(--text-muted);" id="formHierarchyNote"></div>
             </div>
             <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
-              <button type="button" class="btn btn-primary btn-sm" id="btnFillMonthlyReview" onclick="openFillMonthlyReviewForm()">📝 Fill Monthly Review</button>
+              <button type="button" class="btn btn-outline btn-sm hidden" id="btnBackToAdminReports" onclick="closeAdminFormSubpage()">← Back to Reports List</button>
               <div class="view-mode-toggle" style="display:inline-flex; background:var(--surface-2); padding:3px; border-radius:9px; border:1px solid var(--border);">
                 <button type="button" id="btnViewCards" class="btn btn-sm" style="padding:4px 10px; border-radius:7px;" onclick="setKpiViewMode('cards')" data-i18n="viewCardsBtn">🃏 Cards</button>
                 <button type="button" id="btnViewTable" class="btn btn-sm" style="padding:4px 10px; border-radius:7px;" onclick="setKpiViewMode('table')" data-i18n="viewTableBtn">📋 Table</button>
@@ -449,37 +479,21 @@
               </div>
             </div>
 
-            <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; margin-top: 1.1rem;">
-              <button type="button" class="btn btn-outline" onclick="submitMonthlyReport(null, false)" data-i18n="saveDraftBtn">💾 Save Draft</button>
-              <button type="submit" class="btn btn-primary" data-i18n="submitFinalBtn">✅ Submit Final Report</button>
-              <button type="button" class="btn btn-outline" onclick="switchMainTab('tabDashboard', document.querySelector('[data-tab=tabDashboard]'))" data-i18n="cancelBtn">Cancel</button>
+            <div id="suggestCorrectionBox" class="card hidden" style="background: var(--surface-2); margin-top: 0.85rem; padding: 1rem; border: 1.5px dashed var(--accent);">
+              <div style="font-weight: 700; font-size: 0.9rem; color: var(--accent); margin-bottom: 0.35rem;">✏️ Suggest Correction / Change Request (Read-Only Report)</div>
+              <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.6rem;">Only DMMU &amp; above can directly edit submitted forms. Describe any wrong details below to send a correction suggestion to DMMU.</div>
+              <textarea id="formCorrectionSuggestion" rows="2" placeholder="Specify KPI number and corrected value/reason..."></textarea>
+              <div style="margin-top: 0.6rem;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="submitCorrectionSuggestion()">📤 Send Correction Suggestion to DMMU</button>
+              </div>
+            </div>
+
+            <div id="formActionButtonsRow" style="display: flex; gap: 0.65rem; flex-wrap: wrap; margin-top: 1.1rem;">
+              <button type="button" class="btn btn-outline" id="btnSaveDraftBottom" onclick="submitMonthlyReport(null, false)" data-i18n="saveDraftBtn">💾 Save Draft</button>
+              <button type="submit" class="btn btn-primary" id="btnSubmitFinalBottom" data-i18n="submitFinalBtn">✅ Submit Final Report</button>
+              <button type="button" class="btn btn-outline" onclick="handleFormCancelBtn()" data-i18n="cancelBtn">Cancel</button>
             </div>
           </form>
-        </div>
-
-        <div id="adminSubmittedReportsInEntryCard" class="card hidden">
-          <div class="card-header">
-            <div class="card-title" data-i18n="reportListTitle">Monthly Progress Reports</div>
-            <span style="font-size:0.78rem; color:var(--text-muted);" id="entrySubmittedHint"></span>
-          </div>
-          <div class="table-wrap mobile-card-table">
-            <table>
-              <thead>
-                <tr>
-                  <th data-i18n="thMonth">Month / Year</th>
-                  <th data-i18n="thCadre">Cadre</th>
-                  <th data-i18n="thNameMobile">Name / Mobile</th>
-                  <th data-i18n="thJurisdiction">Block / CLF / VO</th>
-                  <th data-i18n="thScore">Score</th>
-                  <th data-i18n="thGrade">Grade</th>
-                  <th data-i18n="thHonorarium">Honorarium (₹)</th>
-                  <th data-i18n="thStatus">Status</th>
-                  <th class="no-print" data-i18n="thAction">Action</th>
-                </tr>
-              </thead>
-              <tbody id="entryReportsTableBody"></tbody>
-            </table>
-          </div>
         </div>
       </section>
 

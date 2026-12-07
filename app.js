@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v66";
+const PORTAL_BUILD_VERSION = "v67";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -914,17 +914,90 @@ function switchMainTab(tabId, btnEl) {
   }
   if (tabId === "tabEntry") {
     try {
-      const isAbs = !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active));
-      const fillBtn = document.getElementById("btnFillMonthlyReview");
-      if (fillBtn) fillBtn.classList.toggle("hidden", !isAbs);
+      configureEntryTabForRole_();
     } catch (e) {}
   }
 }
 
-function openFillMonthlyReviewForm() {
+function isCurrentUserDmmuOrAbove_() {
+  return !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active));
+}
+
+function configureEntryTabForRole_() {
+  const isAbs = isCurrentUserDmmuOrAbove_();
+  const listCard = document.getElementById("adminSubmittedReportsInEntryCard");
+  const formCard = document.getElementById("entryFormCard");
+  const backBtn = document.getElementById("btnBackToAdminReports");
+  const fillNewBtn = document.getElementById("btnFillNewReportAdmin");
+  const editingId = (document.getElementById("editingReportId") && document.getElementById("editingReportId").value) || "";
+
+  if (fillNewBtn) fillNewBtn.classList.toggle("hidden", !allowDmmuMonthlyReview && currentUser && currentUser.role !== "DEVELOPER");
+
+  if (isAbs && !editingId) {
+    if (listCard) listCard.classList.remove("hidden");
+    if (formCard) formCard.classList.add("hidden");
+    if (backBtn) backBtn.classList.remove("hidden");
+  } else {
+    if (listCard) listCard.classList.add("hidden");
+    if (formCard) formCard.classList.remove("hidden");
+    if (backBtn) backBtn.classList.toggle("hidden", !isAbs);
+  }
+}
+
+function openAdminNewFormSubpage() {
+  if (!allowDmmuMonthlyReview && (!currentUser || currentUser.role !== "DEVELOPER")) {
+    showAlert("globalAlert", "Monthly review form entry for DMMU & above is currently turned OFF by Developer in Settings.", "danger");
+    return;
+  }
   resetReportForm();
-  const formEl = document.getElementById("monthlyReportForm");
-  if (formEl) formEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  const listCard = document.getElementById("adminSubmittedReportsInEntryCard");
+  const formCard = document.getElementById("entryFormCard");
+  const backBtn = document.getElementById("btnBackToAdminReports");
+  if (listCard) listCard.classList.add("hidden");
+  if (formCard) formCard.classList.remove("hidden");
+  if (backBtn) backBtn.classList.remove("hidden");
+}
+
+function closeAdminFormSubpage() {
+  resetReportForm();
+  configureEntryTabForRole_();
+}
+
+function handleFormCancelBtn() {
+  if (isCurrentUserDmmuOrAbove_()) {
+    closeAdminFormSubpage();
+  } else {
+    resetReportForm();
+    switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
+  }
+}
+
+function openFillMonthlyReviewForm() {
+  openAdminNewFormSubpage();
+}
+
+async function submitCorrectionSuggestion() {
+  const reportId = (document.getElementById("editingReportId") && document.getElementById("editingReportId").value) || "";
+  const msg = (document.getElementById("formCorrectionSuggestion") && document.getElementById("formCorrectionSuggestion").value.trim()) || "";
+  if (!msg) {
+    showAlert("globalAlert", currentLang === "en" ? "Please describe the correction you want to suggest." : "कृपया सुधार सुझाव का विवरण दर्ज करें।", "danger");
+    return;
+  }
+  const rep = allReports.find(r => r.reportId === reportId);
+  if (rep) {
+    rep.correctionSuggestion = `[${(currentUser && currentUser.fullName) || "User"}]: ${msg}`;
+    saveReportLocally_(rep);
+  }
+  try {
+    await apiRequest({
+      action: "suggestReportCorrection",
+      reportId: reportId,
+      suggestion: msg,
+      suggestedBy: (currentUser && currentUser.userId) || ""
+    });
+  } catch (e) {}
+  document.getElementById("formCorrectionSuggestion").value = "";
+  showAlert("globalAlert", currentLang === "en" ? "✅ Correction suggestion sent to DMMU for review!" : "✅ सुधार सुझाव DMMU को भेज दिया गया है!", "success");
 }
 
 async function syncData() {
@@ -1607,6 +1680,12 @@ function renderCharts(list) {
 // ==========================================================================
 function resetReportForm() {
   document.getElementById("editingReportId").value = "";
+  const sugBox = document.getElementById("suggestCorrectionBox");
+  const btnDraft = document.getElementById("btnSaveDraftBottom");
+  const btnFinal = document.getElementById("btnSubmitFinalBottom");
+  if (sugBox) sugBox.classList.add("hidden");
+  if (btnDraft) btnDraft.classList.remove("hidden");
+  if (btnFinal) btnFinal.classList.remove("hidden");
   const cadreSel = document.getElementById("formCadreType");
 
   if (currentUser && currentUser.role === "CADRE" && CADRE_SCHEMAS[currentUser.cadreType]) {
@@ -2824,8 +2903,12 @@ function openReportForEditOrReview(reportId) {
   const rep = allReports.find(r => r.reportId === reportId);
   if (!rep) return;
 
-  switchMainTab("tabEntry", document.getElementById("navEntryBtn"));
   document.getElementById("editingReportId").value = rep.reportId;
+  switchMainTab("tabEntry", document.getElementById("navEntryBtn"));
+  const listCard = document.getElementById("adminSubmittedReportsInEntryCard");
+  const formCard = document.getElementById("entryFormCard");
+  if (listCard) listCard.classList.add("hidden");
+  if (formCard) formCard.classList.remove("hidden");
   document.getElementById("formCadreType").value = rep.cadreType;
   document.getElementById("formCadreType").disabled = true;
   document.getElementById("formMonthYear").value = rep.monthYear;
@@ -2850,8 +2933,15 @@ function openReportForEditOrReview(reportId) {
   buildDynamicKpiForm(rep);
 
   const lockFormForNonAdmin = !isAbsAdmin;
+  const sugBox = document.getElementById("suggestCorrectionBox");
+  const btnDraft = document.getElementById("btnSaveDraftBottom");
+  const btnFinal = document.getElementById("btnSubmitFinalBottom");
+  if (sugBox) sugBox.classList.toggle("hidden", !lockFormForNonAdmin);
+  if (btnDraft) btnDraft.classList.toggle("hidden", lockFormForNonAdmin);
+  if (btnFinal) btnFinal.classList.toggle("hidden", lockFormForNonAdmin);
+
   document.querySelectorAll("#monthlyReportForm input, #monthlyReportForm select, #monthlyReportForm textarea").forEach(el => {
-    if (el.id === "editingReportId") return;
+    if (el.id === "editingReportId" || el.id === "formCorrectionSuggestion") return;
     if (lockFormForNonAdmin) {
       if (el.tagName === "SELECT") el.disabled = true;
       else el.setAttribute("readonly", "readonly");
@@ -3019,9 +3109,27 @@ async function submitMonthlyReport(e, isFinalSubmit = true) {
 
   try {
     const isReviewerEdit = editingId && ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
+    const cloudSafeReport = {
+      ...reportPayload,
+      kpis: (reportPayload.kpis || []).map(k => ({
+        ...k,
+        evidencePhotos: (k.evidencePhotos || []).map(p => ({
+          name: p.name || "",
+          type: p.type || "image/jpeg",
+          geoTagged: !!p.geoTagged,
+          lat: p.lat || "",
+          lon: p.lon || "",
+          timestamp: p.timestamp || "",
+          placeLabel: p.placeLabel || "",
+          url: p.url || "",
+          dataUrl: (p.dataUrl && p.dataUrl.length <= 45000) ? p.dataUrl : ""
+        })),
+        evidencePhoto: (k.evidencePhoto && k.evidencePhoto.length <= 45000) ? k.evidencePhoto : ""
+      }))
+    };
     const res = isReviewerEdit
-      ? await apiRequest({ action: "reviewReport", ...reportPayload })
-      : await apiRequest({ action: "submitReport", report: reportPayload });
+      ? await apiRequest({ action: "reviewReport", ...cloudSafeReport })
+      : await apiRequest({ action: "submitReport", report: cloudSafeReport });
 
     if (res && res.ok) {
       const q = JSON.parse(localStorage.getItem(STORAGE_KEYS.OFFLINE_QUEUE) || "[]").filter(x => x.reportId !== reportPayload.reportId);
@@ -3077,7 +3185,25 @@ async function flushOfflineQueue() {
     const remaining = [];
     for (const rep of q) {
       try {
-        const res = await apiRequest({ action: "submitReport", report: rep });
+        const safeRep = {
+          ...rep,
+          kpis: (rep.kpis || []).map(k => ({
+            ...k,
+            evidencePhotos: (k.evidencePhotos || []).map(p => ({
+              name: p.name || "",
+              type: p.type || "image/jpeg",
+              geoTagged: !!p.geoTagged,
+              lat: p.lat || "",
+              lon: p.lon || "",
+              timestamp: p.timestamp || "",
+              placeLabel: p.placeLabel || "",
+              url: p.url || "",
+              dataUrl: (p.dataUrl && p.dataUrl.length <= 45000) ? p.dataUrl : ""
+            })),
+            evidencePhoto: (k.evidencePhoto && k.evidencePhoto.length <= 45000) ? k.evidencePhoto : ""
+          }))
+        };
+        const res = await apiRequest({ action: "submitReport", report: safeRep });
         if (!res || !res.ok) remaining.push(rep);
       } catch (e) {
         remaining.push(rep);

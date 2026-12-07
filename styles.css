@@ -805,21 +805,21 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
   .kpi-responsive-list table, .kpi-responsive-list tbody, .kpi-responsive-list tr,
   .mobile-card-table table, .mobile-card-table tbody, .mobile-card-table tr { display: block; width: 100%; }
   .kpi-responsive-list thead, .mobile-card-table thead { display: none; }
-  .kpi-responsive-list tbody tr[data-kpi-id] {
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] {
     background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
     padding: 0.95rem; margin-bottom: 0.9rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem;
   }
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(1) { grid-column: 1 / -1; border: none; padding: 0; font-weight: 800; color: var(--primary); display: flex; justify-content: space-between; }
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(2) { grid-column: 1 / -1; border: none; padding: 0 0 0.55rem 0; font-size: 0.92rem; font-weight: 600; border-bottom: 1px dashed var(--border); }
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(3),
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(4),
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(5),
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(6) { border: none; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(3)::before { content: attr(data-lbl-target); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(4)::before { content: attr(data-lbl-achieved); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(5)::before { content: attr(data-lbl-pct); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(6)::before { content: attr(data-lbl-marks); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(7) { grid-column: 1 / -1; border: none; border-top: 1px dashed var(--border); padding: 0.6rem 0 0 0; }
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(1) { grid-column: 1 / -1; border: none; padding: 0; font-weight: 800; color: var(--primary); display: flex; justify-content: space-between; }
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(2) { grid-column: 1 / -1; border: none; padding: 0 0 0.55rem 0; font-size: 0.92rem; font-weight: 600; border-bottom: 1px dashed var(--border); }
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(3),
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(4),
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(5),
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(6) { border: none; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(3)::before { content: attr(data-lbl-target); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(4)::before { content: attr(data-lbl-achieved); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(5)::before { content: attr(data-lbl-pct); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(6)::before { content: attr(data-lbl-marks); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(7) { grid-column: 1 / -1; border: none; border-top: 1px dashed var(--border); padding: 0.6rem 0 0 0; }
   .mobile-card-table tbody tr { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 0.85rem; margin-bottom: 0.75rem; }
   .mobile-card-table tbody td { display: flex; justify-content: space-between; align-items: center; border: none; border-bottom: 1px solid var(--surface-2); padding: 0.35rem 0; text-align: right; gap: 0.5rem; }
   .mobile-card-table tbody td:last-child { border-bottom: none; padding-top: 0.55rem; justify-content: flex-end; }
@@ -859,7 +859,7 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
     display: none !important;
   }
 
-  .kpi-responsive-list tbody tr[data-kpi-id] {
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] {
     background: var(--surface) !important;
     border: 1px solid var(--border) !important;
     border-radius: 14px !important;
@@ -870,7 +870,7 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
     gap: 0.65rem !important;
   }
 
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(1) {
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(1) {
     grid-column: 1 / -1 !important;
     border: none !important;
     padding: 0 !important;
@@ -879,7 +879,7 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
     align-items: center !important;
   }
 
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(2) {
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(2) {
     grid-column: 1 / -1 !important;
     border: none !important;
     border-bottom: 1px dashed var(--border) !important;
@@ -888,10 +888,10 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
     font-weight: 600 !important;
   }
 
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(3),
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(4),
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(5),
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(6) {
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(3),
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(4),
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(5),
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(6) {
     border: none !important;
     padding: 0 !important;
     display: flex !important;
@@ -899,12 +899,12 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
     gap: 4px !important;
   }
 
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(3)::before { content: attr(data-lbl-target); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(4)::before { content: attr(data-lbl-achieved); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(5)::before { content: attr(data-lbl-pct); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(6)::before { content: attr(data-lbl-marks); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(3)::before { content: attr(data-lbl-target); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(4)::before { content: attr(data-lbl-achieved); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(5)::before { content: attr(data-lbl-pct); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(6)::before { content: attr(data-lbl-marks); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
 
-  .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(7) {
+  .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(7) {
     grid-column: 1 / -1 !important;
     border: none !important;
     border-top: 1px dashed var(--border) !important;
@@ -1178,5 +1178,50 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
   .kpi-responsive-list.force-table-mode td::before,
   .mobile-card-table.force-table-mode td::before {
     content: none !important;
+  }
+}
+
+/* Guaranteed horizontal multi-column table rendering on mobile when Table View is selected */
+@media (max-width: 900px) {
+  .kpi-responsive-list.force-table-mode {
+    display: block !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  .kpi-responsive-list.force-table-mode table {
+    display: table !important;
+    min-width: 780px !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+  .kpi-responsive-list.force-table-mode thead {
+    display: table-header-group !important;
+  }
+  .kpi-responsive-list.force-table-mode tbody {
+    display: table-row-group !important;
+  }
+  .kpi-responsive-list.force-table-mode tr,
+  .kpi-responsive-list.force-table-mode tbody tr[data-kpi-id] {
+    display: table-row !important;
+    grid-template-columns: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  .kpi-responsive-list.force-table-mode th,
+  .kpi-responsive-list.force-table-mode td,
+  .kpi-responsive-list.force-table-mode tbody tr[data-kpi-id] td {
+    display: table-cell !important;
+    grid-column: auto !important;
+    padding: 0.5rem 0.45rem !important;
+    border: 1px solid var(--border) !important;
+    vertical-align: middle !important;
+    white-space: normal !important;
+  }
+  .kpi-responsive-list.force-table-mode td::before {
+    content: none !important;
+    display: none !important;
   }
 }
