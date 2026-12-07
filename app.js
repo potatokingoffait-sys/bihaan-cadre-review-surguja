@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v67";
+const PORTAL_BUILD_VERSION = "v68";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -923,42 +923,50 @@ function isCurrentUserDmmuOrAbove_() {
   return !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active));
 }
 
+let adminFormSubpageOpen = false;
+
 function configureEntryTabForRole_() {
   const isAbs = isCurrentUserDmmuOrAbove_();
   const listCard = document.getElementById("adminSubmittedReportsInEntryCard");
   const formCard = document.getElementById("entryFormCard");
   const backBtn = document.getElementById("btnBackToAdminReports");
   const fillNewBtn = document.getElementById("btnFillNewReportAdmin");
-  const editingId = (document.getElementById("editingReportId") && document.getElementById("editingReportId").value) || "";
 
-  if (fillNewBtn) fillNewBtn.classList.toggle("hidden", !allowDmmuMonthlyReview && currentUser && currentUser.role !== "DEVELOPER");
+  const canAdminFill = !!(allowDmmuMonthlyReview || (realAuthenticatedUser && realAuthenticatedUser.role === "DEVELOPER") || (currentUser && currentUser.role === "DEVELOPER"));
+  if (fillNewBtn) fillNewBtn.classList.toggle("hidden", !canAdminFill);
 
-  if (isAbs && !editingId) {
-    if (listCard) listCard.classList.remove("hidden");
-    if (formCard) formCard.classList.add("hidden");
-    if (backBtn) backBtn.classList.remove("hidden");
+  if (isAbs) {
+    if (adminFormSubpageOpen) {
+      if (listCard) listCard.classList.add("hidden");
+      if (formCard) formCard.classList.remove("hidden");
+      if (backBtn) backBtn.classList.remove("hidden");
+    } else {
+      if (listCard) listCard.classList.remove("hidden");
+      if (formCard) formCard.classList.add("hidden");
+      if (backBtn) backBtn.classList.add("hidden");
+      renderReportsTable(allReports || []);
+    }
   } else {
+    adminFormSubpageOpen = false;
     if (listCard) listCard.classList.add("hidden");
     if (formCard) formCard.classList.remove("hidden");
-    if (backBtn) backBtn.classList.toggle("hidden", !isAbs);
+    if (backBtn) backBtn.classList.add("hidden");
   }
 }
 
 function openAdminNewFormSubpage() {
-  if (!allowDmmuMonthlyReview && (!currentUser || currentUser.role !== "DEVELOPER")) {
-    showAlert("globalAlert", "Monthly review form entry for DMMU & above is currently turned OFF by Developer in Settings.", "danger");
+  const canAdminFill = !!(allowDmmuMonthlyReview || (realAuthenticatedUser && realAuthenticatedUser.role === "DEVELOPER") || (currentUser && currentUser.role === "DEVELOPER"));
+  if (!canAdminFill) {
+    showAlert("globalAlert", currentLang === "en" ? "Monthly review form entry for DMMU & above is currently turned OFF by Developer in Settings." : "Developer द्वारा Settings में DMMU व ऊपर के लिए मासिक समीक्षा फॉर्म बंद है।", "danger");
     return;
   }
+  adminFormSubpageOpen = true;
   resetReportForm();
-  const listCard = document.getElementById("adminSubmittedReportsInEntryCard");
-  const formCard = document.getElementById("entryFormCard");
-  const backBtn = document.getElementById("btnBackToAdminReports");
-  if (listCard) listCard.classList.add("hidden");
-  if (formCard) formCard.classList.remove("hidden");
-  if (backBtn) backBtn.classList.remove("hidden");
+  configureEntryTabForRole_();
 }
 
 function closeAdminFormSubpage() {
+  adminFormSubpageOpen = false;
   resetReportForm();
   configureEntryTabForRole_();
 }
@@ -1021,7 +1029,17 @@ async function syncData() {
       showAlert("globalAlert", data.error, "danger");
       return;
     }
-    allReports = data.reports || [];
+    const serverReports = Array.isArray(data.reports) ? data.reports : [];
+    const serverIds = new Set(serverReports.map(r => r.reportId));
+    let localOnlyReports = [];
+    try {
+      const locAll = JSON.parse(localStorage.getItem("bihaan_surguja_local_reports") || "[]");
+      const queueAll = JSON.parse(localStorage.getItem(STORAGE_KEYS.OFFLINE_QUEUE) || "[]");
+      const pendingIds = new Set(queueAll.map(q => q.reportId));
+      localOnlyReports = locAll.filter(r => pendingIds.has(r.reportId) && !serverIds.has(r.reportId));
+    } catch (e) {}
+    allReports = [...localOnlyReports, ...serverReports];
+    try { localStorage.setItem("bihaan_surguja_local_reports", JSON.stringify(allReports.slice(0, 300))); } catch (e) {}
     allUsers = data.users || [];
     allTargets = data.targets || [];
     if (typeof data.allowGeoGalleryUpload === "boolean") {
@@ -2029,7 +2047,63 @@ let allowGeoGalleryUpload = localStorage.getItem("bihaan_allow_geo_gallery") ===
 
 let allowDmmuMonthlyReview = localStorage.getItem("bihaan_allow_dmmu_review") !== "false";
 
+let dmmuSubSettings = (() => {
+  try {
+    return JSON.parse(localStorage.getItem("bihaan_dmmu_sub_settings") || '{"sys":true,"dir":true,"users":true,"del":true}');
+  } catch (e) {
+    return { sys: true, dir: true, users: true, del: true };
+  }
+})();
+
+function applyDmmuSettingsAuthority_() {
+  const isRealDev = !!(realAuthenticatedUser && realAuthenticatedUser.role === "DEVELOPER");
+  const isDmmuOrCeo = !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active));
+
+  const authBox = document.getElementById("devDmmuSettingsAuthorityBox");
+  if (authBox) authBox.classList.toggle("hidden", !isRealDev);
+
+  const mapBtns = [
+    ["btnAuthDmmuSys", dmmuSubSettings.sys],
+    ["btnAuthDmmuDir", dmmuSubSettings.dir],
+    ["btnAuthDmmuUsers", dmmuSubSettings.users],
+    ["btnAuthDmmuDel", dmmuSubSettings.del]
+  ];
+  mapBtns.forEach(([id, val]) => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.classList.toggle("is-on", !!val);
+    b.classList.toggle("is-off", !val);
+    b.textContent = val ? "● ON" : "● OFF";
+  });
+
+  if (isDmmuOrCeo) {
+    const sysCard = document.getElementById("adminSystemSettingsCard");
+    const dirCard = document.getElementById("districtDirectiveCard");
+    const usersCard = document.getElementById("settingsUsersCard");
+    const delCard = document.getElementById("settingsDeletedCard");
+    if (sysCard) sysCard.classList.toggle("hidden", !dmmuSubSettings.sys);
+    if (dirCard) dirCard.classList.toggle("hidden", !dmmuSubSettings.dir);
+    if (usersCard) usersCard.classList.toggle("hidden", !dmmuSubSettings.users);
+    if (delCard) delCard.classList.toggle("hidden", !dmmuSubSettings.del);
+  }
+}
+
+async function toggleDmmuSubSetting_(key) {
+  const isRealDev = !!(realAuthenticatedUser && realAuthenticatedUser.role === "DEVELOPER");
+  if (!isRealDev) {
+    showAlert("globalAlert", "Only Developer can change DMMU/CEO settings visibility.", "danger");
+    return;
+  }
+  dmmuSubSettings[key] = !dmmuSubSettings[key];
+  localStorage.setItem("bihaan_dmmu_sub_settings", JSON.stringify(dmmuSubSettings));
+  applyDmmuSettingsAuthority_();
+  try {
+    await apiRequest({ action: "saveSystemPolicy", dmmuSubSettings });
+  } catch (e) {}
+}
+
 function syncPolicyToggleButtons_() {
+  applyDmmuSettingsAuthority_();
   const geoBtn = document.getElementById("btnToggleGalleryGeoPerm");
   const geoChk = document.getElementById("toggleGalleryGeoPerm");
   if (geoChk) geoChk.checked = !!allowGeoGalleryUpload;
@@ -2903,12 +2977,17 @@ function openReportForEditOrReview(reportId) {
   const rep = allReports.find(r => r.reportId === reportId);
   if (!rep) return;
 
-  document.getElementById("editingReportId").value = rep.reportId;
+  if (isCurrentUserDmmuOrAbove_()) {
+    adminFormSubpageOpen = true;
+  }
   switchMainTab("tabEntry", document.getElementById("navEntryBtn"));
+  document.getElementById("editingReportId").value = rep.reportId;
   const listCard = document.getElementById("adminSubmittedReportsInEntryCard");
   const formCard = document.getElementById("entryFormCard");
+  const backBtn = document.getElementById("btnBackToAdminReports");
   if (listCard) listCard.classList.add("hidden");
   if (formCard) formCard.classList.remove("hidden");
+  if (backBtn) backBtn.classList.toggle("hidden", !isCurrentUserDmmuOrAbove_());
   document.getElementById("formCadreType").value = rep.cadreType;
   document.getElementById("formCadreType").disabled = true;
   document.getElementById("formMonthYear").value = rep.monthYear;

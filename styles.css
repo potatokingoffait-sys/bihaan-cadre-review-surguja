@@ -1225,3 +1225,41 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
     display: none !important;
   }
 }
+
+/* Final Mobile Table View Override (v68) */
+.kpi-responsive-list.force-table-mode {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.kpi-responsive-list.force-table-mode > table {
+  display: table !important;
+  width: 100% !important;
+  min-width: 760px !important;
+  border-collapse: collapse !important;
+}
+.kpi-responsive-list.force-table-mode > table > thead {
+  display: table-header-group !important;
+}
+.kpi-responsive-list.force-table-mode > table > tbody {
+  display: table-row-group !important;
+}
+.kpi-responsive-list.force-table-mode > table > thead > tr,
+.kpi-responsive-list.force-table-mode > table > tbody > tr {
+  display: table-row !important;
+  grid-template-columns: none !important;
+}
+.kpi-responsive-list.force-table-mode > table > thead > tr > th,
+.kpi-responsive-list.force-table-mode > table > tbody > tr > td {
+  display: table-cell !important;
+  grid-column: auto !important;
+  padding: 0.45rem 0.4rem !important;
+  border: 1px solid var(--border) !important;
+  vertical-align: middle !important;
+}
+.kpi-responsive-list.force-table-mode > table > tbody > tr > td::before {
+  content: none !important;
+  display: none !important;
+}

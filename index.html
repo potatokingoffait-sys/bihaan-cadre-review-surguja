@@ -724,6 +724,28 @@
                 <button type="button" id="btnToggleDmmuMonthlyReview" class="on-off-pill is-on" onclick="toggleDmmuReviewPillBtn()">● ON</button>
               </div>
             </div>
+
+            <div id="devDmmuSettingsAuthorityBox" class="hidden" style="margin-top:0.85rem; padding-top:0.85rem; border-top:1.5px dashed var(--border);">
+              <div style="font-weight:800; font-size:0.88rem; color:var(--primary); margin-bottom:0.5rem;">🛠️ Developer Authority: DMMU &amp; CEO Settings Visibility</div>
+              <div style="display:flex; flex-direction:column; gap:0.65rem;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                  <span style="font-size:0.82rem; font-weight:600;">Master Sheet &amp; Photo Policy</span>
+                  <button type="button" id="btnAuthDmmuSys" class="on-off-pill is-on" onclick="toggleDmmuSubSetting_('sys')">● ON</button>
+                </div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                  <span style="font-size:0.82rem; font-weight:600;">District Review Directives</span>
+                  <button type="button" id="btnAuthDmmuDir" class="on-off-pill is-on" onclick="toggleDmmuSubSetting_('dir')">● ON</button>
+                </div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                  <span style="font-size:0.82rem; font-weight:600;">User Access Control &amp; Approvals</span>
+                  <button type="button" id="btnAuthDmmuUsers" class="on-off-pill is-on" onclick="toggleDmmuSubSetting_('users')">● ON</button>
+                </div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                  <span style="font-size:0.82rem; font-weight:600;">Deleted Records &amp; Audit Trail</span>
+                  <button type="button" id="btnAuthDmmuDel" class="on-off-pill is-on" onclick="toggleDmmuSubSetting_('del')">● ON</button>
+                </div>
+              </div>
+            </div>
           </div>
         </details>
 
