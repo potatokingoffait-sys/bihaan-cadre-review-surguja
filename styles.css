@@ -837,25 +837,25 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
 }
 
 @media (max-width: 900px) {
-  .kpi-responsive-list,
-  .kpi-responsive-list .table-wrap,
-  .mobile-card-table {
+  .kpi-responsive-list:not(.force-table-mode),
+  .kpi-responsive-list:not(.force-table-mode) .table-wrap,
+  .mobile-card-table:not(.force-table-mode) {
     overflow-x: visible !important;
     max-width: 100% !important;
   }
 
-  .kpi-responsive-list table,
-  .kpi-responsive-list tbody,
-  .kpi-responsive-list tr,
-  .mobile-card-table table,
-  .mobile-card-table tbody,
-  .mobile-card-table tr {
+  .kpi-responsive-list:not(.force-table-mode) table,
+  .kpi-responsive-list:not(.force-table-mode) tbody,
+  .kpi-responsive-list:not(.force-table-mode) tr,
+  .mobile-card-table:not(.force-table-mode) table,
+  .mobile-card-table:not(.force-table-mode) tbody,
+  .mobile-card-table:not(.force-table-mode) tr {
     display: block !important;
     width: 100% !important;
   }
 
-  .kpi-responsive-list thead,
-  .mobile-card-table thead {
+  .kpi-responsive-list:not(.force-table-mode) thead,
+  .mobile-card-table:not(.force-table-mode) thead {
     display: none !important;
   }
 
@@ -1070,4 +1070,30 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
 }
 [data-theme="dark"] .seg-btn.active {
   color: #062114;
+}
+
+@media (max-width: 900px) {
+  .kpi-responsive-list.force-table-mode {
+    overflow-x: auto !important;
+  }
+  .kpi-responsive-list.force-table-mode table {
+    display: table !important;
+    width: 100% !important;
+  }
+  .kpi-responsive-list.force-table-mode thead {
+    display: table-header-group !important;
+  }
+  .kpi-responsive-list.force-table-mode tbody {
+    display: table-row-group !important;
+  }
+  .kpi-responsive-list.force-table-mode tr {
+    display: table-row !important;
+  }
+  .kpi-responsive-list.force-table-mode td,
+  .kpi-responsive-list.force-table-mode th {
+    display: table-cell !important;
+  }
+  .kpi-responsive-list.force-table-mode td::before {
+    content: none !important;
+  }
 }

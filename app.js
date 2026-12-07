@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v62";
+const PORTAL_BUILD_VERSION = "v63";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -193,6 +193,9 @@ function applyTheme(mode) {
   const sel = document.getElementById("themeSelect");
   if (sel) sel.value = mode;
   document.querySelectorAll("#themeBtnGroup .seg-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-theme-val") === mode));
+  if (currentUser && currentUser.role !== "CADRE" && !document.getElementById("tabDashboard").classList.contains("hidden")) {
+    try { renderDashboard(); } catch (e) {}
+  }
 }
 
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -213,18 +216,28 @@ window.addEventListener("DOMContentLoaded", async () => {
   await getDeviceFingerprint();
 
   const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
-  const savedUserStr = localStorage.getItem(STORAGE_KEYS.USER);
+  const savedUserStr = localStorage.getItem(STORAGE_KEYS.USER) || localStorage.getItem("bihaan_surguja_remembered_user");
+  const keepSignedInFlag = localStorage.getItem("bihaan_surguja_keep_signed_in");
+  const isRemembered = keepSignedInFlag === null ? true : keepSignedInFlag === "1";
 
-  if (token && savedUserStr) {
+  if (savedUserStr && (token || isRemembered)) {
     try {
-      currentUser = JSON.parse(savedUserStr);
-      // Same device stays logged in; show quick Biometric/PIN unlock if configured, else verify & enter
-      const hasPin = !!localStorage.getItem(STORAGE_KEYS.PIN_HASH);
-      const hasBio = !!localStorage.getItem(STORAGE_KEYS.WEBAUTHN_CRED);
-      if (hasPin || hasBio) {
-        showUnlockScreen();
+      const parsedUser = JSON.parse(savedUserStr);
+      if (parsedUser && parsedUser.userId) {
+        currentUser = parsedUser;
+        realAuthenticatedUser = parsedUser;
+        if (!token) {
+          localStorage.setItem(STORAGE_KEYS.TOKEN, "TRUSTED_DEVICE_" + parsedUser.userId);
+        }
+        const hasPin = !!localStorage.getItem(STORAGE_KEYS.PIN_HASH);
+        const hasBio = !!localStorage.getItem(STORAGE_KEYS.WEBAUTHN_CRED);
+        if (hasPin || hasBio) {
+          showUnlockScreen();
+        } else {
+          await verifySessionAndEnter();
+        }
       } else {
-        await verifySessionAndEnter();
+        showAuthScreen();
       }
     } catch (e) {
       showAuthScreen();
@@ -516,7 +529,7 @@ async function verifySessionAndEnter() {
       showAuthScreen();
     }
   } catch (err) {
-    if (currentUser) enterPortal();
+    if (currentUser) enterPortal(true);
     else showAuthScreen();
   }
 }
@@ -1276,7 +1289,18 @@ function exportReportsToExcel() {
   const clfFilter = clfEl ? clfEl.value : "ALL";
   const cFilter = document.getElementById("filterCadre").value;
 
+  const isCadreSelfOnly = !!(currentUser && currentUser.role === "CADRE");
   const filtered = allReports.filter(r => {
+    if (isCadreSelfOnly) {
+      const ownId = String(currentUser.userId || "").trim().toLowerCase();
+      const ownMobile = String(currentUser.mobile || "").trim();
+      const ownName = String(currentUser.fullName || "").trim().toLowerCase();
+      const matchUser = (r.submittedBy && String(r.submittedBy).trim().toLowerCase() === ownId)
+        || (ownMobile && String(r.mobile || "").trim() === ownMobile)
+        || (ownName && String(r.cadreName || "").trim().toLowerCase() === ownName)
+        || String(r.cadreName || "").trim().toLowerCase().includes("[preview] cadre");
+      if (!matchUser) return false;
+    }
     if (mFilter !== "ALL" && r.monthYear !== mFilter) return false;
     if (bFilter !== "ALL" && r.block !== bFilter) return false;
     if (clfFilter !== "ALL" && r.clf !== clfFilter) return false;
@@ -1389,7 +1413,7 @@ function renderReportsTable(list) {
     return;
   }
 
-  const isAbsAdmin = !!currentUser.isAbsoluteAdmin;
+  const isAbsAdmin = !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active));
   const canReview = ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
 
   list.forEach(r => {
@@ -1403,7 +1427,10 @@ function renderReportsTable(list) {
     const photoCount = Array.isArray(r.kpis)
       ? r.kpis.reduce((cnt, k) => cnt + (Array.isArray(k.evidencePhotos) ? k.evidencePhotos.length : (Array.isArray(k.evidencePhotoUrls) ? k.evidencePhotoUrls.length : (k.evidencePhoto ? 1 : 0))), 0)
       : 0;
-    let actionBtns = `<button type="button" class="btn btn-outline btn-sm" onclick="openReportForEditOrReview('${escHtml(r.reportId)}')">${canReview ? (currentLang === "en" ? "Review / View" : "समीक्षा / देखें") : (currentLang === "en" ? "View / Edit" : "देखें / एडिट")}</button>`;
+    const btnLabel = isAbsAdmin
+      ? (currentLang === "en" ? "Edit / Review" : "संपादित / समीक्षा")
+      : (currentLang === "en" ? "View" : "देखें");
+    let actionBtns = `<button type="button" class="btn btn-outline btn-sm" onclick="openReportForEditOrReview('${escHtml(r.reportId)}')">${btnLabel}</button>`;
     if (isAbsAdmin || canReview || photoCount > 0) {
       actionBtns += ` <button type="button" class="btn btn-outline btn-sm" onclick="openReportPhotosModal('${escHtml(r.reportId)}')">📷 Photos (${photoCount})</button>`;
     }
@@ -1432,9 +1459,9 @@ function renderCharts(list) {
 
   const styles = getComputedStyle(document.documentElement);
   const isDarkTheme = document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme") === "high-contrast";
-  const textColor = isDarkTheme ? "#eef5f1" : "#11221a";
-  const mutedColor = (styles.getPropertyValue("--text-muted") || "#9eb5a8").trim();
-  const borderColor = (styles.getPropertyValue("--border") || "#283e33").trim();
+  const textColor = isDarkTheme ? "#f1f5f9" : "#0f172a";
+  const mutedColor = isDarkTheme ? "#cbd5e1" : "#1e293b";
+  const borderColor = isDarkTheme ? "#334155" : "#cbd5e1";
 
   const blockLabels = SURGUJA_BLOCKS.map(b => b.split(" ")[0]);
   const blockCounts = SURGUJA_BLOCKS.map(b => list.filter(r => r.block === b).length);
@@ -2183,9 +2210,14 @@ async function reverseGeocodePlace_(lat, lon) {
     if (!r.ok) return null;
     const j = await r.json();
     const a = (j && j.address) || {};
-    const road = a.road || a.pedestrian || a.path || a.suburb || "Unnamed Road";
-    const blockOrCity = a.county || a.city_district || a.subdistrict || a.town || a.city || "Ambikapur";
-    const villageOrLocality = a.village || a.hamlet || a.neighbourhood || a.suburb || "";
+    const gpFallback = (document.getElementById("formGp") && document.getElementById("formGp").value.trim()) || "";
+    const clfFallback = (document.getElementById("formClf") && document.getElementById("formClf").value.trim()) || "";
+    const blockFallback = (document.getElementById("formBlock") && document.getElementById("formBlock").value)
+      ? document.getElementById("formBlock").value.split(" ")[0]
+      : "Surguja";
+    const road = a.road || a.pedestrian || a.path || a.neighbourhood || a.suburb || gpFallback || clfFallback || blockFallback;
+    const blockOrCity = a.county || a.city_district || a.subdistrict || a.town || a.city || blockFallback;
+    const villageOrLocality = a.village || a.hamlet || a.neighbourhood || a.suburb || gpFallback || clfFallback || "";
     const division = a.state_district || "Surguja Division";
     const state = a.state || "Chhattisgarh";
     return { road, blockOrCity, villageOrLocality, division, state, displayName: (j && j.display_name) || "" };
@@ -2715,12 +2747,27 @@ function openReportForEditOrReview(reportId) {
   document.getElementById("formReviewerRemarks").value = rep.clfRemarks || rep.voRemarks || "";
   document.getElementById("formHonorarium").value = rep.honorarium || 0;
 
+  const isAbsAdmin = !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active));
   const isCadreUser = currentUser && currentUser.role === "CADRE";
   const isReviewed = rep.voStatus === "VERIFIED" || rep.clfStatus === "APPROVED" || rep.bmmuStatus === "VERIFIED" || rep.dmmuStatus === "APPROVED";
   const gWrap = document.getElementById("gradeFieldWrap");
   if (gWrap) gWrap.classList.toggle("hidden", isCadreUser && !isReviewed);
 
   buildDynamicKpiForm(rep);
+
+  const lockFormForNonAdmin = !isAbsAdmin;
+  document.querySelectorAll("#monthlyReportForm input, #monthlyReportForm select, #monthlyReportForm textarea").forEach(el => {
+    if (el.id === "editingReportId") return;
+    if (lockFormForNonAdmin) {
+      if (el.tagName === "SELECT") el.disabled = true;
+      else el.setAttribute("readonly", "readonly");
+    } else {
+      if (el.id !== "formCadreType" && el.tagName === "SELECT") el.disabled = false;
+      if (!el.classList.contains("kpi-pct") && el.id !== "formTotalScore" && el.id !== "formGrade") {
+        el.removeAttribute("readonly");
+      }
+    }
+  });
 }
 
 function saveReportLocally_(reportPayload) {
@@ -2868,6 +2915,10 @@ async function submitMonthlyReport(e, isFinalSubmit = true) {
         : "✅ डिवाइस पर सुरक्षित हो गया! आपका प्रतिवेदन सुरक्षित है और ऑनलाइन होने पर स्वतः सिंक हो जाएगा।",
       "success"
     );
+    if (isFinalSubmit) {
+      try { localStorage.removeItem(getDraftStorageKey_()); } catch (e) {}
+      resetReportForm();
+    }
     switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
     return;
   }
@@ -2896,6 +2947,10 @@ async function submitMonthlyReport(e, isFinalSubmit = true) {
         "success"
       );
     }
+    if (isFinalSubmit) {
+      try { localStorage.removeItem(getDraftStorageKey_()); } catch (e) {}
+      resetReportForm();
+    }
     switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
   } catch (err) {
     showAlert(
@@ -2905,6 +2960,10 @@ async function submitMonthlyReport(e, isFinalSubmit = true) {
         : "✅ ऑफ़लाइन सुरक्षित किया गया — इंटरनेट जुड़ते ही स्वतः सिंक होगा।",
       "success"
     );
+    if (isFinalSubmit) {
+      try { localStorage.removeItem(getDraftStorageKey_()); } catch (e) {}
+      resetReportForm();
+    }
     switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
   }
 }
