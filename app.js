@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v68";
+const PORTAL_BUILD_VERSION = "v70";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -698,7 +698,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   const isRealDev = realAuthenticatedUser && realAuthenticatedUser.role === "DEVELOPER";
   document.getElementById("devPerspectiveBar").classList.toggle("hidden", !isRealDev);
 
-  const isAbsAdmin = !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active)); // DMMU, ZILLA_CEO, DEVELOPER
+  const isAbsAdmin = !!(currentUser && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role)); // DMMU, ZILLA_CEO, DEVELOPER
   document.getElementById("headerUserSubtitle").textContent =
     `${currentUser.fullName} | ${currentUser.block}${currentUser.clf && currentUser.clf !== "ALL" ? " • " + currentUser.clf : ""}`;
   document.getElementById("headerRoleBadge").textContent =
@@ -917,10 +917,15 @@ function switchMainTab(tabId, btnEl) {
       configureEntryTabForRole_();
     } catch (e) {}
   }
+  if (tabId === "tabSettings") {
+    try {
+      applyDmmuSettingsAuthority_();
+    } catch (e) {}
+  }
 }
 
 function isCurrentUserDmmuOrAbove_() {
-  return !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active));
+  return !!(currentUser && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role));
 }
 
 let adminFormSubpageOpen = false;
@@ -1019,14 +1024,28 @@ async function syncData() {
       return;
     }
     await flushOfflineQueue();
-    const data = await apiRequest({ action: "getDashboardData", filters: {} });
-    if (!data.ok) {
-      if (String(data.error || "").includes("RELOGIN_REQUIRED") || String(data.error || "").includes("NEW_DEVICE_DETECTED") || String(data.error || "").includes("SESSION")) {
-        localStorage.removeItem(STORAGE_KEYS.TOKEN);
-        localStorage.removeItem(STORAGE_KEYS.USER);
-        return;
-      }
-      showAlert("globalAlert", data.error, "danger");
+    let data = null;
+    try {
+      data = await apiRequest({ action: "getDashboardData", filters: {} });
+    } catch (postErr) {
+      data = null;
+    }
+    if (!data || !data.ok) {
+      try {
+        const sep = gasUrl.indexOf("?") === -1 ? "?" : "&";
+        const gRes = await fetch(gasUrl + sep + "action=getDashboardData&_t=" + Date.now());
+        const gTxt = await gRes.text();
+        const gJson = JSON.parse(gTxt);
+        if (gJson && gJson.ok) {
+          data = gJson;
+        }
+      } catch (getErr) {}
+    }
+    if (!data || !data.ok) {
+      showAlert("globalAlert", (data && data.error) || "Unable to reach Google Sheet sync endpoint. Check connection and tap Sync.", "danger");
+      mergeLocalTargets_();
+      mergeLocalReports_();
+      renderDashboard();
       return;
     }
     const serverReports = Array.isArray(data.reports) ? data.reports : [];
@@ -1049,6 +1068,12 @@ async function syncData() {
     if (typeof data.allowDmmuMonthlyReview === "boolean") {
       allowDmmuMonthlyReview = data.allowDmmuMonthlyReview;
       localStorage.setItem("bihaan_allow_dmmu_review", allowDmmuMonthlyReview ? "true" : "false");
+    }
+    if (data.dmmuSubSettingsJson) {
+      try {
+        dmmuSubSettings = JSON.parse(data.dmmuSubSettingsJson);
+        localStorage.setItem("bihaan_dmmu_sub_settings", JSON.stringify(dmmuSubSettings));
+      } catch (e) {}
     }
     syncPolicyToggleButtons_();
     mergeLocalTargets_();
@@ -1104,7 +1129,9 @@ function populateClfFilter() {
   const sel = document.getElementById("filterClf");
   if (!sel) return;
   const current = sel.value;
-  const clfs = [...new Set(allReports.map(r => r.clf).filter(Boolean))].sort();
+  const bFilter = (document.getElementById("filterBlock") && document.getElementById("filterBlock").value) || "ALL";
+  const scoped = bFilter === "ALL" ? allReports : allReports.filter(r => r.block === bFilter);
+  const clfs = [...new Set(scoped.map(r => r.clf).filter(Boolean))].sort();
   sel.innerHTML = '<option value="ALL">All CLFs</option>';
   clfs.forEach(c => {
     const opt = document.createElement("option");
@@ -1113,6 +1140,7 @@ function populateClfFilter() {
     sel.appendChild(opt);
   });
   if (clfs.includes(current)) sel.value = current;
+  else sel.value = "ALL";
 }
 
 function getFixedTargetForKpi_(cadreCode, kpiId) {
@@ -1471,16 +1499,20 @@ function exportReportsToExcel() {
   showAlert("globalAlert", currentLang === "en" ? "Excel (.csv) file downloaded!" : "Excel (.csv) फ़ाइल डाउनलोड हो गई है!", "success");
 }
 
+let selectedGradeFilter = "ALL";
+
 function renderDashboard() {
   const mFilter = document.getElementById("filterMonth").value;
   const bFilter = document.getElementById("filterBlock").value;
+  populateClfFilter();
   const clfEl = document.getElementById("filterClf");
   const clfFilter = clfEl ? clfEl.value : "ALL";
   const cFilter = document.getElementById("filterCadre").value;
 
   const bcEl = document.getElementById("drillBreadcrumb");
   if (bcEl) {
-    bcEl.textContent = `District Surguja → ${bFilter === "ALL" ? "All Blocks" : bFilter} → ${clfFilter === "ALL" ? "All CLFs" : clfFilter} → ${cFilter === "ALL" ? "All Cadres" : cFilter}`;
+    const gradeTag = selectedGradeFilter !== "ALL" ? ` → Grade ${selectedGradeFilter}` : "";
+    bcEl.textContent = `District Surguja → ${bFilter === "ALL" ? "All Blocks" : bFilter} → ${clfFilter === "ALL" ? "All CLFs" : clfFilter} → ${cFilter === "ALL" ? "All Cadres" : cFilter}${gradeTag}`;
   }
 
   const filtered = allReports.filter(r => {
@@ -1488,6 +1520,7 @@ function renderDashboard() {
     if (bFilter !== "ALL" && r.block !== bFilter) return false;
     if (clfFilter !== "ALL" && r.clf !== clfFilter) return false;
     if (cFilter !== "ALL" && r.cadreType !== cFilter) return false;
+    if (selectedGradeFilter !== "ALL" && String(r.grade || "").toUpperCase() !== selectedGradeFilter) return false;
     return true;
   });
 
@@ -1525,7 +1558,7 @@ function renderReportsTable(list) {
     return;
   }
 
-  const isAbsAdmin = !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active));
+  const isAbsAdmin = !!(currentUser && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role));
   const canReview = ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
 
   list.forEach(r => {
@@ -1604,9 +1637,16 @@ function renderCharts(list) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      onClick: (evt, elems) => {
-        if (elems && elems.length > 0) {
-          const idx = elems[0].index;
+      interaction: { mode: "index", intersect: false },
+      onHover: (evt, elems) => {
+        if (evt && evt.native && evt.native.target) {
+          evt.native.target.style.cursor = (elems && elems.length) ? "pointer" : "default";
+        }
+      },
+      onClick: (evt, elems, chart) => {
+        const pts = (elems && elems.length) ? elems : (chart ? chart.getElementsAtEventForMode(evt, "index", { intersect: false }, true) : []);
+        if (pts && pts.length > 0) {
+          const idx = pts[0].index;
           const clickedBlock = SURGUJA_BLOCKS[idx];
           if (clickedBlock) {
             const bSel = document.getElementById("filterBlock");
@@ -1644,9 +1684,16 @@ function renderCharts(list) {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        onClick: (evt, elems) => {
-          if (elems && elems.length > 0) {
-            const clickedCadre = cadreCodes[elems[0].index];
+        interaction: { mode: "index", intersect: false },
+        onHover: (evt, elems) => {
+          if (evt && evt.native && evt.native.target) {
+            evt.native.target.style.cursor = (elems && elems.length) ? "pointer" : "default";
+          }
+        },
+        onClick: (evt, elems, chart) => {
+          const pts = (elems && elems.length) ? elems : (chart ? chart.getElementsAtEventForMode(evt, "index", { intersect: false }, true) : []);
+          if (pts && pts.length > 0) {
+            const clickedCadre = cadreCodes[pts[0].index];
             const cSel = document.getElementById("filterCadre");
             cSel.value = (cSel.value === clickedCadre) ? "ALL" : clickedCadre;
             renderDashboard();
@@ -1686,6 +1733,14 @@ function renderCharts(list) {
       maintainAspectRatio: false,
       cutout: "62%",
       radius: "82%",
+      onClick: (evt, elems) => {
+        if (totalGrades > 0 && elems && elems.length > 0) {
+          const gradeMap = ["A", "B", "C", "D"];
+          const clickedGrade = gradeMap[elems[0].index] || "ALL";
+          selectedGradeFilter = (selectedGradeFilter === clickedGrade) ? "ALL" : clickedGrade;
+          renderDashboard();
+        }
+      },
       plugins: {
         legend: { position: "top", labels: { color: textColor, boxWidth: 14, font: { size: 11 } } }
       }
@@ -2057,10 +2112,11 @@ let dmmuSubSettings = (() => {
 
 function applyDmmuSettingsAuthority_() {
   const isRealDev = !!(realAuthenticatedUser && realAuthenticatedUser.role === "DEVELOPER");
-  const isDmmuOrCeo = !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active));
+  const isViewingAsDev = !!(currentUser && currentUser.role === "DEVELOPER");
+  const isDmmuOrCeo = !!(currentUser && ["DMMU", "ZILLA_CEO"].includes(currentUser.role));
 
-  const authBox = document.getElementById("devDmmuSettingsAuthorityBox");
-  if (authBox) authBox.classList.toggle("hidden", !isRealDev);
+  const authCard = document.getElementById("devAuthoritySettingsCard");
+  if (authCard) authCard.classList.toggle("hidden", !(isRealDev && isViewingAsDev));
 
   const mapBtns = [
     ["btnAuthDmmuSys", dmmuSubSettings.sys],
@@ -3003,7 +3059,7 @@ function openReportForEditOrReview(reportId) {
   document.getElementById("formReviewerRemarks").value = rep.clfRemarks || rep.voRemarks || "";
   document.getElementById("formHonorarium").value = rep.honorarium || 0;
 
-  const isAbsAdmin = !!(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active));
+  const isAbsAdmin = !!(currentUser && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role));
   const isCadreUser = currentUser && currentUser.role === "CADRE";
   const isReviewed = rep.voStatus === "VERIFIED" || rep.clfStatus === "APPROVED" || rep.bmmuStatus === "VERIFIED" || rep.dmmuStatus === "APPROVED";
   const gWrap = document.getElementById("gradeFieldWrap");
@@ -4043,6 +4099,7 @@ function applyLanguageUI() {
 }
 
 function clearAllFilters() {
+  selectedGradeFilter = "ALL";
   document.getElementById("filterMonth").value = "ALL";
   document.getElementById("filterBlock").value = "ALL";
   if (document.getElementById("filterClf")) document.getElementById("filterClf").value = "ALL";
