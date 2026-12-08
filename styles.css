@@ -822,7 +822,7 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
   .kpi-responsive-list:not(.force-table-mode) tbody tr[data-kpi-id] td:nth-child(7) { grid-column: 1 / -1; border: none; border-top: 1px dashed var(--border); padding: 0.6rem 0 0 0; }
   .mobile-card-table tbody tr { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 0.85rem; margin-bottom: 0.75rem; }
   .mobile-card-table tbody td { display: flex; justify-content: space-between; align-items: center; border: none; border-bottom: 1px solid var(--surface-2); padding: 0.35rem 0; text-align: right; gap: 0.5rem; }
-  .mobile-card-table tbody td:last-child { border-bottom: none; padding-top: 0.55rem; justify-content: flex-end; }
+  .mobile-card-table tbody td:last-child { border-bottom: none; padding-top: 0.55rem; flex-wrap: wrap !important; justify-content: space-between !important; gap: 0.45rem !important; }
   .mobile-card-table tbody td::before { content: attr(data-col-label); font-size: 0.74rem; font-weight: 700; color: var(--text-muted); text-align: left; }
 }
 

@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v76";
+const PORTAL_BUILD_VERSION = "v77";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -122,42 +122,91 @@ function updateSubmitterBanner_(rep) {
 
 let kpiMandatoryPolicy = (() => {
   try {
-    const p = JSON.parse(localStorage.getItem("bihaan_kpi_mandatory_policy") || '{"requireAchievement":false,"requirePhoto":false,"perKpi":{}}');
-    if (!p.perKpi || typeof p.perKpi !== "object") p.perKpi = {};
-    return p;
-  } catch (e) {
-    return { requireAchievement: false, requirePhoto: false, perKpi: {} };
-  }
+    const raw = localStorage.getItem("bihaan_kpi_mandatory_policy_v77");
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (!p.perKpi || typeof p.perKpi !== "object") p.perKpi = {};
+      if (typeof p.fillRuleEnabled !== "boolean") p.fillRuleEnabled = true;
+      if (typeof p.photoRuleEnabled !== "boolean") p.photoRuleEnabled = true;
+      if (typeof p.requireAchievement !== "boolean") p.requireAchievement = true;
+      if (typeof p.requirePhoto !== "boolean") p.requirePhoto = true;
+      return p;
+    }
+  } catch (e) {}
+  return {
+    fillRuleEnabled: true,
+    photoRuleEnabled: true,
+    requireAchievement: true,
+    requirePhoto: true,
+    perKpi: {}
+  };
 })();
+
+function saveKpiPolicyLocal_() {
+  localStorage.setItem("bihaan_kpi_mandatory_policy_v77", JSON.stringify(kpiMandatoryPolicy));
+  apiRequest({ action: "saveSystemPolicy", kpiMandatoryPolicy }).catch(() => {});
+}
 
 function getKpiRowRules_(tr) {
   const code = (document.getElementById("formCadreType") && document.getElementById("formCadreType").value) || "PRP";
   const kpiId = tr ? String(tr.dataset.kpiId || "") : "";
   const override = (kpiMandatoryPolicy.perKpi && kpiMandatoryPolicy.perKpi[code + ":" + kpiId]) || {};
-  const reqAch = (typeof override.reqAch === "boolean") ? override.reqAch : !!kpiMandatoryPolicy.requireAchievement;
-  const reqPhoto = (typeof override.reqPhoto === "boolean") ? override.reqPhoto : !!kpiMandatoryPolicy.requirePhoto;
-  return { reqAch, reqPhoto };
-}
-
-function saveKpiPolicyLocal_() {
-  localStorage.setItem("bihaan_kpi_mandatory_policy", JSON.stringify(kpiMandatoryPolicy));
-  apiRequest({ action: "saveSystemPolicy", kpiMandatoryPolicy }).catch(() => {});
+  const rawAch = (typeof override.reqAch === "boolean") ? override.reqAch : !!kpiMandatoryPolicy.requireAchievement;
+  const rawPhoto = (typeof override.reqPhoto === "boolean") ? override.reqPhoto : !!kpiMandatoryPolicy.requirePhoto;
+  return {
+    fillEnabled: !!kpiMandatoryPolicy.fillRuleEnabled,
+    photoEnabled: !!kpiMandatoryPolicy.photoRuleEnabled,
+    reqAch: kpiMandatoryPolicy.fillRuleEnabled ? rawAch : false,
+    reqPhoto: kpiMandatoryPolicy.photoRuleEnabled ? rawPhoto : false
+  };
 }
 
 async function toggleKpiMandatoryRule_(ruleKey) {
   if (!currentUser || !currentUser.isAbsoluteAdmin) return;
-  kpiMandatoryPolicy[ruleKey] = !kpiMandatoryPolicy[ruleKey];
+  if (ruleKey === "requireAchievement") {
+    kpiMandatoryPolicy.fillRuleEnabled = !kpiMandatoryPolicy.fillRuleEnabled;
+    if (kpiMandatoryPolicy.fillRuleEnabled) {
+      kpiMandatoryPolicy.requireAchievement = true;
+    }
+  } else if (ruleKey === "requirePhoto") {
+    kpiMandatoryPolicy.photoRuleEnabled = !kpiMandatoryPolicy.photoRuleEnabled;
+    if (kpiMandatoryPolicy.photoRuleEnabled) {
+      kpiMandatoryPolicy.requirePhoto = true;
+    }
+  }
   saveKpiPolicyLocal_();
   syncKpiPolicyBar_();
   refreshAllKpiRowBadges_();
-  showAlert("globalAlert", currentLang === "en" ? "KPI mandatory rule updated." : "KPI अनिवार्य नियम अपडेट किया गया।", "success");
+  showAlert("globalAlert", currentLang === "en" ? "KPI mandatory option availability updated." : "KPI अनिवार्य विकल्प उपलब्धता अपडेट की गई।", "success");
 }
 
 function setAllKpiMandatory_(kind, val) {
   if (!currentUser || !currentUser.isAbsoluteAdmin) return;
   const code = (document.getElementById("formCadreType") && document.getElementById("formCadreType").value) || "PRP";
-  if (kind === "ach") kpiMandatoryPolicy.requireAchievement = !!val;
-  if (kind === "photo") kpiMandatoryPolicy.requirePhoto = !!val;
+  if (kind === "ach") {
+    kpiMandatoryPolicy.fillRuleEnabled = true;
+    kpiMandatoryPolicy.requireAchievement = !!val;
+  }
+  if (kind === "photo") {
+    kpiMandatoryPolicy.photoRuleEnabled = true;
+    kpiMandatoryPolicy.requirePhoto = !!val;
+  }
+  const allCodes = Object.keys(typeof CADRE_SCHEMAS !== "undefined" ? CADRE_SCHEMAS : { [code]: {} });
+  if (!allCodes.includes(code)) allCodes.push(code);
+  allCodes.forEach(cCode => {
+    const sch = CADRE_SCHEMAS[cCode];
+    if (sch && Array.isArray(sch.sections)) {
+      sch.sections.forEach(sec => {
+        (sec.kpis || []).forEach(k => {
+          const kKey = cCode + ":" + String(k.id);
+          const prev = kpiMandatoryPolicy.perKpi[kKey] || {};
+          if (kind === "ach") prev.reqAch = !!val;
+          if (kind === "photo") prev.reqPhoto = !!val;
+          kpiMandatoryPolicy.perKpi[kKey] = prev;
+        });
+      });
+    }
+  });
   document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]").forEach(tr => {
     const id = String(tr.dataset.kpiId);
     const key = code + ":" + id;
@@ -178,11 +227,13 @@ function toggleSingleKpiRule_(btnEl, kind) {
   if (!tr) return;
   const code = (document.getElementById("formCadreType") && document.getElementById("formCadreType").value) || "PRP";
   const key = code + ":" + String(tr.dataset.kpiId);
-  const cur = getKpiRowRules_(tr);
-  const nextVal = kind === "ach" ? !cur.reqAch : !cur.reqPhoto;
+  const override = (kpiMandatoryPolicy.perKpi && kpiMandatoryPolicy.perKpi[key]) || {};
+  const curAch = (typeof override.reqAch === "boolean") ? override.reqAch : !!kpiMandatoryPolicy.requireAchievement;
+  const curPhoto = (typeof override.reqPhoto === "boolean") ? override.reqPhoto : !!kpiMandatoryPolicy.requirePhoto;
+  const nextVal = kind === "ach" ? !curAch : !curPhoto;
   kpiMandatoryPolicy.perKpi[key] = {
-    reqAch: kind === "ach" ? nextVal : cur.reqAch,
-    reqPhoto: kind === "photo" ? nextVal : cur.reqPhoto
+    reqAch: kind === "ach" ? nextVal : curAch,
+    reqPhoto: kind === "photo" ? nextVal : curPhoto
   };
   saveKpiPolicyLocal_();
   refreshSingleKpiRowBadge_(tr);
@@ -190,16 +241,23 @@ function toggleSingleKpiRule_(btnEl, kind) {
 
 function refreshSingleKpiRowBadge_(tr) {
   if (!tr) return;
-  const r = getKpiRowRules_(tr);
+  const code = (document.getElementById("formCadreType") && document.getElementById("formCadreType").value) || "PRP";
+  const key = code + ":" + String(tr.dataset.kpiId);
+  const override = (kpiMandatoryPolicy.perKpi && kpiMandatoryPolicy.perKpi[key]) || {};
+  const rawAch = (typeof override.reqAch === "boolean") ? override.reqAch : !!kpiMandatoryPolicy.requireAchievement;
+  const rawPhoto = (typeof override.reqPhoto === "boolean") ? override.reqPhoto : !!kpiMandatoryPolicy.requirePhoto;
+
   const bAch = tr.querySelector(".btn-row-req-ach");
   const bPho = tr.querySelector(".btn-row-req-photo");
   if (bAch) {
-    bAch.className = "kpi-req-pill btn-row-req-ach " + (r.reqAch ? "is-req" : "is-opt");
-    bAch.textContent = r.reqAch ? "★ Fill Req" : "☆ Fill Opt";
+    bAch.classList.toggle("hidden", !kpiMandatoryPolicy.fillRuleEnabled);
+    bAch.className = "kpi-req-pill btn-row-req-ach " + (rawAch ? "is-req" : "is-opt") + (!kpiMandatoryPolicy.fillRuleEnabled ? " hidden" : "");
+    bAch.textContent = rawAch ? "★ Fill Req" : "☆ Fill Opt";
   }
   if (bPho) {
-    bPho.className = "kpi-req-pill btn-row-req-photo " + (r.reqPhoto ? "is-req" : "is-opt");
-    bPho.textContent = r.reqPhoto ? "📷 Photo Req" : "📷 Photo Opt";
+    bPho.classList.toggle("hidden", !kpiMandatoryPolicy.photoRuleEnabled);
+    bPho.className = "kpi-req-pill btn-row-req-photo " + (rawPhoto ? "is-req" : "is-opt") + (!kpiMandatoryPolicy.photoRuleEnabled ? " hidden" : "");
+    bPho.textContent = rawPhoto ? "📷 Photo Req" : "📷 Photo Opt";
   }
 }
 
@@ -215,14 +273,14 @@ function syncKpiPolicyBar_() {
   const bAch = document.getElementById("btnMandAch");
   const bPho = document.getElementById("btnMandPhoto");
   if (bAch) {
-    bAch.classList.toggle("is-on", !!kpiMandatoryPolicy.requireAchievement);
-    bAch.classList.toggle("is-off", !kpiMandatoryPolicy.requireAchievement);
-    bAch.textContent = kpiMandatoryPolicy.requireAchievement ? "● ON" : "● OFF";
+    bAch.classList.toggle("is-on", !!kpiMandatoryPolicy.fillRuleEnabled);
+    bAch.classList.toggle("is-off", !kpiMandatoryPolicy.fillRuleEnabled);
+    bAch.textContent = kpiMandatoryPolicy.fillRuleEnabled ? "● ON" : "● OFF";
   }
   if (bPho) {
-    bPho.classList.toggle("is-on", !!kpiMandatoryPolicy.requirePhoto);
-    bPho.classList.toggle("is-off", !kpiMandatoryPolicy.requirePhoto);
-    bPho.textContent = kpiMandatoryPolicy.requirePhoto ? "● ON" : "● OFF";
+    bPho.classList.toggle("is-on", !!kpiMandatoryPolicy.photoRuleEnabled);
+    bPho.classList.toggle("is-off", !kpiMandatoryPolicy.photoRuleEnabled);
+    bPho.textContent = kpiMandatoryPolicy.photoRuleEnabled ? "● ON" : "● OFF";
   }
 }
 
@@ -1831,7 +1889,7 @@ function buildReportRowHtml_(r, isAbsAdmin, canReview) {
     <td data-col-label="${currentLang === "en" ? "Grade" : "ग्रेड"}"><span class="badge badge-${escHtml(r.grade || 'B')}">${escHtml(r.grade || "-")}</span></td>
     <td data-col-label="${currentLang === "en" ? "Honorarium" : "मानदेय"}">${isCadreView ? "—" : "₹" + Number(r.honorarium || 0).toLocaleString("en-IN")}</td>
     <td data-col-label="${currentLang === "en" ? "Status" : "स्थिति"}">${escHtml(statusText)}</td>
-    <td data-col-label="${currentLang === "en" ? "Action" : "कार्यवाही"}" class="no-print" style="white-space:nowrap;">${actionBtns}</td>
+    <td data-col-label="${currentLang === "en" ? "Action" : "कार्यवाही"}" class="no-print" style="white-space:normal;">${actionBtns}</td>
   `;
 }
 
@@ -1938,7 +1996,7 @@ function renderReportsTable(list) {
       <td data-col-label="${currentLang === "en" ? "Grade" : "ग्रेड"}"><span class="badge badge-${escHtml(r.grade || 'B')}">${escHtml(r.grade || "-")}</span></td>
       <td data-col-label="${currentLang === "en" ? "Honorarium" : "मानदेय"}">${isCadreView ? "—" : "₹" + Number(r.honorarium || 0).toLocaleString("en-IN")}</td>
       <td data-col-label="${currentLang === "en" ? "Status" : "स्थिति"}">${escHtml(statusText)}</td>
-      <td data-col-label="${currentLang === "en" ? "Action" : "कार्यवाही"}" class="no-print" style="white-space:nowrap;">${actionBtns}</td>
+      <td data-col-label="${currentLang === "en" ? "Action" : "कार्यवाही"}" class="no-print" style="white-space:normal;">${actionBtns}</td>
     `;
     tbody.appendChild(tr);
   });
@@ -2343,8 +2401,8 @@ function buildDynamicKpiForm(existingData = null) {
             </label>` : ""}
             <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="saveIndividualKpiRow(this)">✓ ${saveRowBtnTxt}</button>
             ${(currentUser && currentUser.isAbsoluteAdmin) ? `
-              <button type="button" class="kpi-req-pill btn-row-req-ach ${getKpiRowRules_(tr).reqAch ? 'is-req' : 'is-opt'}" onclick="toggleSingleKpiRule_(this, 'ach')">${getKpiRowRules_(tr).reqAch ? '★ Fill Req' : '☆ Fill Opt'}</button>
-              <button type="button" class="kpi-req-pill btn-row-req-photo ${getKpiRowRules_(tr).reqPhoto ? 'is-req' : 'is-opt'}" onclick="toggleSingleKpiRule_(this, 'photo')">${getKpiRowRules_(tr).reqPhoto ? '📷 Photo Req' : '📷 Photo Opt'}</button>
+              <button type="button" class="kpi-req-pill btn-row-req-ach ${getKpiRowRules_(tr).reqAch ? 'is-req' : 'is-opt'}${!kpiMandatoryPolicy.fillRuleEnabled ? ' hidden' : ''}" onclick="toggleSingleKpiRule_(this, 'ach')">${getKpiRowRules_(tr).reqAch ? '★ Fill Req' : '☆ Fill Opt'}</button>
+              <button type="button" class="kpi-req-pill btn-row-req-photo ${getKpiRowRules_(tr).reqPhoto ? 'is-req' : 'is-opt'}${!kpiMandatoryPolicy.photoRuleEnabled ? ' hidden' : ''}" onclick="toggleSingleKpiRule_(this, 'photo')">${getKpiRowRules_(tr).reqPhoto ? '📷 Photo Req' : '📷 Photo Opt'}</button>
               <button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px; font-size:0.7rem;" onclick="editKpiRowText_(this)">✏️ Edit KPI</button>
               <button type="button" class="btn btn-danger btn-sm" style="padding:4px 7px; font-size:0.7rem;" onclick="deleteKpiRow_(this)">🗑️ Del KPI</button>
             ` : ""}
