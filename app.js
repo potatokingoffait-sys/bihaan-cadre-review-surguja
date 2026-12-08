@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v82";
+const PORTAL_BUILD_VERSION = "v84";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -391,7 +391,7 @@ function addCustomKpiRow() {
   const nextId = existingRows.length + 1;
   const code = document.getElementById("formCadreType").value;
   const schema = CADRE_SCHEMAS[code];
-  const isCadreFormView = currentUser && currentUser.role === "CADRE";
+  const showScoreCols = isCurrentUserDmmuOrAbove_();
   const canScore = currentUser && ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
   const statusPlaceholder = currentLang === "en" ? "Completed / In Progress" : "पूर्ण / प्रगतिशील";
 
@@ -412,8 +412,8 @@ function addCustomKpiRow() {
     <td>${escHtml(kpiLabel.trim())}</td>
     <td><input type="text" class="kpi-target" value="" oninput="calcRowPct(this)" ${(currentUser && currentUser.isAbsoluteAdmin) ? 'style="padding:4px;"' : 'readonly tabindex="-1" style="padding:4px; background:var(--surface-2); pointer-events:none;"'} /></td>
     <td><input type="text" class="kpi-achieved" value="" oninput="calcRowPct(this)" style="padding:4px;" /></td>
-    <td><input type="text" class="kpi-pct" readonly tabindex="-1" value="" style="padding:4px; background:var(--surface-2); pointer-events:none; cursor:default;" /></td>
-    <td class="${isCadreFormView ? 'hidden' : ''}">${marksCell}</td>
+    <td class="${showScoreCols ? '' : 'hidden'}"><input type="text" class="kpi-pct" readonly tabindex="-1" value="" style="padding:4px; background:var(--surface-2); pointer-events:none; cursor:default;" /></td>
+    <td class="${showScoreCols ? '' : 'hidden'}">${marksCell}</td>
     <td>
       <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:4px;">Photo / Register</div>
       <div style="display:flex; gap:4px; flex-wrap:wrap;">
@@ -2478,9 +2478,11 @@ function buildDynamicKpiForm(existingData = null) {
   document.getElementById("formHierarchyNote").textContent = currentLang === "en"
     ? `Review Flow: ${schema.hierarchy}`
     : `समीक्षा प्रवाह: ${schema.hierarchy}`;
-  const isCadreFormView = currentUser && currentUser.role === "CADRE";
+  const showScoreCols = isCurrentUserDmmuOrAbove_();
+  const pctTh = document.getElementById("kpiPctColHeader");
   const marksTh = document.getElementById("kpiMarksColHeader");
-  marksTh.classList.toggle("hidden", isCadreFormView);
+  if (pctTh) pctTh.classList.toggle("hidden", !showScoreCols);
+  if (marksTh) marksTh.classList.toggle("hidden", !showScoreCols);
   marksTh.textContent = schema.hasScoring
     ? (currentLang === "en" ? "Marks (/Max)" : "प्राप्तांक")
     : (currentLang === "en" ? "Status" : "स्थिति");
@@ -2497,7 +2499,7 @@ function buildDynamicKpiForm(existingData = null) {
   schema.sections.forEach(sec => {
     const secRow = document.createElement("tr");
     const marksTag = sec.maxMarks ? (currentLang === "en" ? ` — [${sec.maxMarks} Marks]` : ` — [कुल ${sec.maxMarks} अंक]`) : "";
-    secRow.innerHTML = `<td colspan="${isCadreFormView ? 6 : 7}" style="background:var(--primary-soft); color:var(--primary); font-weight:700;">${escHtml(localizeSchemaText_(sec.name))}${marksTag}</td>`;
+    secRow.innerHTML = `<td colspan="${showScoreCols ? 7 : 5}" style="background:var(--primary-soft); color:var(--primary); font-weight:700;">${escHtml(localizeSchemaText_(sec.name))}${marksTag}</td>`;
     tbody.appendChild(secRow);
 
     sec.kpis.forEach(kpi => {
@@ -2563,8 +2565,8 @@ function buildDynamicKpiForm(existingData = null) {
         <td data-lbl-target="${escHtml(lblTarget)}"><input type="text" class="kpi-target" value="${escHtml(targetVal)}" oninput="calcRowPct(this); saveIndividualKpiRow(this);"
           ${(currentUser && currentUser.isAbsoluteAdmin) ? 'style="padding:5px;"' : 'readonly tabindex="-1" style="padding:5px; background:var(--surface-2); pointer-events:none; cursor:default;"'} /></td>
         <td data-lbl-achieved="${escHtml(lblAchieved)}"><input type="text" class="kpi-achieved" value="${escHtml(achievedVal)}" oninput="calcRowPct(this); saveIndividualKpiRow(this);" style="padding:5px;" /></td>
-        <td data-lbl-pct="${escHtml(lblPct)}"><input type="text" class="kpi-pct" readonly tabindex="-1" value="${escHtml(pctVal)}" style="padding:5px; background:var(--surface-2); pointer-events:none; cursor:default;" /></td>
-        <td data-lbl-marks="${escHtml(lblMarks)}" class="${isCadreFormView ? 'hidden' : ''}">${marksCell}</td>
+        <td data-lbl-pct="${escHtml(lblPct)}" class="${showScoreCols ? '' : 'hidden'}"><input type="text" class="kpi-pct" readonly tabindex="-1" value="${escHtml(pctVal)}" style="padding:5px; background:var(--surface-2); pointer-events:none; cursor:default;" /></td>
+        <td data-lbl-marks="${escHtml(lblMarks)}" class="${showScoreCols ? '' : 'hidden'}">${marksCell}</td>
         <td>
           <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:5px;">${escHtml(localizeSchemaText_(kpi.evidence))}</div>
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
@@ -3399,40 +3401,69 @@ function cadenceToMonthlyUnits_(text) {
 }
 
 function interpretKpiLocalAI_(kpiText, tRaw, aRaw) {
+  const kStr = String(kpiText || "").trim();
+  const kLower = kStr.toLowerCase();
   const tStr = String(tRaw || "").trim();
   const aStr = String(aRaw || "").trim();
   if (!aStr) return { pct: "", ratio: NaN, statusLabel: "" };
 
   const aLower = aStr.toLowerCase();
   const tLower = tStr.toLowerCase();
-  const isDeadlineTarget = /तारीख|दिनांक|तक|by |before|deadline|date/i.test(tStr) || /तारीख|दिनांक|तक/i.test(kpiText || "");
-  const tNum = extractNum_(tStr);
-  const aNum = extractNum_(aStr);
-  const hasNumericQuantityTarget = !isNaN(tNum) && tNum > 0 && !isDeadlineTarget && /^\d+(\.\d+)?(\s*[a-zA-Zऀ-ॿ]+)?$/.test(tStr);
 
-  // 0. Explicit percentage entered directly in achievement (e.g. "85%" or "100%")
-  const pctDirectMatch = aStr.match(/^(\d+(?:\.\d+)?)\s*%$/);
-  if (pctDirectMatch) {
-    const pVal = Math.min(100, Math.max(0, parseFloat(pctDirectMatch[1])));
-    const ratio = pVal / 100;
-    return {
-      pct: (Math.floor(pVal * 10) / 10) + "%",
-      ratio: ratio,
-      statusLabel: pVal >= 100 ? (currentLang === "en" ? "Completed" : "पूर्ण") : (pVal > 0 ? (currentLang === "en" ? "In Progress" : "प्रगतिशील") : (currentLang === "en" ? "Pending" : "लंबित"))
-    };
-  }
-
-  // 1. Negative / Zero / Not Done keywords
+  // 1. Explicit Negative / Zero / Pending inputs -> 0%
   if (/^(0|0\.0|no|nil|none|na|n\/a|not done|pending|zero|नहीं|अपूर्ण|लंबित|शून्य)$/i.test(aLower)) {
     return { pct: "0%", ratio: 0, statusLabel: currentLang === "en" ? "Pending" : "लंबित" };
   }
 
-  // 2. Partial / In-Progress qualitative keywords
-  if (/^(partial|in progress|ongoing|average|fair|started|आंशिक|प्रगतिशील|चालू)$/i.test(aLower)) {
-    return { pct: "60%", ratio: 0.6, statusLabel: currentLang === "en" ? "In Progress" : "प्रगतिशील" };
+  // Reject random keyboard mash / gibberish (e.g., "asdf", "xxxx", "123456789", single random consonant)
+  if (/^(.)\1{2,}$/.test(aLower) || (/^[a-z]{4,}$/i.test(aStr) && !/[aeiou]/i.test(aStr))) {
+    return { pct: "0%", ratio: 0, statusLabel: currentLang === "en" ? "Invalid Input" : "अमान्य प्रविष्टि" };
   }
 
-  // 3. Frequency / cadence comparison (e.g., "मासिक" vs "साप्ताहिक")
+  const isDeadlineTarget = /तारीख|दिनांक|तक|by\s+\d+|before|deadline|date/i.test(tStr) || /तारीख|दिनांक|तक|by the \d+/i.test(kStr);
+  const isEventOrQualTarget = /^(annual|yearly|monthly|weekly|fortnightly|daily|mandatory|regular|वार्षिक|मासिक|साप्ताहिक|पाक्षिक|दैनिक|अनिवार्य|नियमित)$/i.test(tStr);
+  const isEventKpi = /agm|general body|आमसभा|audit|अंकेक्षण|financial rules|वित्तीय नियमावली|record|रिकॉर्ड/i.test(kStr);
+  const tNum = extractNum_(tStr);
+  const aNum = extractNum_(aStr);
+  const isPureNumberInput = /^[-+]?\d+(?:\.\d+)?$/.test(aStr);
+
+  // Extract percentage benchmark mentioned inside KPI text if any (e.g., "80% 'A' grade", "95%+ recovery", "100% repayment")
+  const kpiPctMatch = kStr.match(/(\d{2,3})\s*%/);
+  const kpiBenchmarkPct = kpiPctMatch ? parseFloat(kpiPctMatch[1]) : NaN;
+
+  // 2. Explicit percentage entered by user (e.g., "75%")
+  const pctDirectMatch = aStr.match(/^(\d+(?:\.\d+)?)\s*%$/);
+  if (pctDirectMatch) {
+    const enteredPct = Math.max(0, parseFloat(pctDirectMatch[1]));
+    if (enteredPct > 100) {
+      return { pct: "0%", ratio: 0, statusLabel: currentLang === "en" ? "Invalid (>100%)" : "अमान्य (>100%)" };
+    }
+    const denom = (!isNaN(kpiBenchmarkPct) && kpiBenchmarkPct > 0) ? kpiBenchmarkPct : 100;
+    const ratio = Math.min(1, enteredPct / denom);
+    const dispPct = Math.floor(ratio * 1000) / 10;
+    return {
+      pct: dispPct + "%",
+      ratio: ratio,
+      statusLabel: ratio >= 1 ? (currentLang === "en" ? "Completed" : "पूर्ण") : (currentLang === "en" ? "In Progress" : "प्रगतिशील")
+    };
+  }
+
+  // 3. Deadline / "By 10th of Month" targets
+  if (isDeadlineTarget) {
+    const deadlineDay = !isNaN(tNum) ? tNum : (extractNum_(kStr) || 10);
+    if (!isNaN(aNum)) {
+      if (aNum < 1 || aNum > 31) {
+        return { pct: "0%", ratio: 0, statusLabel: currentLang === "en" ? "Invalid Date" : "अमान्य दिनांक" };
+      }
+      if (aNum <= deadlineDay) {
+        return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "On Time" : "समय पर पूर्ण" };
+      }
+      const delayedRatio = Math.max(0.2, Math.min(1, deadlineDay / aNum));
+      return { pct: (Math.floor(delayedRatio * 1000) / 10) + "%", ratio: delayedRatio, statusLabel: currentLang === "en" ? "Delayed" : "विलंबित" };
+    }
+  }
+
+  // 4. Frequency / Cadence comparison (e.g., Target = "Monthly", Achievement = "Weekly" or "Monthly")
   const tCad = cadenceToMonthlyUnits_(tStr);
   const aCad = cadenceToMonthlyUnits_(aStr);
   if (!isNaN(tCad) && !isNaN(aCad) && tCad > 0) {
@@ -3444,56 +3475,85 @@ function interpretKpiLocalAI_(kpiText, tRaw, aRaw) {
     };
   }
 
-  // 4. Deadline / "by Xth" date targets (e.g., "10 तारीख तक" with achieved "9 TH" or "9")
-  if (isDeadlineTarget && !isNaN(tNum) && tNum > 0 && !isNaN(aNum) && aNum > 0) {
-    if (aNum <= tNum) {
-      return {
-        pct: "100%",
-        ratio: 1,
-        statusLabel: currentLang === "en" ? "On Time" : "समय पर पूर्ण"
-      };
-    } else {
-      const delayedRatio = Math.max(0.1, Math.min(1, tNum / aNum));
-      return {
-        pct: (Math.floor(delayedRatio * 1000) / 10) + "%",
-        ratio: delayedRatio,
-        statusLabel: currentLang === "en" ? "Delayed" : "विलंबित"
-      };
+  // 5. Qualitative / Frequency Target (e.g., "Annual", "Monthly", "Mandatory", "Regular")
+  if (isEventOrQualTarget || isEventKpi) {
+    // Entering a random large number like "100" for an Annual AGM or Monthly rule is a mismatch!
+    if (isPureNumberInput) {
+      if (aNum === 1 && !/mandatory|regular|अनिवार्य|नियमित/i.test(tStr)) {
+        return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "Completed" : "पूर्ण" };
+      }
+      return { pct: "0%", ratio: 0, statusLabel: currentLang === "en" ? "Mismatch (Needs Text)" : "अमान्य संख्या" };
     }
+    if (/^(partial|in progress|ongoing|average|fair|started|आंशिक|प्रगतिशील|चालू)$/i.test(aLower)) {
+      return { pct: "50%", ratio: 0.5, statusLabel: currentLang === "en" ? "Partial" : "आंशिक" };
+    }
+    if (/^(good|ok|okay|yes|done|fine|अच्छा|हाँ|हा|ठीक)$/i.test(aLower)) {
+      return { pct: "60%", ratio: 0.6, statusLabel: currentLang === "en" ? "Brief Confirmation" : "संक्षिप्त पुष्टि" };
+    }
+    if (/^(completed|complete|achieved|verified|conducted|complied|excellent|पूर्ण|संपन्न|हो गया|अनुपालित|उत्कृष्ट)$/i.test(aLower)) {
+      return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "Completed" : "पूर्ण" };
+    }
+    // Check if descriptive text shares meaningful context with the KPI (e.g., "AGM conducted", "Audit done", "Ledger updated")
+    const kpiWords = kLower.replace(/[^a-z0-9\u0900-\u097F\s]/g, " ").split(/\s+/).filter(w => w.length >= 3);
+    const achWords = aLower.replace(/[^a-z0-9\u0900-\u097F\s]/g, " ").split(/\s+/).filter(w => w.length >= 2);
+    const hasRelevantTerm = achWords.some(w => kpiWords.includes(w)) || /conducted|completed|done|held|updated|verified|approved|submitted|meeting|quorum|audit|agm|ledger|register|पूर्ण|आयोजित|सत्यापित|अद्यतन|बैठक|पंजी/i.test(aLower);
+    if (hasRelevantTerm && achWords.length >= 2) {
+      return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "Verified" : "सत्यापित" };
+    }
+    if (achWords.length >= 2) {
+      return { pct: "70%", ratio: 0.7, statusLabel: currentLang === "en" ? "Recorded" : "दर्ज" };
+    }
+    return { pct: "40%", ratio: 0.4, statusLabel: currentLang === "en" ? "Needs Detail" : "विवरण अपूर्ण" };
   }
 
-  // 5. Standard numeric target vs numeric achievement
-  if (!isNaN(tNum) && tNum > 0 && !isNaN(aNum)) {
-    const exactPct = Math.floor((aNum / tNum) * 1000) / 10;
-    const ratio = Math.min(1, Math.max(0, aNum / tNum));
+  // 6. Numeric Set Target vs Numeric Achievement (e.g., Target = "50", Achievement = "20" -> 40%)
+  if (!isNaN(tNum) && tNum > 0) {
+    if (!isNaN(aNum) && aNum >= 0) {
+      const exactPct = Math.floor((aNum / tNum) * 1000) / 10;
+      const ratio = Math.min(1, Math.max(0, aNum / tNum));
+      return {
+        pct: Math.min(100, exactPct) + "%",
+        ratio: ratio,
+        statusLabel: aNum >= tNum ? (currentLang === "en" ? "Completed" : "पूर्ण") : (currentLang === "en" ? "In Progress" : "प्रगतिशील")
+      };
+    }
+    // Numeric target exists, but user typed non-numeric text without any count
+    if (/^(completed|complete|done|पूर्ण|संपन्न)$/i.test(aLower)) {
+      return { pct: "80%", ratio: 0.8, statusLabel: currentLang === "en" ? "Unquantified" : "संख्या रहित" };
+    }
+    return { pct: "0%", ratio: 0, statusLabel: currentLang === "en" ? "Enter Number" : "संख्या दर्ज करें" };
+  }
+
+  // 7. NO Set Target (`tStr === ""`) on a Quantitative / Percentage KPI:
+  //    Never blindly award 100% to an arbitrary number when no target has been set!
+  if (!isNaN(kpiBenchmarkPct) && kpiBenchmarkPct > 0 && !isNaN(aNum)) {
+    // KPI itself specifies a % benchmark (e.g., "at least 80% 'A' grade")
+    const bounded = Math.min(100, Math.max(0, aNum));
+    const ratio = Math.min(1, bounded / kpiBenchmarkPct);
     return {
-      pct: exactPct + "%",
+      pct: (Math.floor(ratio * 1000) / 10) + "%",
       ratio: ratio,
-      statusLabel: aNum >= tNum ? (currentLang === "en" ? "Completed" : "पूर्ण") : (currentLang === "en" ? "In Progress" : "प्रगतिशील")
+      statusLabel: ratio >= 1 ? (currentLang === "en" ? "Benchmark Met" : "मानक पूर्ण") : (currentLang === "en" ? "Below Benchmark" : "मानक से कम")
     };
   }
 
-  // 6. Target is empty or qualitative (e.g. "01 बैठक", "मासिक", "अनिवार्य", "नियमित", "वार्षिक", or blank)
-  //    and user entered a positive number (e.g. "1", "5", "12") or affirmative/descriptive text ("yes", "good", "done", "completed", etc.)
-  if (!hasNumericQuantityTarget) {
-    if (!isNaN(aNum) && aNum > 0) {
-      return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "Completed" : "पूर्ण" };
-    }
-    if (/^(good|satisfactory|well|अच्छा|संतोषजनक)$/i.test(aLower)) {
-      return { pct: "90%", ratio: 0.9, statusLabel: currentLang === "en" ? "Good" : "अच्छा" };
-    }
-    if (/^(excellent|very good|outstanding|उत्कृष्ट|बहुत अच्छा)$/i.test(aLower)) {
-      return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "Excellent" : "उत्कृष्ट" };
-    }
-    if (/^(completed|complete|done|yes|ok|okay|achieved|verified|पूर्ण|संपन्न|हो गया|हाँ|हा|सही)$/i.test(aLower) || (tLower && aLower === tLower)) {
-      return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "Completed" : "पूर्ण" };
-    }
-    if (aStr.length >= 2) {
-      return { pct: "85%", ratio: 0.85, statusLabel: currentLang === "en" ? "Recorded" : "दर्ज" };
-    }
+  if (!isNaN(aNum) && aNum > 0) {
+    // Target is blank on a count-based KPI -> give 50% provisional credit until DMMU/BPM fixes the target
+    return {
+      pct: "50%",
+      ratio: 0.5,
+      statusLabel: currentLang === "en" ? "Target Not Set (50%)" : "लक्ष्य अप्राप्त (50%)"
+    };
   }
 
-  return { pct: "", ratio: NaN, statusLabel: "" };
+  if (/^(completed|complete|done|पूर्ण|संपन्न)$/i.test(aLower)) {
+    return { pct: "75%", ratio: 0.75, statusLabel: currentLang === "en" ? "Completed" : "पूर्ण" };
+  }
+  if (/^(good|yes|ok|okay|partial|in progress|अच्छा|हाँ|आंशिक)$/i.test(aLower)) {
+    return { pct: "50%", ratio: 0.5, statusLabel: currentLang === "en" ? "Provisional" : "अस्थायी" };
+  }
+
+  return { pct: "40%", ratio: 0.4, statusLabel: currentLang === "en" ? "Recorded" : "दर्ज" };
 }
 
 function getEffectiveRowMaxMarks_(tr, totalKpiRows) {
