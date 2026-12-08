@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v86";
+const PORTAL_BUILD_VERSION = "v87";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -1179,6 +1179,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
 
   resetReportForm();
   mergeLocalReports_();
+  enforceScoreColumnVisibility_();
   if (!skipSync) await syncData();
   else renderDashboard();
 }
@@ -1289,7 +1290,45 @@ function switchMainTab(tabId, btnEl) {
 }
 
 function isCurrentUserDmmuOrAbove_() {
-  return !!(currentUser && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role));
+  if (!currentUser || !currentUser.role) return false;
+  if (devPreviewState && devPreviewState.active) {
+    return ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(devPreviewState.role);
+  }
+  return ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
+}
+
+function enforceScoreColumnVisibility_() {
+  const showScoreCols = isCurrentUserDmmuOrAbove_();
+  const pctTh = document.getElementById("kpiPctColHeader");
+  const marksTh = document.getElementById("kpiMarksColHeader");
+  if (pctTh) pctTh.classList.toggle("hidden", !showScoreCols);
+  if (marksTh) marksTh.classList.toggle("hidden", !showScoreCols);
+
+  document.querySelectorAll("#dynamicKpiBody tr").forEach(tr => {
+    if (!tr.dataset.kpiId) {
+      const firstTd = tr.querySelector("td");
+      if (firstTd && firstTd.hasAttribute("colspan")) {
+        firstTd.setAttribute("colspan", showScoreCols ? "7" : "5");
+      }
+      return;
+    }
+    const tds = tr.querySelectorAll("td");
+    if (tds.length >= 7) {
+      tds[4].classList.toggle("hidden", !showScoreCols);
+      tds[5].classList.toggle("hidden", !showScoreCols);
+    }
+    tr.querySelectorAll(".kpi-max-marks, .kpi-marks").forEach(inp => {
+      if (!showScoreCols) {
+        inp.setAttribute("readonly", "readonly");
+        inp.setAttribute("disabled", "disabled");
+      } else {
+        inp.removeAttribute("disabled");
+        if (inp.classList.contains("kpi-marks") && inp.type === "number") {
+          inp.removeAttribute("readonly");
+        }
+      }
+    });
+  });
 }
 
 let adminFormSubpageOpen = false;
@@ -2624,6 +2663,7 @@ function buildDynamicKpiForm(existingData = null) {
   updateSubmitterBanner_(existingData);
   applyKpiViewMode_();
   syncKpiPolicyBar_();
+  enforceScoreColumnVisibility_();
 }
 
 function compressImageToDataUrl_(file, maxWidth = 900, quality = 0.72) {
