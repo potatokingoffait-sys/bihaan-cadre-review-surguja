@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v84";
+const PORTAL_BUILD_VERSION = "v85";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -392,7 +392,7 @@ function addCustomKpiRow() {
   const code = document.getElementById("formCadreType").value;
   const schema = CADRE_SCHEMAS[code];
   const showScoreCols = isCurrentUserDmmuOrAbove_();
-  const canScore = currentUser && ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
+  const canScore = isCurrentUserDmmuOrAbove_();
   const statusPlaceholder = currentLang === "en" ? "Completed / In Progress" : "पूर्ण / प्रगतिशील";
 
   const tr = document.createElement("tr");
@@ -2490,7 +2490,7 @@ function buildDynamicKpiForm(existingData = null) {
   const tbody = document.getElementById("dynamicKpiBody");
   tbody.innerHTML = "";
 
-  const canScore = currentUser && ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
+  const canScore = isCurrentUserDmmuOrAbove_();
   const lblTarget = currentLang === "en" ? "Monthly Target" : "मासिक लक्ष्य";
   const lblAchieved = currentLang === "en" ? "Achievement" : "पूर्ण उपलब्धि";
   const lblPct = currentLang === "en" ? "Progress %" : "प्रगति %";
@@ -4046,7 +4046,7 @@ async function submitMonthlyReport(e, isFinalSubmit = true) {
   switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
 
   // Non-blocking background cloud sync
-  const isReviewerEdit = editingId && ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
+  const isReviewerEdit = editingId && isCurrentUserDmmuOrAbove_();
   const cloudSafeReport = {
     ...reportPayload,
     kpis: (reportPayload.kpis || []).map(k => ({
