@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v81";
+const PORTAL_BUILD_VERSION = "v82";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -2530,9 +2530,11 @@ function buildDynamicKpiForm(existingData = null) {
       const savedPhoto = savedPhotos.length ? (savedPhotos[0].dataUrl || savedPhotos[0].url || "") : "";
       const savedPhotoName = savedPhotos.map(x => x.name).join(", ");
 
+      const allSchemaKpiCount = schema.sections.reduce((acc, s) => acc + ((s.kpis && s.kpis.length) || 0), 0);
+      const rowMaxMarks = Number(kpi.maxMarks || (allSchemaKpiCount > 0 ? Number((100 / allSchemaKpiCount).toFixed(1)) : 5));
       const tr = document.createElement("tr");
       tr.dataset.kpiId = kpi.id;
-      tr.dataset.maxMarks = kpi.maxMarks || 0;
+      tr.dataset.maxMarks = rowMaxMarks;
       tr.dataset.evidencePhoto = savedPhoto;
       tr.dataset.evidenceFileName = savedPhotoName;
       tr.dataset.evidencePhotosJson = JSON.stringify(savedPhotos);
@@ -2540,8 +2542,8 @@ function buildDynamicKpiForm(existingData = null) {
       const statusPlaceholder = currentLang === "en" ? "Completed / In Progress" : "पूर्ण / प्रगतिशील";
       const marksCell = schema.hasScoring
         ? `<div style="display:flex; align-items:center; gap:4px;">
-             <span>${kpi.maxMarks} /</span>
-             <input type="number" class="kpi-marks" min="0" max="${kpi.maxMarks}" step="0.5"
+             <span>${rowMaxMarks} /</span>
+             <input type="number" class="kpi-marks" min="0" max="${rowMaxMarks}" step="0.5"
                value="${escHtml(marksVal)}" ${canScore ? "" : "readonly"}
                oninput="recalculateTotals(); saveIndividualKpiRow(this);" style="width:65px; padding:5px;" />
            </div>`
@@ -2604,6 +2606,14 @@ function buildDynamicKpiForm(existingData = null) {
 
   if (!existingData) {
     restoreKpiDraftsIntoForm_();
+  } else {
+    document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]").forEach(tr => {
+      const achInp = tr.querySelector(".kpi-achieved");
+      const mrkInp = tr.querySelector(".kpi-marks");
+      if (achInp && achInp.value.trim() !== "" && mrkInp && String(mrkInp.value || "").trim() === "") {
+        calcRowPct(achInp);
+      }
+    });
   }
   recalculateTotals();
   updateSubmitterBanner_(existingData);
