@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v85";
+const PORTAL_BUILD_VERSION = "v86";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -404,7 +404,7 @@ function addCustomKpiRow() {
   tr.dataset.evidencePhotosJson = "[]";
 
   const marksCell = (schema && schema.hasScoring)
-    ? `<div style="display:flex; align-items:center; gap:4px;"><span>5 /</span><input type="number" class="kpi-marks" min="0" max="5" step="0.5" value="" ${canScore ? "" : "readonly"} oninput="recalculateTotals()" style="width:65px; padding:4px;" /></div>`
+    ? `<div style="display:flex; align-items:center; gap:4px; flex-wrap:nowrap;"><input type="number" class="kpi-max-marks" min="0" max="100" step="0.5" title="Set Max Marks for KPI" value="5" ${canScore ? "" : "readonly"} oninput="updateKpiRowMaxMarks_(this);" style="width:52px; padding:4px 5px; font-weight:700;" /><span>/</span><input type="number" class="kpi-marks" min="0" max="5" step="0.5" title="Give Marks for KPI" value="" ${canScore ? "" : "readonly"} oninput="recalculateTotals()" style="width:62px; padding:4px 5px;" /></div>`
     : `<input type="text" class="kpi-marks" value="" placeholder="${escHtml(statusPlaceholder)}" oninput="this.dataset.userEdited='1'" style="padding:4px;" />`;
 
   tr.innerHTML = `
@@ -2533,7 +2533,7 @@ function buildDynamicKpiForm(existingData = null) {
       const savedPhotoName = savedPhotos.map(x => x.name).join(", ");
 
       const allSchemaKpiCount = schema.sections.reduce((acc, s) => acc + ((s.kpis && s.kpis.length) || 0), 0);
-      const rowMaxMarks = Number(kpi.maxMarks || (allSchemaKpiCount > 0 ? Number((100 / allSchemaKpiCount).toFixed(1)) : 5));
+      const rowMaxMarks = Number((savedKpi && savedKpi.maxMarks !== undefined && savedKpi.maxMarks !== "") ? savedKpi.maxMarks : (kpi.maxMarks || (allSchemaKpiCount > 0 ? Number((100 / allSchemaKpiCount).toFixed(1)) : 5)));
       const tr = document.createElement("tr");
       tr.dataset.kpiId = kpi.id;
       tr.dataset.maxMarks = rowMaxMarks;
@@ -2543,11 +2543,14 @@ function buildDynamicKpiForm(existingData = null) {
 
       const statusPlaceholder = currentLang === "en" ? "Completed / In Progress" : "पूर्ण / प्रगतिशील";
       const marksCell = schema.hasScoring
-        ? `<div style="display:flex; align-items:center; gap:4px;">
-             <span>${rowMaxMarks} /</span>
-             <input type="number" class="kpi-marks" min="0" max="${rowMaxMarks}" step="0.5"
+        ? `<div style="display:flex; align-items:center; gap:4px; flex-wrap:nowrap;">
+             <input type="number" class="kpi-max-marks" min="0" max="100" step="0.5" title="Set Max Marks for KPI"
+               value="${escHtml(rowMaxMarks)}" ${canScore ? "" : "readonly"}
+               oninput="updateKpiRowMaxMarks_(this);" style="width:52px; padding:4px 5px; font-weight:700;" />
+             <span>/</span>
+             <input type="number" class="kpi-marks" min="0" max="${rowMaxMarks}" step="0.5" title="Give Marks for KPI"
                value="${escHtml(marksVal)}" ${canScore ? "" : "readonly"}
-               oninput="recalculateTotals(); saveIndividualKpiRow(this);" style="width:65px; padding:5px;" />
+               oninput="recalculateTotals(); saveIndividualKpiRow(this);" style="width:62px; padding:4px 5px;" />
            </div>`
         : `<input type="text" class="kpi-marks" value="${escHtml(marksVal)}" placeholder="${escHtml(statusPlaceholder)}" oninput="this.dataset.userEdited='1'; saveIndividualKpiRow(this);" style="padding:5px;" />`;
 
@@ -3557,9 +3560,30 @@ function interpretKpiLocalAI_(kpiText, tRaw, aRaw) {
 }
 
 function getEffectiveRowMaxMarks_(tr, totalKpiRows) {
+  const maxInp = tr && tr.querySelector ? tr.querySelector(".kpi-max-marks") : null;
+  if (maxInp && String(maxInp.value || "").trim() !== "") {
+    const parsedInp = parseFloat(maxInp.value);
+    if (!isNaN(parsedInp) && parsedInp >= 0) return parsedInp;
+  }
   const explicitMax = parseFloat(tr.dataset.maxMarks || 0);
   if (explicitMax > 0) return explicitMax;
   return totalKpiRows > 0 ? (100 / totalKpiRows) : 0;
+}
+
+function updateKpiRowMaxMarks_(maxInp) {
+  const tr = maxInp && maxInp.closest ? maxInp.closest("tr[data-kpi-id]") : null;
+  if (!tr) return;
+  const val = Math.max(0, parseFloat(maxInp.value || 0) || 0);
+  tr.dataset.maxMarks = String(val);
+  const marksInp = tr.querySelector(".kpi-marks");
+  if (marksInp) marksInp.setAttribute("max", String(val));
+  const achInp = tr.querySelector(".kpi-achieved");
+  if (achInp && achInp.value.trim() !== "") {
+    calcRowPct(achInp);
+  } else {
+    recalculateTotals();
+  }
+  saveIndividualKpiRow(maxInp);
 }
 
 function calcRowPct(inputEl) {
@@ -3934,6 +3958,7 @@ async function submitMonthlyReport(e, isFinalSubmit = true) {
     saveIndividualKpiRow(tr);
     kpis.push({
       id: Number(tr.dataset.kpiId),
+      maxMarks: Number(tr.dataset.maxMarks || 0),
       target: tr.querySelector(".kpi-target").value.trim(),
       achieved: tr.querySelector(".kpi-achieved").value.trim(),
       pct: tr.querySelector(".kpi-pct").value.trim(),
