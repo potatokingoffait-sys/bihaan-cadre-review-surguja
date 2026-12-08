@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v74";
+const PORTAL_BUILD_VERSION = "v76";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -122,21 +122,89 @@ function updateSubmitterBanner_(rep) {
 
 let kpiMandatoryPolicy = (() => {
   try {
-    return JSON.parse(localStorage.getItem("bihaan_kpi_mandatory_policy") || '{"requireAchievement":false,"requirePhoto":false}');
+    const p = JSON.parse(localStorage.getItem("bihaan_kpi_mandatory_policy") || '{"requireAchievement":false,"requirePhoto":false,"perKpi":{}}');
+    if (!p.perKpi || typeof p.perKpi !== "object") p.perKpi = {};
+    return p;
   } catch (e) {
-    return { requireAchievement: false, requirePhoto: false };
+    return { requireAchievement: false, requirePhoto: false, perKpi: {} };
   }
 })();
+
+function getKpiRowRules_(tr) {
+  const code = (document.getElementById("formCadreType") && document.getElementById("formCadreType").value) || "PRP";
+  const kpiId = tr ? String(tr.dataset.kpiId || "") : "";
+  const override = (kpiMandatoryPolicy.perKpi && kpiMandatoryPolicy.perKpi[code + ":" + kpiId]) || {};
+  const reqAch = (typeof override.reqAch === "boolean") ? override.reqAch : !!kpiMandatoryPolicy.requireAchievement;
+  const reqPhoto = (typeof override.reqPhoto === "boolean") ? override.reqPhoto : !!kpiMandatoryPolicy.requirePhoto;
+  return { reqAch, reqPhoto };
+}
+
+function saveKpiPolicyLocal_() {
+  localStorage.setItem("bihaan_kpi_mandatory_policy", JSON.stringify(kpiMandatoryPolicy));
+  apiRequest({ action: "saveSystemPolicy", kpiMandatoryPolicy }).catch(() => {});
+}
 
 async function toggleKpiMandatoryRule_(ruleKey) {
   if (!currentUser || !currentUser.isAbsoluteAdmin) return;
   kpiMandatoryPolicy[ruleKey] = !kpiMandatoryPolicy[ruleKey];
-  localStorage.setItem("bihaan_kpi_mandatory_policy", JSON.stringify(kpiMandatoryPolicy));
+  saveKpiPolicyLocal_();
   syncKpiPolicyBar_();
-  try {
-    await apiRequest({ action: "saveSystemPolicy", kpiMandatoryPolicy });
-  } catch (e) {}
+  refreshAllKpiRowBadges_();
   showAlert("globalAlert", currentLang === "en" ? "KPI mandatory rule updated." : "KPI अनिवार्य नियम अपडेट किया गया।", "success");
+}
+
+function setAllKpiMandatory_(kind, val) {
+  if (!currentUser || !currentUser.isAbsoluteAdmin) return;
+  const code = (document.getElementById("formCadreType") && document.getElementById("formCadreType").value) || "PRP";
+  if (kind === "ach") kpiMandatoryPolicy.requireAchievement = !!val;
+  if (kind === "photo") kpiMandatoryPolicy.requirePhoto = !!val;
+  document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]").forEach(tr => {
+    const id = String(tr.dataset.kpiId);
+    const key = code + ":" + id;
+    const prev = kpiMandatoryPolicy.perKpi[key] || {};
+    if (kind === "ach") prev.reqAch = !!val;
+    if (kind === "photo") prev.reqPhoto = !!val;
+    kpiMandatoryPolicy.perKpi[key] = prev;
+  });
+  saveKpiPolicyLocal_();
+  syncKpiPolicyBar_();
+  refreshAllKpiRowBadges_();
+  showAlert("globalAlert", currentLang === "en" ? `All KPIs ${kind === "ach" ? "Fill" : "Photo"} set to ${val ? "MANDATORY (ON)" : "OPTIONAL (OFF)"}.` : `सभी KPI के लिए ${kind === "ach" ? "विवरण" : "फ़ोटो"} ${val ? "अनिवार्य (ON)" : "वैकल्पिक (OFF)"} किया गया।`, "success");
+}
+
+function toggleSingleKpiRule_(btnEl, kind) {
+  if (!currentUser || !currentUser.isAbsoluteAdmin) return;
+  const tr = btnEl && btnEl.closest ? btnEl.closest("tr[data-kpi-id]") : null;
+  if (!tr) return;
+  const code = (document.getElementById("formCadreType") && document.getElementById("formCadreType").value) || "PRP";
+  const key = code + ":" + String(tr.dataset.kpiId);
+  const cur = getKpiRowRules_(tr);
+  const nextVal = kind === "ach" ? !cur.reqAch : !cur.reqPhoto;
+  kpiMandatoryPolicy.perKpi[key] = {
+    reqAch: kind === "ach" ? nextVal : cur.reqAch,
+    reqPhoto: kind === "photo" ? nextVal : cur.reqPhoto
+  };
+  saveKpiPolicyLocal_();
+  refreshSingleKpiRowBadge_(tr);
+}
+
+function refreshSingleKpiRowBadge_(tr) {
+  if (!tr) return;
+  const r = getKpiRowRules_(tr);
+  const bAch = tr.querySelector(".btn-row-req-ach");
+  const bPho = tr.querySelector(".btn-row-req-photo");
+  if (bAch) {
+    bAch.className = "kpi-req-pill btn-row-req-ach " + (r.reqAch ? "is-req" : "is-opt");
+    bAch.textContent = r.reqAch ? "★ Fill Req" : "☆ Fill Opt";
+  }
+  if (bPho) {
+    bPho.className = "kpi-req-pill btn-row-req-photo " + (r.reqPhoto ? "is-req" : "is-opt");
+    bPho.textContent = r.reqPhoto ? "📷 Photo Req" : "📷 Photo Opt";
+  }
+}
+
+function refreshAllKpiRowBadges_() {
+  document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]").forEach(tr => refreshSingleKpiRowBadge_(tr));
 }
 
 function syncKpiPolicyBar_() {
@@ -302,7 +370,11 @@ window.addEventListener("DOMContentLoaded", async () => {
         realAuthenticatedUser = parsedUser;
         const hasPin = !!localStorage.getItem(STORAGE_KEYS.PIN_HASH);
         const hasBio = !!localStorage.getItem(STORAGE_KEYS.WEBAUTHN_CRED);
-        if (hasPin || hasBio) {
+        if (hasBio) {
+          showUnlockScreen();
+          autoBioPromptTriggeredThisVisit = true;
+          setTimeout(() => { unlockWithBiometric(); }, 250);
+        } else if (hasPin) {
           showUnlockScreen();
         } else {
           enterPortal(false, true);
@@ -770,7 +842,15 @@ async function unlockWithBiometric() {
     });
     await verifySessionAndEnter();
   } catch (err) {
-    showAlert("unlockAlert", "फिंगरप्रिंट सत्यापन विफल। कृपया PIN का उपयोग करें।", "danger");
+    document.getElementById("unlockScreen").classList.add("hidden");
+    document.getElementById("authScreen").classList.remove("hidden");
+    showAlert(
+      "authAlert",
+      currentLang === "en"
+        ? "Fingerprint cancelled or failed. Use your PIN or sign in with Login ID & Password."
+        : "फ़िंगरप्रिंट रद्द या विफल रहा। PIN या लॉगिन आईडी व पासवर्ड का उपयोग करें।",
+      "danger"
+    );
   }
 }
 
@@ -786,10 +866,57 @@ async function logoutUser() {
   showAuthScreen();
 }
 
+let autoBioPromptTriggeredThisVisit = false;
+
 function showAuthScreen() {
   document.getElementById("authScreen").classList.remove("hidden");
   document.getElementById("unlockScreen").classList.add("hidden");
   document.getElementById("appShell").classList.add("hidden");
+
+  const hasBio = !!localStorage.getItem(STORAGE_KEYS.WEBAUTHN_CRED);
+  const savedUserStr = localStorage.getItem(STORAGE_KEYS.USER) || localStorage.getItem("bihaan_surguja_remembered_user");
+  if (hasBio && !autoBioPromptTriggeredThisVisit && savedUserStr) {
+    try {
+      const u = JSON.parse(savedUserStr);
+      if (u && u.userId) {
+        currentUser = u;
+        realAuthenticatedUser = u;
+        autoBioPromptTriggeredThisVisit = true;
+        setTimeout(() => {
+          triggerAutoLoginBiometric_();
+        }, 250);
+      }
+    } catch (e) {}
+  }
+}
+
+async function triggerAutoLoginBiometric_() {
+  if (!localStorage.getItem(STORAGE_KEYS.WEBAUTHN_CRED) || !window.PublicKeyCredential) return;
+  try {
+    const rawIdB64 = localStorage.getItem(STORAGE_KEYS.WEBAUTHN_CRED);
+    const rawId = Uint8Array.from(atob(rawIdB64), c => c.charCodeAt(0));
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        allowCredentials: [{ type: "public-key", id: rawId }],
+        userVerification: "required",
+        timeout: 45000
+      }
+    });
+    await verifySessionAndEnter();
+  } catch (err) {
+    // User cancelled or biometric unavailable -> stay on auth screen so they can use PIN or Login ID & Password
+    document.getElementById("authScreen").classList.remove("hidden");
+    document.getElementById("unlockScreen").classList.add("hidden");
+    showAlert(
+      "authAlert",
+      currentLang === "en"
+        ? "Fingerprint cancelled or unavailable. You can use PIN or sign in with Login ID & Password below."
+        : "फ़िंगरप्रिंट रद्द या उपलब्ध नहीं है। आप नीचे PIN या लॉगिन आईडी व पासवर्ड से प्रवेश कर सकते हैं।",
+      "danger"
+    );
+  }
 }
 
 // ==========================================================================
@@ -2216,6 +2343,8 @@ function buildDynamicKpiForm(existingData = null) {
             </label>` : ""}
             <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="saveIndividualKpiRow(this)">✓ ${saveRowBtnTxt}</button>
             ${(currentUser && currentUser.isAbsoluteAdmin) ? `
+              <button type="button" class="kpi-req-pill btn-row-req-ach ${getKpiRowRules_(tr).reqAch ? 'is-req' : 'is-opt'}" onclick="toggleSingleKpiRule_(this, 'ach')">${getKpiRowRules_(tr).reqAch ? '★ Fill Req' : '☆ Fill Opt'}</button>
+              <button type="button" class="kpi-req-pill btn-row-req-photo ${getKpiRowRules_(tr).reqPhoto ? 'is-req' : 'is-opt'}" onclick="toggleSingleKpiRule_(this, 'photo')">${getKpiRowRules_(tr).reqPhoto ? '📷 Photo Req' : '📷 Photo Opt'}</button>
               <button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px; font-size:0.7rem;" onclick="editKpiRowText_(this)">✏️ Edit KPI</button>
               <button type="button" class="btn btn-danger btn-sm" style="padding:4px 7px; font-size:0.7rem;" onclick="deleteKpiRow_(this)">🗑️ Del KPI</button>
             ` : ""}
@@ -3348,26 +3477,41 @@ async function submitMonthlyReport(e, isFinalSubmit = true) {
     });
     const hasSecE = Array.from(document.querySelectorAll("#dynamicSectionE [data-sec-e-key]")).some(i => String(i.value || "").trim() !== "");
     const hasRem = Boolean((document.getElementById("formCadreRemarks") && document.getElementById("formCadreRemarks").value.trim()) || (document.getElementById("formReviewerRemarks") && document.getElementById("formReviewerRemarks").value.trim()));
-    if (kpiMandatoryPolicy && kpiMandatoryPolicy.requireAchievement) {
-      const missingAch = Array.from(document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]")).find(tr => {
-        const ach = (tr.querySelector(".kpi-achieved") && tr.querySelector(".kpi-achieved").value.trim()) || "";
-        return !ach;
-      });
-      if (missingAch) {
-        showAlert("globalAlert", currentLang === "en" ? `⚠️ Mandatory Achievement required on KPI #${missingAch.dataset.kpiId} (set by DMMU/CEO).` : `⚠️ KPI #${missingAch.dataset.kpiId} पर उपलब्धि दर्ज करना अनिवार्य है।`, "danger");
-        return;
+    document.querySelectorAll(".kpi-invalid-field").forEach(el => el.classList.remove("kpi-invalid-field"));
+    let firstInvalidTarget = null;
+    const missingItems = [];
+    Array.from(document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]")).forEach(tr => {
+      const rules = getKpiRowRules_(tr);
+      const achInp = tr.querySelector(".kpi-achieved");
+      const achVal = (achInp && achInp.value.trim()) || "";
+      if (rules.reqAch && !achVal) {
+        missingItems.push(`KPI #${tr.dataset.kpiId} (Achievement)`);
+        if (achInp) {
+          achInp.classList.add("kpi-invalid-field");
+          if (!firstInvalidTarget) firstInvalidTarget = achInp;
+        }
       }
-    }
-    if (kpiMandatoryPolicy && kpiMandatoryPolicy.requirePhoto) {
-      const missingPhoto = Array.from(document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]")).find(tr => {
-        let pLen = 0;
-        try { pLen = JSON.parse(tr.dataset.evidencePhotosJson || "[]").length; } catch (e) {}
-        return pLen === 0 && !tr.dataset.evidencePhoto;
-      });
-      if (missingPhoto) {
-        showAlert("globalAlert", currentLang === "en" ? `⚠️ Mandatory Evidence Photo required on KPI #${missingPhoto.dataset.kpiId} (set by DMMU/CEO).` : `⚠️ KPI #${missingPhoto.dataset.kpiId} पर साक्ष्य फ़ोटो अनिवार्य है।`, "danger");
-        return;
+      let pLen = 0;
+      try { pLen = JSON.parse(tr.dataset.evidencePhotosJson || "[]").length; } catch (e) {}
+      if (rules.reqPhoto && pLen === 0 && !tr.dataset.evidencePhoto) {
+        missingItems.push(`KPI #${tr.dataset.kpiId} (Photo)`);
+        const evCell = (tr.children && tr.children[6]) || tr;
+        evCell.classList.add("kpi-invalid-field");
+        if (!firstInvalidTarget) firstInvalidTarget = evCell;
       }
+    });
+    if (missingItems.length > 0) {
+      const errMsg = currentLang === "en"
+        ? `⚠️ Please fill all mandatory blanks / photos highlighted in red: ${missingItems.slice(0, 4).join(", ")}${missingItems.length > 4 ? ` (+${missingItems.length - 4} more)` : ""}.`
+        : `⚠️ कृपया लाल रंग से चिह्नित सभी अनिवार्य विवरण / फ़ोटो भरें: ${missingItems.slice(0, 4).join(", ")}${missingItems.length > 4 ? ` (+${missingItems.length - 4} और)` : ""}।`;
+      showAlert("globalAlert", errMsg, "danger");
+      if (firstInvalidTarget) {
+        firstInvalidTarget.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (typeof firstInvalidTarget.focus === "function") {
+          setTimeout(() => firstInvalidTarget.focus(), 250);
+        }
+      }
+      return;
     }
     if (!hasAnyKpiFill && !hasSecE && !hasRem) {
       showAlert(

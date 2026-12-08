@@ -1263,3 +1263,61 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
   content: none !important;
   display: none !important;
 }
+
+
+/* v75 Mobile Alignment & Clean Stacked KPI Cards */
+@media (max-width: 900px) {
+  .mobile-card-table tbody td {
+    min-width: 0 !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+  .mobile-card-table tbody td::before {
+    flex-shrink: 0 !important;
+    margin-right: 0.5rem !important;
+  }
+  .kpi-responsive-list.force-card-mode {
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+  }
+  .kpi-responsive-list.force-card-mode > table {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  .kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.6rem !important;
+    padding: 0.9rem !important;
+    margin-bottom: 0.85rem !important;
+  }
+  .kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+.kpi-invalid-field {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.28) !important;
+  background-color: rgba(220, 38, 38, 0.08) !important;
+}
+.kpi-req-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.kpi-req-pill.is-req {
+  background: #dc2626;
+  color: #ffffff;
+}
+.kpi-req-pill.is-opt {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border-color: var(--border);
+}
