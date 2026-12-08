@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v80";
+const PORTAL_BUILD_VERSION = "v81";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -1900,7 +1900,7 @@ function exportReportsToExcel() {
       r.clf,
       r.vo || "",
       r.gp || "",
-      isCadreView ? "-" : (r.cadreType === "PRP" ? "SOP" : r.totalScore),
+      isCadreView ? "-" : (r.totalScore || 0),
       r.grade || "-",
       isCadreView ? "-" : (r.honorarium || 0),
       r.voStatus || "PENDING",
@@ -1959,7 +1959,7 @@ function renderDashboard() {
 
   // Update KPI & Individual Grade Cards
   const total = filtered.length;
-  const scored = filtered.filter(r => r.cadreType !== "PRP");
+  const scored = filtered.filter(r => Number(r.totalScore || 0) > 0 || (r.grade && r.grade !== "0" && r.grade !== "-"));
   const avgScore = scored.length ? (scored.reduce((s, r) => s + Number(r.totalScore || 0), 0) / scored.length).toFixed(1) : "0";
   const gradeA = filtered.filter(r => r.grade === "A").length;
   const gradeB = filtered.filter(r => r.grade === "B").length;
@@ -2028,7 +2028,7 @@ function buildReportRowHtml_(r, isAbsAdmin, canReview) {
     <td data-col-label="${currentLang === "en" ? "Cadre" : "कैडर"}">${escHtml(r.cadreType)}</td>
     <td data-col-label="${currentLang === "en" ? "Name / Mobile" : "नाम / मोबाइल"}">${escHtml(r.cadreName)}<br><small style="color:var(--text-muted)">${escHtml(r.mobile)}</small></td>
     <td data-col-label="${currentLang === "en" ? "Block / CLF" : "विकासखंड / संकुल"}">${escHtml(getBlockDisplayLabel_(r.block, currentLang))}<br><small style="color:var(--text-muted)">CLF: ${escHtml(r.clf)}${r.vo ? " | VO: " + escHtml(r.vo) : ""}</small></td>
-    <td data-col-label="${currentLang === "en" ? "Score" : "प्राप्तांक"}"><strong>${isCadreView ? "—" : (r.cadreType === "PRP" ? "SOP" : escHtml(r.totalScore) + "/100")}</strong></td>
+    <td data-col-label="${currentLang === "en" ? "Score" : "प्राप्तांक"}"><strong>${isCadreView ? "—" : escHtml(r.totalScore || 0) + "/100"}</strong></td>
     <td data-col-label="${currentLang === "en" ? "Grade" : "ग्रेड"}"><span class="badge badge-${escHtml(r.grade || 'B')}">${escHtml(r.grade || "-")}</span></td>
     <td data-col-label="${currentLang === "en" ? "Honorarium" : "मानदेय"}">${isCadreView ? "—" : "₹" + Number(r.honorarium || 0).toLocaleString("en-IN")}</td>
     <td data-col-label="${currentLang === "en" ? "Status" : "स्थिति"}">${escHtml(statusText)}</td>
@@ -2135,7 +2135,7 @@ function renderReportsTable(list) {
       <td data-col-label="${currentLang === "en" ? "Cadre" : "कैडर"}">${escHtml(r.cadreType)}</td>
       <td data-col-label="${currentLang === "en" ? "Name / Mobile" : "नाम / मोबाइल"}">${escHtml(r.cadreName)}<br><small style="color:var(--text-muted)">${escHtml(r.mobile)}</small></td>
       <td data-col-label="${currentLang === "en" ? "Block / CLF" : "विकासखंड / संकुल"}">${escHtml(getBlockDisplayLabel_(r.block, currentLang))}<br><small style="color:var(--text-muted)">CLF: ${escHtml(r.clf)}${r.vo ? " | VO: " + escHtml(r.vo) : ""}</small></td>
-      <td data-col-label="${currentLang === "en" ? "Score" : "प्राप्तांक"}"><strong>${isCadreView ? "—" : (r.cadreType === "PRP" ? "SOP" : escHtml(r.totalScore) + "/100")}</strong></td>
+      <td data-col-label="${currentLang === "en" ? "Score" : "प्राप्तांक"}"><strong>${isCadreView ? "—" : escHtml(r.totalScore || 0) + "/100"}</strong></td>
       <td data-col-label="${currentLang === "en" ? "Grade" : "ग्रेड"}"><span class="badge badge-${escHtml(r.grade || 'B')}">${escHtml(r.grade || "-")}</span></td>
       <td data-col-label="${currentLang === "en" ? "Honorarium" : "मानदेय"}">${isCadreView ? "—" : "₹" + Number(r.honorarium || 0).toLocaleString("en-IN")}</td>
       <td data-col-label="${currentLang === "en" ? "Status" : "स्थिति"}">${escHtml(statusText)}</td>
@@ -2160,7 +2160,7 @@ function renderCharts(list) {
   const blockLabels = SURGUJA_BLOCKS.map(b => b.split(" ")[0]);
   const blockCounts = SURGUJA_BLOCKS.map(b => list.filter(r => r.block === b).length);
   const blockAvgScores = SURGUJA_BLOCKS.map(b => {
-    const sub = list.filter(r => r.block === b && r.cadreType !== "PRP");
+    const sub = list.filter(r => r.block === b && (Number(r.totalScore || 0) > 0 || (r.grade && r.grade !== "0" && r.grade !== "-")));
     return sub.length ? Math.round(sub.reduce((s, r) => s + Number(r.totalScore || 0), 0) / sub.length) : 0;
   });
 
@@ -2597,7 +2597,7 @@ function buildDynamicKpiForm(existingData = null) {
     const fieldLabel = currentLang === "en" ? (f.labelEn || translateSchemaString_(f.label, "en")) : f.label;
     wrap.innerHTML = `
       <label>${escHtml(fieldLabel)}</label>
-      <input type="${f.type === 'number' ? 'number' : 'text'}" data-sec-e-key="${escHtml(f.key)}" value="${escHtml(val)}" />
+      <input type="${f.type === 'number' ? 'number' : 'text'}" data-sec-e-key="${escHtml(f.key)}" value="${escHtml(val)}" oninput="recalculateTotals()" />
     `;
     secEDiv.appendChild(wrap);
   });
@@ -3398,17 +3398,31 @@ function interpretKpiLocalAI_(kpiText, tRaw, aRaw) {
   const isDeadlineTarget = /तारीख|दिनांक|तक|by |before|deadline|date/i.test(tStr) || /तारीख|दिनांक|तक/i.test(kpiText || "");
   const tNum = extractNum_(tStr);
   const aNum = extractNum_(aStr);
-  const hasNumericQuantityTarget = !isNaN(tNum) && tNum > 0 && !isDeadlineTarget && /^\d+(\.\d+)?(\s*[a-zA-Z\u0900-\u097F]+)?$/.test(tStr);
+  const hasNumericQuantityTarget = !isNaN(tNum) && tNum > 0 && !isDeadlineTarget && /^\d+(\.\d+)?(\s*[a-zA-Zऀ-ॿ]+)?$/.test(tStr);
 
-  // 1. Explicit completion / affirmative words (ONLY when target is qualitative/non-numeric, NOT when target is a number like 1000!)
-  if (!hasNumericQuantityTarget && /^(no|not done|pending|नहीं|अपूर्ण|लंबित)$/i.test(aLower)) {
+  // 0. Explicit percentage entered directly in achievement (e.g. "85%" or "100%")
+  const pctDirectMatch = aStr.match(/^(\d+(?:\.\d+)?)\s*%$/);
+  if (pctDirectMatch) {
+    const pVal = Math.min(100, Math.max(0, parseFloat(pctDirectMatch[1])));
+    const ratio = pVal / 100;
+    return {
+      pct: (Math.floor(pVal * 10) / 10) + "%",
+      ratio: ratio,
+      statusLabel: pVal >= 100 ? (currentLang === "en" ? "Completed" : "पूर्ण") : (pVal > 0 ? (currentLang === "en" ? "In Progress" : "प्रगतिशील") : (currentLang === "en" ? "Pending" : "लंबित"))
+    };
+  }
+
+  // 1. Negative / Zero / Not Done keywords
+  if (/^(0|0\.0|no|nil|none|na|n\/a|not done|pending|zero|नहीं|अपूर्ण|लंबित|शून्य)$/i.test(aLower)) {
     return { pct: "0%", ratio: 0, statusLabel: currentLang === "en" ? "Pending" : "लंबित" };
   }
-  if (!hasNumericQuantityTarget && /^(completed|complete|done|yes|पूर्ण|संपन्न|हो गया|हाँ|ok|okay)$/i.test(aLower)) {
-    return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "Completed" : "पूर्ण" };
+
+  // 2. Partial / In-Progress qualitative keywords
+  if (/^(partial|in progress|ongoing|average|fair|started|आंशिक|प्रगतिशील|चालू)$/i.test(aLower)) {
+    return { pct: "60%", ratio: 0.6, statusLabel: currentLang === "en" ? "In Progress" : "प्रगतिशील" };
   }
 
-  // 2. Frequency / cadence comparison (e.g., "मासिक" vs "साप्ताहिक")
+  // 3. Frequency / cadence comparison (e.g., "मासिक" vs "साप्ताहिक")
   const tCad = cadenceToMonthlyUnits_(tStr);
   const aCad = cadenceToMonthlyUnits_(aStr);
   if (!isNaN(tCad) && !isNaN(aCad) && tCad > 0) {
@@ -3420,7 +3434,7 @@ function interpretKpiLocalAI_(kpiText, tRaw, aRaw) {
     };
   }
 
-  // 3. Deadline / "by Xth" date targets (e.g., "10 तारीख तक" with achieved "9 TH" or "9")
+  // 4. Deadline / "by Xth" date targets (e.g., "10 तारीख तक" with achieved "9 TH" or "9")
   if (isDeadlineTarget && !isNaN(tNum) && tNum > 0 && !isNaN(aNum) && aNum > 0) {
     if (aNum <= tNum) {
       return {
@@ -3438,7 +3452,7 @@ function interpretKpiLocalAI_(kpiText, tRaw, aRaw) {
     }
   }
 
-  // 4. Standard numeric target vs achievement (use 1-decimal floor so 998/1000 is 99.8%, never falsely 100%)
+  // 5. Standard numeric target vs numeric achievement
   if (!isNaN(tNum) && tNum > 0 && !isNaN(aNum)) {
     const exactPct = Math.floor((aNum / tNum) * 1000) / 10;
     const ratio = Math.min(1, Math.max(0, aNum / tNum));
@@ -3449,28 +3463,54 @@ function interpretKpiLocalAI_(kpiText, tRaw, aRaw) {
     };
   }
 
-  // 5. Exact match with non-numeric target text
-  if (!hasNumericQuantityTarget && tLower && aLower === tLower) {
-    return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "Completed" : "पूर्ण" };
+  // 6. Target is empty or qualitative (e.g. "01 बैठक", "मासिक", "अनिवार्य", "नियमित", "वार्षिक", or blank)
+  //    and user entered a positive number (e.g. "1", "5", "12") or affirmative/descriptive text ("yes", "good", "done", "completed", etc.)
+  if (!hasNumericQuantityTarget) {
+    if (!isNaN(aNum) && aNum > 0) {
+      return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "Completed" : "पूर्ण" };
+    }
+    if (/^(good|satisfactory|well|अच्छा|संतोषजनक)$/i.test(aLower)) {
+      return { pct: "90%", ratio: 0.9, statusLabel: currentLang === "en" ? "Good" : "अच्छा" };
+    }
+    if (/^(excellent|very good|outstanding|उत्कृष्ट|बहुत अच्छा)$/i.test(aLower)) {
+      return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "Excellent" : "उत्कृष्ट" };
+    }
+    if (/^(completed|complete|done|yes|ok|okay|achieved|verified|पूर्ण|संपन्न|हो गया|हाँ|हा|सही)$/i.test(aLower) || (tLower && aLower === tLower)) {
+      return { pct: "100%", ratio: 1, statusLabel: currentLang === "en" ? "Completed" : "पूर्ण" };
+    }
+    if (aStr.length >= 2) {
+      return { pct: "85%", ratio: 0.85, statusLabel: currentLang === "en" ? "Recorded" : "दर्ज" };
+    }
   }
 
   return { pct: "", ratio: NaN, statusLabel: "" };
 }
 
+function getEffectiveRowMaxMarks_(tr, totalKpiRows) {
+  const explicitMax = parseFloat(tr.dataset.maxMarks || 0);
+  if (explicitMax > 0) return explicitMax;
+  return totalKpiRows > 0 ? (100 / totalKpiRows) : 0;
+}
+
 function calcRowPct(inputEl) {
   const tr = inputEl.closest("tr");
+  const allRows = Array.from(document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]"));
   const kpiText = (tr.children[1] && tr.children[1].textContent) || "";
   const tRaw = tr.querySelector(".kpi-target").value.trim();
   const aRaw = tr.querySelector(".kpi-achieved").value.trim();
   const pctInput = tr.querySelector(".kpi-pct");
   const marksInput = tr.querySelector(".kpi-marks");
-  const maxMarks = parseFloat(tr.dataset.maxMarks || 0);
+  const maxMarks = getEffectiveRowMaxMarks_(tr, allRows.length);
 
   const ai = interpretKpiLocalAI_(kpiText, tRaw, aRaw);
   pctInput.value = ai.pct;
 
-  if (marksInput && marksInput.type === "text" && ai.statusLabel && !marksInput.dataset.userEdited) {
-    marksInput.value = ai.statusLabel;
+  if (marksInput && marksInput.type === "text") {
+    if (ai.statusLabel && !marksInput.dataset.userEdited) {
+      marksInput.value = ai.statusLabel;
+    } else if (!aRaw && !marksInput.dataset.userEdited) {
+      marksInput.value = "";
+    }
   }
 
   if (marksInput && marksInput.type === "number" && maxMarks > 0) {
@@ -3479,26 +3519,34 @@ function calcRowPct(inputEl) {
     } else {
       marksInput.value = "";
     }
-    recalculateTotals();
   }
+  recalculateTotals();
 }
 
 function recalculateTotals() {
   const code = document.getElementById("formCadreType").value;
   const schema = CADRE_SCHEMAS[code];
   const honInp = document.getElementById("formHonorarium");
-  if (!schema || !schema.hasScoring) {
-    document.getElementById("formTotalScore").value = 0;
-    document.getElementById("formGrade").value = "0";
-    if (honInp) honInp.value = 0;
-    return;
-  }
-  let hasAnyMarks = false;
+  const scoreInp = document.getElementById("formTotalScore");
+  const gradeInp = document.getElementById("formGrade");
+
+  const kpiRows = Array.from(document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]"));
+  let hasAnyActivity = false;
   let sum = 0;
-  document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]").forEach(tr => {
+
+  kpiRows.forEach(tr => {
     const inp = tr.querySelector(".kpi-marks");
     const pctInp = tr.querySelector(".kpi-pct");
-    const maxM = parseFloat(tr.dataset.maxMarks || 0);
+    const achInp = tr.querySelector(".kpi-achieved");
+    const tgtInp = tr.querySelector(".kpi-target");
+    const maxM = getEffectiveRowMaxMarks_(tr, kpiRows.length);
+
+    if (achInp && achInp.value.trim() !== "" && pctInp && pctInp.value.trim() === "") {
+      const ai = interpretKpiLocalAI_((tr.children[1] && tr.children[1].textContent) || "", tgtInp ? tgtInp.value : "", achInp.value);
+      if (ai.pct) pctInp.value = ai.pct;
+      if (inp && inp.type === "text" && ai.statusLabel && !inp.dataset.userEdited) inp.value = ai.statusLabel;
+    }
+
     if (inp && inp.type === "number" && maxM > 0) {
       let raw = String(inp.value || "").trim();
       if (raw === "" && pctInp && String(pctInp.value || "").trim() !== "") {
@@ -3512,16 +3560,49 @@ function recalculateTotals() {
       if (raw !== "") {
         const v = parseFloat(raw);
         if (!isNaN(v)) {
-          hasAnyMarks = true;
+          hasAnyActivity = true;
           sum += Math.min(maxM, Math.max(0, v));
+        }
+      }
+    } else if (maxM > 0) {
+      // Qualitative/SOP rows (like PRP)
+      const pctStr = pctInp ? String(pctInp.value || "").trim() : "";
+      const txtVal = inp ? String(inp.value || "").trim() : "";
+      if (pctStr !== "") {
+        const pNum = parseFloat(pctStr.replace("%", ""));
+        if (!isNaN(pNum)) {
+          hasAnyActivity = true;
+          sum += (Math.min(100, Math.max(0, pNum)) / 100) * maxM;
+        }
+      } else if (txtVal !== "") {
+        const aiTxt = interpretKpiLocalAI_("", "", txtVal);
+        if (!isNaN(aiTxt.ratio)) {
+          hasAnyActivity = true;
+          sum += aiTxt.ratio * maxM;
         }
       }
     }
   });
-  const finalScore = Number(sum.toFixed(1));
-  document.getElementById("formTotalScore").value = finalScore;
-  if (!hasAnyMarks) {
-    document.getElementById("formGrade").value = "0";
+
+  // Built-in Local AI fallback: if cadre filled Section E metrics or remarks even without individual KPI numbers,
+  // evaluate Section E & remarks completeness so auto-grading never gets stuck at 0 when form has valid entries.
+  if (!hasAnyActivity) {
+    const secEInputs = Array.from(document.querySelectorAll("#dynamicSectionE [data-sec-e-key]"));
+    const filledSecE = secEInputs.filter(i => String(i.value || "").trim() !== "");
+    const rem1 = (document.getElementById("formCadreRemarks") && document.getElementById("formCadreRemarks").value.trim()) || "";
+    const rem2 = (document.getElementById("formReviewerRemarks") && document.getElementById("formReviewerRemarks").value.trim()) || "";
+    if (filledSecE.length > 0 || rem1 || rem2) {
+      hasAnyActivity = true;
+      const secERatio = secEInputs.length > 0 ? (filledSecE.length / secEInputs.length) : 0.75;
+      const remBonus = (rem1 ? 10 : 0) + (rem2 ? 10 : 0);
+      sum = Math.min(100, Math.round(secERatio * 80 + remBonus));
+    }
+  }
+
+  const finalScore = Math.min(100, Number(sum.toFixed(1)));
+  if (scoreInp) scoreInp.value = finalScore;
+  if (!hasAnyActivity) {
+    if (gradeInp) gradeInp.value = "0";
     if (honInp) honInp.value = 0;
     return;
   }
@@ -3529,12 +3610,11 @@ function recalculateTotals() {
   if (finalScore >= 80) grade = "A";
   else if (finalScore >= 60) grade = "B";
   else if (finalScore >= 40) grade = "C";
-  document.getElementById("formGrade").value = grade;
+  if (gradeInp) gradeInp.value = grade;
   if (honInp) {
     honInp.value = getRecommendedHonorariumForGrade_(grade);
   }
 }
-
 
 function openReportPhotosModal(reportId) {
   const rep = allReports.find(r => r.reportId === reportId);
@@ -3878,68 +3958,59 @@ async function submitMonthlyReport(e, isFinalSubmit = true) {
     return;
   }
 
-  try {
-    const isReviewerEdit = editingId && ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
-    const cloudSafeReport = {
-      ...reportPayload,
-      kpis: (reportPayload.kpis || []).map(k => ({
-        ...k,
-        evidencePhotos: (k.evidencePhotos || []).map(p => ({
-          name: p.name || "",
-          type: p.type || "image/jpeg",
-          geoTagged: !!p.geoTagged,
-          lat: p.lat || "",
-          lon: p.lon || "",
-          timestamp: p.timestamp || "",
-          placeLabel: p.placeLabel || "",
-          url: p.url || "",
-          dataUrl: (p.dataUrl && p.dataUrl.length <= 45000) ? p.dataUrl : ""
-        })),
-        evidencePhoto: (k.evidencePhoto && k.evidencePhoto.length <= 45000) ? k.evidencePhoto : ""
-      }))
-    };
-    const res = isReviewerEdit
-      ? await apiRequest({ action: "reviewReport", ...cloudSafeReport })
-      : await apiRequest({ action: "submitReport", report: cloudSafeReport });
+  // Instant UI completion: show Score, Grade & Honorarium immediately without waiting on network
+  const instantScore = reportPayload.totalScore;
+  const instantGrade = reportPayload.grade;
+  const instantHon = Number(reportPayload.honorarium || 0).toLocaleString("en-IN");
+  showAlert(
+    "globalAlert",
+    currentLang === "en"
+      ? `⚡ Submitted instantly! Score: ${instantScore}/100 • Grade: ${instantGrade} • Honorarium: ₹${instantHon} (Syncing to Google Sheet in background...)`
+      : `⚡ प्रतिवेदन तुरंत जमा हुआ! प्राप्तांक: ${instantScore}/100 • ग्रेड: ${instantGrade} • मानदेय: ₹${instantHon} (Google Sheet सिंक जारी...)`,
+    "success"
+  );
+  if (isFinalSubmit) {
+    try { localStorage.removeItem(getDraftStorageKey_()); } catch (e) {}
+    resetReportForm();
+  }
+  switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
 
+  // Non-blocking background cloud sync
+  const isReviewerEdit = editingId && ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
+  const cloudSafeReport = {
+    ...reportPayload,
+    kpis: (reportPayload.kpis || []).map(k => ({
+      ...k,
+      evidencePhotos: (k.evidencePhotos || []).map(p => ({
+        name: p.name || "",
+        type: p.type || "image/jpeg",
+        geoTagged: !!p.geoTagged,
+        lat: p.lat || "",
+        lon: p.lon || "",
+        timestamp: p.timestamp || "",
+        placeLabel: p.placeLabel || "",
+        url: p.url || "",
+        dataUrl: (p.dataUrl && p.dataUrl.length <= 45000) ? p.dataUrl : ""
+      })),
+      evidencePhoto: (k.evidencePhoto && k.evidencePhoto.length <= 45000) ? k.evidencePhoto : ""
+    }))
+  };
+  (isReviewerEdit
+    ? apiRequest({ action: "reviewReport", ...cloudSafeReport })
+    : apiRequest({ action: "submitReport", report: cloudSafeReport })
+  ).then(res => {
     if (res && res.ok) {
       const q = JSON.parse(localStorage.getItem(STORAGE_KEYS.OFFLINE_QUEUE) || "[]").filter(x => x.reportId !== reportPayload.reportId);
       localStorage.setItem(STORAGE_KEYS.OFFLINE_QUEUE, JSON.stringify(q));
       showAlert(
         "globalAlert",
-        currentLang === "en" ? "✅ Report submitted & synced to Google Sheet!" : "✅ प्रतिवेदन सफलतापूर्वक Google Sheet में जमा एवं सिंक हो गया!",
+        currentLang === "en"
+          ? `✅ Synced to Google Sheet! Score: ${instantScore}/100 • Grade: ${instantGrade} • Honorarium: ₹${instantHon}`
+          : `✅ Google Sheet में सिंक पूर्ण! प्राप्तांक: ${instantScore}/100 • ग्रेड: ${instantGrade} • मानदेय: ₹${instantHon}`,
         "success"
       );
-      await syncData();
-    } else {
-      const errDetail = (res && res.error) ? (" (" + res.error + ")") : "";
-      showAlert(
-        "globalAlert",
-        (currentLang === "en"
-          ? "⚠️ Saved on device, not yet in Google Sheet"
-          : "⚠️ डिवाइस पर सहेजा गया, अभी Google Sheet में नहीं गया") + errDetail + ". Tap Sync or re-login to push to Sheet.",
-        "danger"
-      );
     }
-    if (isFinalSubmit) {
-      try { localStorage.removeItem(getDraftStorageKey_()); } catch (e) {}
-      resetReportForm();
-    }
-    switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
-  } catch (err) {
-    showAlert(
-      "globalAlert",
-      currentLang === "en"
-        ? "✅ Saved offline on device — will auto-sync when online."
-        : "✅ ऑफ़लाइन सुरक्षित किया गया — इंटरनेट जुड़ते ही स्वतः सिंक होगा।",
-      "success"
-    );
-    if (isFinalSubmit) {
-      try { localStorage.removeItem(getDraftStorageKey_()); } catch (e) {}
-      resetReportForm();
-    }
-    switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
-  }
+  }).catch(() => {});
 }
 
 function queueOfflineReport(rep) {

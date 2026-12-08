@@ -19,7 +19,7 @@ const CADRE_SCHEMAS = {
     titleHi: "पीआरपी (PRP) का मासिक कार्य प्रतिवेदन",
     titleEn: "Cluster Coordinator / PRP Monthly Progress Report",
     hierarchy: "CLF → BMMU → DMMU",
-    hasScoring: false,
+    hasScoring: true,
     unitLabel: "मासिक भौतिक लक्ष्य / उपलब्धि",
     sections: [
       {
