@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v77";
+const PORTAL_BUILD_VERSION = "v80";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -29,6 +29,7 @@ let pinBuffer = "";
 let blockChartInstance = null;
 let cadreChartInstance = null;
 let gradeChartInstance = null;
+let approvalChartInstance = null;
 
 // Safe HTML escaping to neutralize XSS
 function escHtml(str) {
@@ -265,6 +266,12 @@ function refreshAllKpiRowBadges_() {
   document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]").forEach(tr => refreshSingleKpiRowBadge_(tr));
 }
 
+function toggleAllKpiMandatory_(kind) {
+  if (!currentUser || !currentUser.isAbsoluteAdmin) return;
+  const nextVal = kind === "ach" ? !kpiMandatoryPolicy.requireAchievement : !kpiMandatoryPolicy.requirePhoto;
+  setAllKpiMandatory_(kind, nextVal);
+}
+
 function syncKpiPolicyBar_() {
   const bar = document.getElementById("dmmuKpiRulesBar");
   if (!bar) return;
@@ -272,16 +279,81 @@ function syncKpiPolicyBar_() {
   bar.classList.toggle("hidden", !isAbs);
   const bAch = document.getElementById("btnMandAch");
   const bPho = document.getElementById("btnMandPhoto");
+  const allAchBtn = document.getElementById("btnAllAchToggle");
+  const allPhoBtn = document.getElementById("btnAllPhotoToggle");
+
   if (bAch) {
     bAch.classList.toggle("is-on", !!kpiMandatoryPolicy.fillRuleEnabled);
     bAch.classList.toggle("is-off", !kpiMandatoryPolicy.fillRuleEnabled);
     bAch.textContent = kpiMandatoryPolicy.fillRuleEnabled ? "● ON" : "● OFF";
   }
+  if (allAchBtn) {
+    allAchBtn.classList.toggle("hidden", !kpiMandatoryPolicy.fillRuleEnabled);
+    const achOn = !!kpiMandatoryPolicy.requireAchievement;
+    allAchBtn.classList.toggle("is-on", achOn);
+    allAchBtn.classList.toggle("is-off", !achOn);
+    allAchBtn.textContent = achOn ? "All: ● ON" : "All: ● OFF";
+  }
+
   if (bPho) {
     bPho.classList.toggle("is-on", !!kpiMandatoryPolicy.photoRuleEnabled);
     bPho.classList.toggle("is-off", !kpiMandatoryPolicy.photoRuleEnabled);
     bPho.textContent = kpiMandatoryPolicy.photoRuleEnabled ? "● ON" : "● OFF";
   }
+  if (allPhoBtn) {
+    allPhoBtn.classList.toggle("hidden", !kpiMandatoryPolicy.photoRuleEnabled);
+    const phoOn = !!kpiMandatoryPolicy.requirePhoto;
+    allPhoBtn.classList.toggle("is-on", phoOn);
+    allPhoBtn.classList.toggle("is-off", !phoOn);
+    allPhoBtn.textContent = phoOn ? "All: ● ON" : "All: ● OFF";
+  }
+}
+
+let honorariumSlabs = (() => {
+  try {
+    return JSON.parse(localStorage.getItem("bihaan_honorarium_slabs") || '{"A":6000,"B":4500,"C":3000,"D":1500}');
+  } catch (e) {
+    return { A: 6000, B: 4500, C: 3000, D: 1500 };
+  }
+})();
+
+function syncHonorariumSlabsUi_() {
+  const isAbs = !!(currentUser && currentUser.isAbsoluteAdmin);
+  const card = document.getElementById("honorariumSlabsCard");
+  if (card) card.classList.toggle("hidden", !isAbs);
+  const aEl = document.getElementById("honSlabA");
+  const bEl = document.getElementById("honSlabB");
+  const cEl = document.getElementById("honSlabC");
+  const dEl = document.getElementById("honSlabD");
+  if (aEl) aEl.value = honorariumSlabs.A ?? 6000;
+  if (bEl) bEl.value = honorariumSlabs.B ?? 4500;
+  if (cEl) cEl.value = honorariumSlabs.C ?? 3000;
+  if (dEl) dEl.value = honorariumSlabs.D ?? 1500;
+}
+
+async function saveHonorariumSlabs_() {
+  if (!currentUser || !currentUser.isAbsoluteAdmin) return;
+  honorariumSlabs = {
+    A: Math.max(0, Number((document.getElementById("honSlabA") && document.getElementById("honSlabA").value) || 0)),
+    B: Math.max(0, Number((document.getElementById("honSlabB") && document.getElementById("honSlabB").value) || 0)),
+    C: Math.max(0, Number((document.getElementById("honSlabC") && document.getElementById("honSlabC").value) || 0)),
+    D: Math.max(0, Number((document.getElementById("honSlabD") && document.getElementById("honSlabD").value) || 0))
+  };
+  localStorage.setItem("bihaan_honorarium_slabs", JSON.stringify(honorariumSlabs));
+  recalculateTotals();
+  try {
+    await apiRequest({ action: "saveSystemPolicy", honorariumSlabs });
+  } catch (e) {}
+  showAlert("globalAlert", currentLang === "en" ? "Grade-wise honorarium slabs saved!" : "ग्रेडवार मानदेय दरें सहेजी गईं!", "success");
+}
+
+function getRecommendedHonorariumForGrade_(grade) {
+  const g = String(grade || "").toUpperCase();
+  if (g === "A") return Number(honorariumSlabs.A ?? 6000);
+  if (g === "B") return Number(honorariumSlabs.B ?? 4500);
+  if (g === "C") return Number(honorariumSlabs.C ?? 3000);
+  if (g === "D") return Number(honorariumSlabs.D ?? 1500);
+  return 0;
 }
 
 function editKpiRowText_(btnEl) {
@@ -1010,6 +1082,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   if (pPolCard) pPolCard.classList.toggle("hidden", !isAbsAdmin);
   if (typeof data !== "undefined") {}
   syncPolicyToggleButtons_();
+  syncHonorariumSlabsUi_();
   const nDel = document.getElementById("navDeletedBtn"); if (nDel) nDel.classList.toggle("hidden", !isAbsAdmin);
   const canAccessTargets = !!(isAbsAdmin || (currentUser && currentUser.role === "BPM"));
   enforceRoleVisibility_();
@@ -1444,6 +1517,54 @@ function populateClfFilter() {
   });
   if (clfs.includes(current)) sel.value = current;
   else sel.value = "ALL";
+  populateVoAndCadrePersonFilters_();
+}
+
+function populateVoAndCadrePersonFilters_() {
+  const bFilter = (document.getElementById("filterBlock") && document.getElementById("filterBlock").value) || "ALL";
+  const clfFilter = (document.getElementById("filterClf") && document.getElementById("filterClf").value) || "ALL";
+  const cFilter = (document.getElementById("filterCadre") && document.getElementById("filterCadre").value) || "ALL";
+
+  const scoped = allReports.filter(r =>
+    (bFilter === "ALL" || r.block === bFilter) &&
+    (clfFilter === "ALL" || r.clf === clfFilter) &&
+    (cFilter === "ALL" || r.cadreType === cFilter)
+  );
+
+  const voSel = document.getElementById("filterVo");
+  if (voSel) {
+    const prevVo = voSel.value;
+    const vos = [...new Set(scoped.map(r => r.vo).filter(Boolean))].sort();
+    voSel.innerHTML = '<option value="ALL">All VOs</option>';
+    vos.forEach(v => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = v;
+      voSel.appendChild(o);
+    });
+    voSel.value = vos.includes(prevVo) ? prevVo : "ALL";
+  }
+
+  const voFilterVal = (voSel && voSel.value) || "ALL";
+  const personSel = document.getElementById("filterCadrePerson");
+  if (personSel) {
+    const prevP = personSel.value;
+    const peopleScoped = voFilterVal === "ALL" ? scoped : scoped.filter(r => r.vo === voFilterVal);
+    const names = [...new Set(peopleScoped.map(r => r.cadreName).filter(Boolean))].sort();
+    personSel.innerHTML = '<option value="ALL">All Cadres / Persons</option>';
+    names.forEach(nm => {
+      const o = document.createElement("option");
+      o.value = nm;
+      o.textContent = nm;
+      personSel.appendChild(o);
+    });
+    personSel.value = names.includes(prevP) ? prevP : "ALL";
+  }
+}
+
+function toggleGradeCardFilter_(g) {
+  selectedGradeFilter = (selectedGradeFilter === g) ? "ALL" : g;
+  renderDashboard();
 }
 
 function getFixedTargetForKpi_(cadreCode, kpiId) {
@@ -1819,28 +1940,50 @@ function renderDashboard() {
     bcEl.textContent = `District Surguja → ${bFilter === "ALL" ? "All Blocks" : bFilter} → ${clfFilter === "ALL" ? "All CLFs" : clfFilter} → ${cFilter === "ALL" ? "All Cadres" : cFilter}${gradeTag}`;
   }
 
+  const voFilter = (document.getElementById("filterVo") && document.getElementById("filterVo").value) || "ALL";
+  const personFilter = (document.getElementById("filterCadrePerson") && document.getElementById("filterCadrePerson").value) || "ALL";
+  if (bcEl) {
+    bcEl.textContent = `District Surguja → ${bFilter === "ALL" ? "All Blocks" : bFilter} → ${clfFilter === "ALL" ? "All CLFs" : clfFilter} → ${voFilter === "ALL" ? "All VOs" : voFilter} → ${cFilter === "ALL" ? "All Cadres" : cFilter}${personFilter !== "ALL" ? " → " + personFilter : ""}${selectedGradeFilter !== "ALL" ? " → Grade " + selectedGradeFilter : ""}`;
+  }
+
   const filtered = allReports.filter(r => {
     if (mFilter !== "ALL" && r.monthYear !== mFilter) return false;
     if (bFilter !== "ALL" && r.block !== bFilter) return false;
     if (clfFilter !== "ALL" && r.clf !== clfFilter) return false;
+    if (voFilter !== "ALL" && r.vo !== voFilter) return false;
     if (cFilter !== "ALL" && r.cadreType !== cFilter) return false;
+    if (personFilter !== "ALL" && r.cadreName !== personFilter) return false;
     if (selectedGradeFilter !== "ALL" && String(r.grade || "").toUpperCase() !== selectedGradeFilter) return false;
     return true;
   });
 
-  // Update KPI Cards
+  // Update KPI & Individual Grade Cards
   const total = filtered.length;
   const scored = filtered.filter(r => r.cadreType !== "PRP");
   const avgScore = scored.length ? (scored.reduce((s, r) => s + Number(r.totalScore || 0), 0) / scored.length).toFixed(1) : "0";
   const gradeA = filtered.filter(r => r.grade === "A").length;
-  const gradeCD = filtered.filter(r => r.grade === "C" || r.grade === "D").length;
+  const gradeB = filtered.filter(r => r.grade === "B").length;
+  const gradeC = filtered.filter(r => r.grade === "C").length;
+  const gradeD = filtered.filter(r => r.grade === "D").length;
+  const gradeCD = gradeC + gradeD;
   const totalHon = filtered.reduce((s, r) => s + Number(r.honorarium || 0), 0);
 
   document.getElementById("statTotalReports").textContent = total;
   document.getElementById("statAvgScore").textContent = avgScore;
   document.getElementById("statGradeA").textContent = gradeA;
+  if (document.getElementById("statGradeB")) document.getElementById("statGradeB").textContent = gradeB;
+  if (document.getElementById("statGradeC")) document.getElementById("statGradeC").textContent = gradeC;
+  if (document.getElementById("statGradeD")) document.getElementById("statGradeD").textContent = gradeD;
   document.getElementById("statGradeCD").textContent = gradeCD;
   document.getElementById("statHonorarium").textContent = "₹" + totalHon.toLocaleString("en-IN");
+
+  document.querySelectorAll(".grade-subcard").forEach(sc => {
+    const gCode = sc.classList.contains("grade-card-a") ? "A"
+      : sc.classList.contains("grade-card-b") ? "B"
+      : sc.classList.contains("grade-card-c") ? "C"
+      : sc.classList.contains("grade-card-d") ? "D" : "";
+    sc.classList.toggle("active-grade-card", selectedGradeFilter !== "ALL" && selectedGradeFilter === gCode);
+  });
 
   renderReportsTable(filtered);
   if (currentUser.role !== "CADRE") {
@@ -2145,6 +2288,36 @@ function renderCharts(list) {
       }
     }
   });
+
+  const appCanvas = document.getElementById("approvalChart");
+  if (appCanvas) {
+    const pendingCnt = list.filter(r => r.dmmuStatus !== "APPROVED" && r.bmmuStatus !== "VERIFIED" && r.clfStatus !== "APPROVED" && r.voStatus !== "VERIFIED").length;
+    const voCnt = list.filter(r => r.voStatus === "VERIFIED" && r.clfStatus !== "APPROVED" && r.bmmuStatus !== "VERIFIED" && r.dmmuStatus !== "APPROVED").length;
+    const clfCnt = list.filter(r => r.clfStatus === "APPROVED" && r.bmmuStatus !== "VERIFIED" && r.dmmuStatus !== "APPROVED").length;
+    const bmmuCnt = list.filter(r => r.bmmuStatus === "VERIFIED" && r.dmmuStatus !== "APPROVED").length;
+    const dmmuCnt = list.filter(r => r.dmmuStatus === "APPROVED").length;
+    if (approvalChartInstance) approvalChartInstance.destroy();
+    approvalChartInstance = new Chart(appCanvas, {
+      type: "bar",
+      data: {
+        labels: currentLang === "en" ? ["Pending", "VO", "CLF", "BMMU", "DMMU"] : ["लंबित", "VO", "CLF", "BMMU", "DMMU"],
+        datasets: [{
+          label: currentLang === "en" ? "Reports by Stage" : "स्तरवार प्रतिवेदन",
+          data: [pendingCnt, voCnt, clfCnt, bmmuCnt, dmmuCnt],
+          backgroundColor: ["#94a3b8", "#38bdf8", "#818cf8", "#fbbf24", "#16a34a"]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: textColor } } },
+        scales: {
+          x: { ticks: { color: textColor }, grid: { color: borderColor } },
+          y: { beginAtZero: true, suggestedMax: 5, ticks: { color: mutedColor }, grid: { color: borderColor } }
+        }
+      }
+    });
+  }
 }
 
 // ==========================================================================
@@ -3313,33 +3486,53 @@ function calcRowPct(inputEl) {
 function recalculateTotals() {
   const code = document.getElementById("formCadreType").value;
   const schema = CADRE_SCHEMAS[code];
+  const honInp = document.getElementById("formHonorarium");
   if (!schema || !schema.hasScoring) {
     document.getElementById("formTotalScore").value = 0;
     document.getElementById("formGrade").value = "0";
+    if (honInp) honInp.value = 0;
     return;
   }
   let hasAnyMarks = false;
   let sum = 0;
-  document.querySelectorAll("#dynamicKpiBody .kpi-marks").forEach(inp => {
-    const raw = String(inp.value || "").trim();
-    if (raw !== "") {
-      const v = parseFloat(raw);
-      if (!isNaN(v)) {
-        hasAnyMarks = true;
-        sum += v;
+  document.querySelectorAll("#dynamicKpiBody tr[data-kpi-id]").forEach(tr => {
+    const inp = tr.querySelector(".kpi-marks");
+    const pctInp = tr.querySelector(".kpi-pct");
+    const maxM = parseFloat(tr.dataset.maxMarks || 0);
+    if (inp && inp.type === "number" && maxM > 0) {
+      let raw = String(inp.value || "").trim();
+      if (raw === "" && pctInp && String(pctInp.value || "").trim() !== "") {
+        const pctNum = parseFloat(String(pctInp.value).replace("%", ""));
+        if (!isNaN(pctNum)) {
+          const autoM = Number((Math.min(100, Math.max(0, pctNum)) / 100 * maxM).toFixed(1));
+          inp.value = autoM;
+          raw = String(autoM);
+        }
+      }
+      if (raw !== "") {
+        const v = parseFloat(raw);
+        if (!isNaN(v)) {
+          hasAnyMarks = true;
+          sum += Math.min(maxM, Math.max(0, v));
+        }
       }
     }
   });
-  document.getElementById("formTotalScore").value = sum;
+  const finalScore = Number(sum.toFixed(1));
+  document.getElementById("formTotalScore").value = finalScore;
   if (!hasAnyMarks) {
     document.getElementById("formGrade").value = "0";
+    if (honInp) honInp.value = 0;
     return;
   }
   let grade = "D";
-  if (sum >= 80) grade = "A";
-  else if (sum >= 60) grade = "B";
-  else if (sum >= 40) grade = "C";
+  if (finalScore >= 80) grade = "A";
+  else if (finalScore >= 60) grade = "B";
+  else if (finalScore >= 40) grade = "C";
   document.getElementById("formGrade").value = grade;
+  if (honInp) {
+    honInp.value = getRecommendedHonorariumForGrade_(grade);
+  }
 }
 
 
@@ -3606,6 +3799,7 @@ async function submitMonthlyReport(e, isFinalSubmit = true) {
     sectionE[inp.dataset.secEKey] = inp.value.trim();
   });
 
+  recalculateTotals();
   const editingId = document.getElementById("editingReportId").value;
   const reviewAction = document.getElementById("formReviewAction").value;
 
@@ -4635,6 +4829,8 @@ function clearAllFilters() {
   document.getElementById("filterMonth").value = "ALL";
   document.getElementById("filterBlock").value = "ALL";
   if (document.getElementById("filterClf")) document.getElementById("filterClf").value = "ALL";
+  if (document.getElementById("filterVo")) document.getElementById("filterVo").value = "ALL";
+  if (document.getElementById("filterCadrePerson")) document.getElementById("filterCadrePerson").value = "ALL";
   document.getElementById("filterCadre").value = "ALL";
   renderDashboard();
 }

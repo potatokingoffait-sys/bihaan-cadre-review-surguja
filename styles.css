@@ -1321,3 +1321,77 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
   color: var(--text-muted);
   border-color: var(--border);
 }
+
+
+/* v78 Unified Grade Box, Center Alignment on Mobile & Clean Spacing */
+.grade-subcards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 0.85rem;
+}
+.grade-subcard {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.85rem 0.75rem;
+  text-align: center;
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.grade-subcard:hover {
+  transform: translateY(-2px);
+}
+.grade-subcard.active-grade-card {
+  border-width: 2px;
+  border-color: var(--primary);
+  box-shadow: var(--focus-ring);
+}
+.grade-subcard-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+.grade-subcard-val {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 0.2rem 0;
+}
+.grade-card-a .grade-subcard-val { color: #16a34a; }
+.grade-card-b .grade-subcard-val { color: #2563eb; }
+.grade-card-c .grade-subcard-val { color: #d97706; }
+.grade-card-d .grade-subcard-val { color: #dc2626; }
+.grade-subcard-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  #dmmuKpiRulesBar {
+    justify-content: center !important;
+    text-align: center !important;
+    gap: 0.65rem !important;
+    padding: 0.85rem !important;
+  }
+  .dmmu-rules-controls {
+    justify-content: center !important;
+    width: 100%;
+  }
+  .kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(2) {
+    text-align: left !important;
+  }
+  .kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(7) {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 0.5rem !important;
+  }
+  .kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(7) > div:nth-child(2) {
+    justify-content: center !important;
+  }
+  .mobile-card-table tbody td:last-child {
+    justify-content: center !important;
+    text-align: center !important;
+  }
+}

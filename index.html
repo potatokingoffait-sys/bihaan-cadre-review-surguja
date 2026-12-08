@@ -270,17 +270,39 @@
             <div class="stat-value" id="statAvgScore">0</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label" data-i18n="statGradeA">Grade-A Cadres</div>
-            <div class="stat-value" id="statGradeA">0</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label" data-i18n="statGradeCD">Grade-C/D Cadres</div>
-            <div class="stat-value" id="statGradeCD" style="color: var(--danger);">0</div>
-          </div>
-          <div class="stat-box">
             <div class="stat-label" data-i18n="statHon">Recommended Honorarium (₹)</div>
             <div class="stat-value" id="statHonorarium">₹0</div>
           </div>
+        </div>
+
+        <div class="card grade-box-container" style="padding:1rem; margin-bottom:1.1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+            <div class="card-title" style="font-size:0.98rem;">🏅 Grade-wise Distribution (A / B / C / D)</div>
+            <span style="font-size:0.75rem; color:var(--text-muted);">Tap a grade card to filter</span>
+          </div>
+          <div class="grade-subcards-grid">
+            <div class="grade-subcard grade-card-a" onclick="toggleGradeCardFilter_('A')">
+              <div class="grade-subcard-title">Grade A</div>
+              <div class="grade-subcard-val" id="statGradeA">0</div>
+              <div class="grade-subcard-sub">80–100 pts</div>
+            </div>
+            <div class="grade-subcard grade-card-b" onclick="toggleGradeCardFilter_('B')">
+              <div class="grade-subcard-title">Grade B</div>
+              <div class="grade-subcard-val" id="statGradeB">0</div>
+              <div class="grade-subcard-sub">60–79 pts</div>
+            </div>
+            <div class="grade-subcard grade-card-c" onclick="toggleGradeCardFilter_('C')">
+              <div class="grade-subcard-title">Grade C</div>
+              <div class="grade-subcard-val" id="statGradeC">0</div>
+              <div class="grade-subcard-sub">40–59 pts</div>
+            </div>
+            <div class="grade-subcard grade-card-d" onclick="toggleGradeCardFilter_('D')">
+              <div class="grade-subcard-title">Grade D</div>
+              <div class="grade-subcard-val" id="statGradeD">0</div>
+              <div class="grade-subcard-sub">&lt;40 pts</div>
+            </div>
+          </div>
+          <span id="statGradeCD" class="hidden">0</span>
         </div>
 
         <div id="analyticsChartsSection">
@@ -290,8 +312,14 @@
               <span id="drillBreadcrumb" style="color:var(--primary); font-weight:700;">Surguja</span>
             </div>
             <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
-              <select id="filterClf" onchange="renderDashboard()" style="width:auto; padding:0.32rem 0.6rem; font-size:0.8rem;">
+              <select id="filterClf" onchange="populateVoAndCadrePersonFilters_(); renderDashboard();" style="width:auto; padding:0.32rem 0.6rem; font-size:0.8rem;">
                 <option value="ALL" data-i18n="allClfsOpt">All CLFs</option>
+              </select>
+              <select id="filterVo" onchange="populateVoAndCadrePersonFilters_(); renderDashboard();" style="width:auto; padding:0.32rem 0.6rem; font-size:0.8rem;">
+                <option value="ALL">All VOs</option>
+              </select>
+              <select id="filterCadrePerson" onchange="renderDashboard()" style="width:auto; padding:0.32rem 0.6rem; font-size:0.8rem;">
+                <option value="ALL">All Cadres / Persons</option>
               </select>
               <button type="button" class="btn btn-primary btn-sm hidden" id="jumpToSetTargetBtn" onclick="openSetTargetFromCurrentFilter()" data-i18n="setTargetSelBtn">🎯 Set Target</button>
             </div>
@@ -309,6 +337,10 @@
             <div class="chart-box">
               <div class="card-title" style="margin-bottom: 0.4rem; font-size:0.92rem;" data-i18n="gradeChartTitle">Grade Distribution</div>
               <div style="position:relative; height:195px; max-height:195px; width:100%;"><canvas id="gradeChart"></canvas></div>
+            </div>
+            <div class="chart-box">
+              <div class="card-title" style="margin-bottom: 0.4rem; font-size:0.92rem;">✅ Verification &amp; Approval Pipeline</div>
+              <div style="position:relative; height:195px; max-height:195px; width:100%;"><canvas id="approvalChart"></canvas></div>
             </div>
           </div>
         </div>
@@ -466,20 +498,18 @@
               <div><strong data-i18n="bannerAreaLbl">Area:</strong> <span id="bannerAreaDetails">—</span></div>
             </div>
 
-            <div id="dmmuKpiRulesBar" class="hidden no-print" style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:0.7rem 0.85rem; margin-bottom:0.75rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; font-size:0.82rem;">
+            <div id="dmmuKpiRulesBar" class="hidden no-print" style="background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:0.75rem 0.9rem; margin-bottom:0.75rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; font-size:0.82rem;">
               <div style="font-weight:700; color:var(--primary);">🛡️ DMMU / CEO KPI Mandatory Rules:</div>
-              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.65rem;">
-                <div style="display:inline-flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">
+              <div class="dmmu-rules-controls" style="display:flex; flex-wrap:wrap; align-items:center; gap:0.7rem;">
+                <div style="display:inline-flex; align-items:center; gap:0.4rem; flex-wrap:wrap; justify-content:center;">
                   <span>Fill Mandatory:</span>
-                  <button type="button" id="btnMandAch" class="on-off-pill is-off" onclick="toggleKpiMandatoryRule_('requireAchievement')">● OFF</button>
-                  <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px; font-size:0.7rem;" onclick="setAllKpiMandatory_('ach', true)">All ON</button>
-                  <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px; font-size:0.7rem;" onclick="setAllKpiMandatory_('ach', false)">All OFF</button>
+                  <button type="button" id="btnMandAch" class="on-off-pill is-on" onclick="toggleKpiMandatoryRule_('requireAchievement')">● ON</button>
+                  <button type="button" id="btnAllAchToggle" class="on-off-pill is-on" style="min-width:86px; padding:0.32rem 0.65rem; font-size:0.72rem;" onclick="toggleAllKpiMandatory_('ach')">All: ● ON</button>
                 </div>
-                <div style="display:inline-flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">
+                <div style="display:inline-flex; align-items:center; gap:0.4rem; flex-wrap:wrap; justify-content:center;">
                   <span>Photo Mandatory:</span>
-                  <button type="button" id="btnMandPhoto" class="on-off-pill is-off" onclick="toggleKpiMandatoryRule_('requirePhoto')">● OFF</button>
-                  <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px; font-size:0.7rem;" onclick="setAllKpiMandatory_('photo', true)">All ON</button>
-                  <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px; font-size:0.7rem;" onclick="setAllKpiMandatory_('photo', false)">All OFF</button>
+                  <button type="button" id="btnMandPhoto" class="on-off-pill is-on" onclick="toggleKpiMandatoryRule_('requirePhoto')">● ON</button>
+                  <button type="button" id="btnAllPhotoToggle" class="on-off-pill is-on" style="min-width:86px; padding:0.32rem 0.65rem; font-size:0.72rem;" onclick="toggleAllKpiMandatory_('photo')">All: ● ON</button>
                 </div>
               </div>
             </div>
@@ -814,6 +844,34 @@
             <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; padding-top:0.45rem; border-top:1px solid var(--border);">
               <span style="font-size:0.84rem; font-weight:700;">4. Deleted Records &amp; Audit Trail</span>
               <button type="button" id="btnAuthDmmuDel" class="on-off-pill is-on" onclick="toggleDmmuSubSetting_('del')">● ON</button>
+            </div>
+          </div>
+        </details>
+
+                <details id="honorariumSlabsCard" class="card settings-accordion hidden">
+          <summary class="accordion-header">💰 Grade-wise Recommended Honorarium Slabs (DMMU / CEO)</summary>
+          <div style="margin-top:0.85rem;">
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.7rem;">Configure recommended monthly honorarium (₹) for each performance grade (auto-suggested on form scoring &amp; submission):</div>
+            <div class="form-grid">
+              <div class="field" style="margin:0;">
+                <label for="honSlabA">Grade A (80–100) Honorarium (₹)</label>
+                <input id="honSlabA" type="number" min="0" step="50" value="6000" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="honSlabB">Grade B (60–79) Honorarium (₹)</label>
+                <input id="honSlabB" type="number" min="0" step="50" value="4500" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="honSlabC">Grade C (40–59) Honorarium (₹)</label>
+                <input id="honSlabC" type="number" min="0" step="50" value="3000" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="honSlabD">Grade D (&lt;40) Honorarium (₹)</label>
+                <input id="honSlabD" type="number" min="0" step="50" value="1500" />
+              </div>
+            </div>
+            <div style="margin-top:0.8rem;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveHonorariumSlabs_()">💾 Save Honorarium Slabs</button>
             </div>
           </div>
         </details>
