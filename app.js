@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v92";
+const PORTAL_BUILD_VERSION = "v93";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -1180,7 +1180,9 @@ async function enterPortal(skipSync = false, freshLogin = false) {
     document.getElementById("biometricStatusText").textContent = "✅ इस डिवाइस पर फिंगरप्रिंट / बायोमेट्रिक लॉक सक्रिय है।";
   }
 
+  adminFormSubpageOpen = false;
   resetReportForm();
+  configureEntryTabForRole_();
   mergeLocalReports_();
   enforceScoreColumnVisibility_();
   if (freshLogin) {
@@ -2091,8 +2093,10 @@ function buildReportRowHtml_(r, isAbsAdmin, canReview) {
 function renderEntryAdminReportsList() {
   const entryTbody = document.getElementById("entryReportsTableBody");
   const entryCard = document.getElementById("adminSubmittedReportsInEntryCard");
+  const formCard = document.getElementById("entryFormCard");
   const isAbsAdmin = isCurrentUserDmmuOrAbove_();
   if (entryCard) entryCard.classList.toggle("hidden", !isAbsAdmin || adminFormSubpageOpen);
+  if (formCard && isAbsAdmin) formCard.classList.toggle("hidden", !adminFormSubpageOpen);
   if (!entryTbody) return;
 
   const mVal = (document.getElementById("entryFilterMonth") && document.getElementById("entryFilterMonth").value) || "ALL";
@@ -2212,20 +2216,25 @@ const clearChartValueLabelsPlugin_ = {
       const totalVal = dataArr.reduce((a, b) => a + (Number(b) || 0), 0);
       if (!meta || !meta.data || totalVal <= 0) return;
       ctx.save();
-      ctx.font = "800 11px system-ui, -apple-system, sans-serif";
+      ctx.font = "800 10.5px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       meta.data.forEach((arc, idx) => {
         const val = Number(dataArr[idx] || 0);
         if (val <= 0) return;
         const pct = Math.round((val / totalVal) * 100);
-        const pos = arc.tooltipPosition();
-        ctx.fillStyle = "#ffffff";
-        ctx.strokeStyle = "rgba(0,0,0,0.75)";
+        if (pct < 7) return;
+        const midAngle = (arc.startAngle + arc.endAngle) / 2;
+        const midRadius = (arc.innerRadius + arc.outerRadius) / 2;
+        const x = arc.x + Math.cos(midAngle) * midRadius;
+        const y = arc.y + Math.sin(midAngle) * midRadius;
+        const txt = pct >= 15 ? `${val} (${pct}%)` : `${val}`;
+        ctx.strokeStyle = "rgba(0,0,0,0.85)";
         ctx.lineWidth = 3;
-        const txt = `${val} (${pct}%)`;
-        ctx.strokeText(txt, pos.x, pos.y);
-        ctx.fillText(txt, pos.x, pos.y);
+        ctx.lineJoin = "round";
+        ctx.strokeText(txt, x, y);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(txt, x, y);
       });
       ctx.restore();
       return;
@@ -2233,7 +2242,7 @@ const clearChartValueLabelsPlugin_ = {
 
     if (chart.config.type === "bar") {
       ctx.save();
-      ctx.font = "700 10.5px system-ui, -apple-system, sans-serif";
+      ctx.font = "700 10px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
       chart.data.datasets.forEach((ds, dIdx) => {
@@ -2243,7 +2252,7 @@ const clearChartValueLabelsPlugin_ = {
           const val = Number(ds.data[idx] || 0);
           if (val <= 0) return;
           const x = barEl.x;
-          const y = barEl.y - 3;
+          const y = Math.max(chart.chartArea.top + 11, barEl.y - 4);
           ctx.fillStyle = lblColor;
           ctx.fillText(String(val), x, y);
         });
@@ -2286,6 +2295,7 @@ function renderCharts(list) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: { padding: { top: 18 } },
       interaction: { mode: "index", intersect: false },
       onHover: (evt, elems) => {
         if (evt && evt.native && evt.native.target) {
@@ -2309,7 +2319,7 @@ function renderCharts(list) {
       },
       scales: {
         x: { ticks: { color: textColor }, grid: { color: borderColor } },
-        y: { beginAtZero: true, suggestedMax: 10, ticks: { color: mutedColor }, grid: { color: borderColor } }
+        y: { beginAtZero: true, suggestedMax: Math.max(10, ...blockCounts, ...blockAvgScores) + 5, ticks: { color: mutedColor }, grid: { color: borderColor } }
       }
     }
   });
@@ -2386,8 +2396,8 @@ function renderCharts(list) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      cutout: "56%",
-      radius: "84%",
+      cutout: "46%",
+      radius: "86%",
       onClick: (evt, elems) => {
         if (totalGrades > 0 && elems && elems.length > 0) {
           const gradeMap = ["A", "B", "C", "D"];
@@ -2424,6 +2434,7 @@ function renderCharts(list) {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: { padding: { top: 18 } },
         plugins: { legend: { labels: { color: textColor } } },
         scales: {
           x: { ticks: { color: textColor }, grid: { color: borderColor } },
