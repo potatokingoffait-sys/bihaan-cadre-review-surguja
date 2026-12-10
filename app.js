@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v96";
+const PORTAL_BUILD_VERSION = "v95";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -340,7 +340,6 @@ async function saveHonorariumSlabs_() {
     D: Math.max(0, Number((document.getElementById("honSlabD") && document.getElementById("honSlabD").value) || 0))
   };
   localStorage.setItem("bihaan_honorarium_slabs", JSON.stringify(honorariumSlabs));
-  updateGradeCardSlabDisplay_();
   recalculateTotals();
   try {
     await apiRequest({ action: "saveSystemPolicy", honorariumSlabs });
@@ -2059,160 +2058,10 @@ function renderDashboard() {
     sc.classList.toggle("active-grade-card", selectedGradeFilter !== "ALL" && selectedGradeFilter === gCode);
   });
 
-  updateGradeCardSlabDisplay_();
-  renderHonorariumJustificationSheet_(filtered);
   renderReportsTable(filtered);
   if (currentUser.role !== "CADRE") {
     renderCharts(filtered);
   }
-}
-
-function updateGradeCardSlabDisplay_() {
-  const showSlabs = isCurrentUserDmmuOrAbove_();
-  const map = [
-    ["gradeSlabAmtA", honorariumSlabs && honorariumSlabs.A !== undefined ? honorariumSlabs.A : 6000],
-    ["gradeSlabAmtB", honorariumSlabs && honorariumSlabs.B !== undefined ? honorariumSlabs.B : 4500],
-    ["gradeSlabAmtC", honorariumSlabs && honorariumSlabs.C !== undefined ? honorariumSlabs.C : 3000],
-    ["gradeSlabAmtD", honorariumSlabs && honorariumSlabs.D !== undefined ? honorariumSlabs.D : 1500]
-  ];
-  map.forEach(([id, amt]) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.toggle("hidden", !showSlabs);
-    el.textContent = "₹" + Number(amt || 0).toLocaleString("en-IN") + " / mo";
-  });
-}
-
-function summarizeReportWorkAndJustification_(r) {
-  const kpis = Array.isArray(r.kpis) ? r.kpis : [];
-  const filledKpis = kpis.filter(k => String((k && (k.achieved || k.marks || k.pct)) || "").trim() !== "");
-  const totalKpis = kpis.length || 0;
-  const photoCount = kpis.reduce((cnt, k) => {
-    if (!k) return cnt;
-    if (Array.isArray(k.evidencePhotos) && k.evidencePhotos.length) return cnt + k.evidencePhotos.length;
-    if (Array.isArray(k.evidencePhotoUrls) && k.evidencePhotoUrls.length) return cnt + k.evidencePhotoUrls.length;
-    return cnt + (k.evidencePhoto ? 1 : 0);
-  }, 0);
-
-  const pctNums = kpis
-    .map(k => parseFloat(String((k && k.pct) || "").replace("%", "")))
-    .filter(n => !isNaN(n));
-  const avgPct = pctNums.length ? Math.round(pctNums.reduce((a, b) => a + b, 0) / pctNums.length) : null;
-
-  const workSummary = totalKpis > 0
-    ? `${filledKpis.length}/${totalKpis} KPIs reported${avgPct !== null ? " • Avg " + avgPct + "%" : ""} • ${photoCount} photo(s)`
-    : (r.cadreRemarks ? String(r.cadreRemarks).slice(0, 75) : "Monthly progress submitted");
-
-  const scoreNum = Number(r.totalScore || 0);
-  const gradeStr = String(r.grade || "-").toUpperCase();
-  const slabRec = getRecommendedHonorariumForGrade_(gradeStr);
-  const actualHon = Number(r.honorarium || 0);
-
-  let justReason = "";
-  if (gradeStr === "A") justReason = `High performance (${scoreNum}/100, ≥80 pts) across ${filledKpis.length} KPIs; full Grade-A slab (₹${slabRec.toLocaleString("en-IN")}) justified.`;
-  else if (gradeStr === "B") justReason = `Good performance (${scoreNum}/100, 60–79 pts) across ${filledKpis.length} KPIs; Grade-B slab (₹${slabRec.toLocaleString("en-IN")}) justified.`;
-  else if (gradeStr === "C") justReason = `Moderate progress (${scoreNum}/100, 40–59 pts); Grade-C slab (₹${slabRec.toLocaleString("en-IN")}) with follow-up training.`;
-  else justReason = `Low completion (${scoreNum}/100, <40 pts; ${filledKpis.length}/${totalKpis} KPIs); Grade-D slab (₹${slabRec.toLocaleString("en-IN")}) pending improvement.`;
-
-  if (actualHon > 0 && actualHon !== slabRec) {
-    justReason += ` Adjusted payable: ₹${actualHon.toLocaleString("en-IN")}.`;
-  }
-
-  return { workSummary, justification: justReason, payableAmt: actualHon || slabRec };
-}
-
-function renderHonorariumJustificationSheet_(list) {
-  const card = document.getElementById("honorariumJustificationCard");
-  const tbody = document.getElementById("honorariumJustificationBody");
-  const showSheet = isCurrentUserDmmuOrAbove_();
-  if (card) card.classList.toggle("hidden", !showSheet);
-  if (!showSheet || !tbody) return;
-
-  tbody.innerHTML = "";
-  if (!list || !list.length) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1.25rem;">No reports match the active filter for honorarium justification.</td></tr>`;
-    return;
-  }
-
-  list.forEach(r => {
-    const info = summarizeReportWorkAndJustification_(r);
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td data-col-label="Month"><strong>${escHtml(r.monthYear || "-")}</strong></td>
-      <td data-col-label="Cadre / VO / CLF"><strong>${escHtml(r.cadreType || "-")}</strong><br><small style="color:var(--text-muted);">VO: ${escHtml(r.vo || "-")} | CLF: ${escHtml(r.clf || "-")}</small></td>
-      <td data-col-label="Name / Block">${escHtml(r.cadreName || "-")}<br><small style="color:var(--text-muted);">${escHtml(getBlockDisplayLabel_(r.block, currentLang))}</small></td>
-      <td data-col-label="Work Done">${escHtml(info.workSummary)}</td>
-      <td data-col-label="Score / Grade"><strong>${escHtml(r.totalScore || 0)}/100</strong> <span class="badge badge-${escHtml(r.grade || 'D')}">${escHtml(r.grade || "-")}</span></td>
-      <td data-col-label="Justification"><small style="color:var(--text-muted);">${escHtml(info.justification)}</small></td>
-      <td data-col-label="Honorarium (₹)"><strong>₹${Number(info.payableAmt || 0).toLocaleString("en-IN")}</strong></td>
-    `;
-    tbody.appendChild(tr);
-  });
-}
-
-function exportHonorariumJustificationCsv_() {
-  if (!isCurrentUserDmmuOrAbove_()) return;
-  const mFilter = document.getElementById("filterMonth").value;
-  const bFilter = document.getElementById("filterBlock").value;
-  const clfFilter = (document.getElementById("filterClf") && document.getElementById("filterClf").value) || "ALL";
-  const voFilter = (document.getElementById("filterVo") && document.getElementById("filterVo").value) || "ALL";
-  const cFilter = document.getElementById("filterCadre").value;
-  const personFilter = (document.getElementById("filterCadrePerson") && document.getElementById("filterCadrePerson").value) || "ALL";
-
-  const rowsToExport = (allReports || []).filter(r => {
-    if (mFilter !== "ALL" && r.monthYear !== mFilter) return false;
-    if (bFilter !== "ALL" && r.block !== bFilter) return false;
-    if (clfFilter !== "ALL" && r.clf !== clfFilter) return false;
-    if (voFilter !== "ALL" && r.vo !== voFilter) return false;
-    if (cFilter !== "ALL" && r.cadreType !== cFilter) return false;
-    if (personFilter !== "ALL" && r.cadreName !== personFilter) return false;
-    if (selectedGradeFilter !== "ALL" && String(r.grade || "").toUpperCase() !== selectedGradeFilter) return false;
-    return true;
-  });
-
-  if (!rowsToExport.length) {
-    showAlert("globalAlert", "No records available to export in Honorarium Justification Sheet.", "danger");
-    return;
-  }
-
-  const headers = [
-    "Report ID", "Month-Year", "Cadre Type", "VO", "CLF", "Block",
-    "Name", "Mobile", "Work Done Summary", "Score (/100)", "Grade",
-    "Justification", "Honorarium (INR)"
-  ];
-  const esc = v => '"' + String(v === null || v === undefined ? "" : v).replace(/"/g, '""') + '"';
-  const csvLines = [headers.map(esc).join(",")];
-
-  rowsToExport.forEach(r => {
-    const info = summarizeReportWorkAndJustification_(r);
-    csvLines.push([
-      r.reportId || "",
-      r.monthYear || "",
-      r.cadreType || "",
-      r.vo || "",
-      r.clf || "",
-      r.block || "",
-      r.cadreName || "",
-      r.mobile || "",
-      info.workSummary,
-      r.totalScore || 0,
-      r.grade || "-",
-      info.justification,
-      info.payableAmt || 0
-    ].map(esc).join(","));
-  });
-
-  const blob = new Blob(["﻿" + csvLines.join("
-")], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `Honorarium_Work_Justification_${mFilter === "ALL" ? "All_Months" : mFilter}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  showAlert("globalAlert", "Honorarium & Work Justification Sheet (.csv) downloaded!", "success");
 }
 
 
