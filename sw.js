@@ -1,5 +1,5 @@
-// CGSRLM Bihaan Surguja v87 - Offline-First App Shell + Live Network Sync
-const CACHE_NAME = "bihaan-surguja-v87";
+// CGSRLM Bihaan Surguja v88 - Offline-First App Shell + Live Network Sync
+const CACHE_NAME = "bihaan-surguja-v88";
 const APP_SHELL_ASSETS = [
   "./",
   "./index.html",

@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v87";
+const PORTAL_BUILD_VERSION = "v88";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -1228,12 +1228,12 @@ function enforceRoleVisibility_() {
     tabTgt.classList.add("hidden");
     tabTgt.style.setProperty("display", "none", "important");
     if (!tabTgt.classList.contains("hidden") || document.getElementById("tabDashboard").classList.contains("hidden")) {
-      ["tabDashboard", "tabEntry", "tabTargets", "tabSettings"].forEach(id => {
+      ["tabEntry", "tabDashboard", "tabTargets", "tabSettings"].forEach(id => {
         const sec = document.getElementById(id);
-        if (sec) sec.classList.toggle("hidden", id !== "tabDashboard");
+        if (sec) sec.classList.toggle("hidden", id !== "tabEntry");
       });
       document.querySelectorAll("#mainNavTabs .nav-btn").forEach(b => {
-        b.classList.toggle("active", b.getAttribute("data-tab") === "tabDashboard");
+        b.classList.toggle("active", b.getAttribute("data-tab") === "tabEntry");
       });
     }
   } else if (tabTgt && canAccessTargets) {
@@ -1321,9 +1321,11 @@ function enforceScoreColumnVisibility_() {
       if (!showScoreCols) {
         inp.setAttribute("readonly", "readonly");
         inp.setAttribute("disabled", "disabled");
+        inp.classList.add("hidden");
       } else {
         inp.removeAttribute("disabled");
-        if (inp.classList.contains("kpi-marks") && inp.type === "number") {
+        inp.classList.remove("hidden");
+        if (inp.type === "number") {
           inp.removeAttribute("readonly");
         }
       }
@@ -2362,8 +2364,37 @@ function renderCharts(list) {
 // ==========================================================================
 // DYNAMIC 10-CADRE FORM BUILDER & AUTO-SCORING
 // ==========================================================================
+
+function startFreshReportForm() {
+  try {
+    const uid = (currentUser && currentUser.userId) || "GUEST";
+    const cadre = (document.getElementById("formCadreType") && document.getElementById("formCadreType").value) || "PRP";
+    const month = (document.getElementById("formMonthYear") && document.getElementById("formMonthYear").value) || "CURRENT";
+    localStorage.removeItem(`bihaan_draft_${uid}_${cadre}_${month}`);
+  } catch (e) {}
+
+  document.querySelectorAll("#monthlyReportForm input, #monthlyReportForm select, #monthlyReportForm textarea").forEach(el => {
+    if (el.id === "editingReportId" || el.id === "formCorrectionSuggestion") return;
+    if (el.id !== "formCadreType" && el.tagName === "SELECT") {
+      el.disabled = false;
+    }
+    if (!el.classList.contains("kpi-pct") && !el.classList.contains("kpi-max-marks") && el.id !== "formTotalScore" && el.id !== "formGrade") {
+      el.removeAttribute("readonly");
+      el.removeAttribute("disabled");
+    }
+  });
+
+  const newFormBtn = document.getElementById("btnNewFormAfterView");
+  if (newFormBtn) newFormBtn.classList.add("hidden");
+
+  resetReportForm();
+  enforceScoreColumnVisibility_();
+}
+
 function resetReportForm() {
   document.getElementById("editingReportId").value = "";
+  const nfBtn = document.getElementById("btnNewFormAfterView");
+  if (nfBtn) nfBtn.classList.add("hidden");
   const sugBox = document.getElementById("suggestCorrectionBox");
   const btnDraft = document.getElementById("btnSaveDraftBottom");
   const btnFinal = document.getElementById("btnSubmitFinalBottom");
@@ -3887,6 +3918,8 @@ function openReportForEditOrReview(reportId) {
   if (sugBox) sugBox.classList.toggle("hidden", !lockFormForNonAdmin);
   if (btnDraft) btnDraft.classList.toggle("hidden", lockFormForNonAdmin);
   if (btnFinal) btnFinal.classList.toggle("hidden", lockFormForNonAdmin);
+  const nfBtn = document.getElementById("btnNewFormAfterView");
+  if (nfBtn) nfBtn.classList.toggle("hidden", !lockFormForNonAdmin);
 
   document.querySelectorAll("#monthlyReportForm input, #monthlyReportForm select, #monthlyReportForm textarea").forEach(el => {
     if (el.id === "editingReportId" || el.id === "formCorrectionSuggestion") return;

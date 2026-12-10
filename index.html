@@ -213,11 +213,11 @@
     </header>
 
     <nav class="nav-tabs" id="mainNavTabs">
-      <button class="nav-btn active" data-tab="tabDashboard" onclick="switchMainTab('tabDashboard', this)">
-        <span class="nav-ico">📊</span><span class="nav-lbl" data-i18n="navDashboard">Dashboard</span>
-      </button>
-      <button class="nav-btn" data-tab="tabEntry" id="navEntryBtn" onclick="switchMainTab('tabEntry', this)">
+      <button class="nav-btn active" data-tab="tabEntry" id="navEntryBtn" onclick="switchMainTab('tabEntry', this)">
         <span class="nav-ico">📝</span><span class="nav-lbl" data-i18n="navEntry">Monthly Report</span>
+      </button>
+      <button class="nav-btn" data-tab="tabDashboard" onclick="switchMainTab('tabDashboard', this)">
+        <span class="nav-ico">📊</span><span class="nav-lbl" data-i18n="navDashboard">Dashboard</span>
       </button>
       <button class="nav-btn hidden" data-tab="tabTargets" id="navTargetsBtn" onclick="switchMainTab('tabTargets', this)">
         <span class="nav-ico">🎯</span><span class="nav-lbl" data-i18n="navTargets">Targets</span>
@@ -464,8 +464,9 @@
                 <button type="button" id="btnViewCards" class="btn btn-sm" style="padding:4px 10px; border-radius:7px;" onclick="setKpiViewMode('cards')" data-i18n="viewCardsBtn">🃏 Cards</button>
                 <button type="button" id="btnViewTable" class="btn btn-sm" style="padding:4px 10px; border-radius:7px;" onclick="setKpiViewMode('table')" data-i18n="viewTableBtn">📋 Table</button>
               </div>
+              <button type="button" class="btn btn-primary btn-sm hidden" id="btnNewFormAfterView" onclick="startFreshReportForm()">➕ New Form</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="submitMonthlyReport(null, false)" data-i18n="saveDraftBtn">💾 Save Draft</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="resetReportForm()" data-i18n="resetFormBtn">Reset</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="startFreshReportForm()" data-i18n="resetFormBtn">Reset</button>
             </div>
           </div>
 
