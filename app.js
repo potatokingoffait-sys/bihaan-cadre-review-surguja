@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v88";
+const PORTAL_BUILD_VERSION = "v90";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -1180,6 +1180,9 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   resetReportForm();
   mergeLocalReports_();
   enforceScoreColumnVisibility_();
+  if (freshLogin) {
+    switchMainTab("tabEntry", document.getElementById("navEntryBtn"));
+  }
   if (!skipSync) await syncData();
   else renderDashboard();
 }
@@ -1299,6 +1302,8 @@ function isCurrentUserDmmuOrAbove_() {
 
 function enforceScoreColumnVisibility_() {
   const showScoreCols = isCurrentUserDmmuOrAbove_();
+  const appShell = document.getElementById("appShell");
+  if (appShell) appShell.classList.toggle("hide-marks-for-non-dmmu", !showScoreCols);
   const pctTh = document.getElementById("kpiPctColHeader");
   const marksTh = document.getElementById("kpiMarksColHeader");
   if (pctTh) pctTh.classList.toggle("hidden", !showScoreCols);
@@ -2188,6 +2193,60 @@ function renderReportsTable(list) {
   renderEntryAdminReportsList();
 }
 
+const clearChartValueLabelsPlugin_ = {
+  id: "clearChartValueLabels",
+  afterDatasetsDraw(chart) {
+    const ctx = chart.ctx;
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme") === "high-contrast";
+    const lblColor = isDark ? "#f8fafc" : "#0f172a";
+
+    if (chart.config.type === "doughnut") {
+      const meta = chart.getDatasetMeta(0);
+      const dataArr = (chart.data && chart.data.datasets && chart.data.datasets[0] && chart.data.datasets[0].data) || [];
+      const totalVal = dataArr.reduce((a, b) => a + (Number(b) || 0), 0);
+      if (!meta || !meta.data || totalVal <= 0) return;
+      ctx.save();
+      ctx.font = "800 11px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      meta.data.forEach((arc, idx) => {
+        const val = Number(dataArr[idx] || 0);
+        if (val <= 0) return;
+        const pct = Math.round((val / totalVal) * 100);
+        const pos = arc.tooltipPosition();
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "rgba(0,0,0,0.75)";
+        ctx.lineWidth = 3;
+        const txt = `${val} (${pct}%)`;
+        ctx.strokeText(txt, pos.x, pos.y);
+        ctx.fillText(txt, pos.x, pos.y);
+      });
+      ctx.restore();
+      return;
+    }
+
+    if (chart.config.type === "bar") {
+      ctx.save();
+      ctx.font = "700 10.5px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      chart.data.datasets.forEach((ds, dIdx) => {
+        const meta = chart.getDatasetMeta(dIdx);
+        if (!meta || meta.hidden || !meta.data) return;
+        meta.data.forEach((barEl, idx) => {
+          const val = Number(ds.data[idx] || 0);
+          if (val <= 0) return;
+          const x = barEl.x;
+          const y = barEl.y - 3;
+          ctx.fillStyle = lblColor;
+          ctx.fillText(String(val), x, y);
+        });
+      });
+      ctx.restore();
+    }
+  }
+};
+
 function renderCharts(list) {
   if (typeof Chart === "undefined") return;
 
@@ -2209,6 +2268,7 @@ function renderCharts(list) {
 
   if (blockChartInstance) blockChartInstance.destroy();
   blockChartInstance = new Chart(document.getElementById("blockChart"), {
+    plugins: [clearChartValueLabelsPlugin_],
     type: "bar",
     data: {
       labels: blockLabels,
@@ -2256,18 +2316,21 @@ function renderCharts(list) {
   if (cadreCanvas) {
     cadreChartInstance = new Chart(cadreCanvas, {
       type: "bar",
+      plugins: [clearChartValueLabelsPlugin_],
       data: {
         labels: cadreCodes,
         datasets: [{
           label: currentLang === "en" ? "Reports by Cadre" : "कैडरवार प्रतिवेदन",
           data: cadreCounts,
-          backgroundColor: "#38bdf8"
+          backgroundColor: "#38bdf8",
+          borderRadius: 4
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
+        layout: { padding: { top: 14 } },
         onHover: (evt, elems) => {
           if (evt && evt.native && evt.native.target) {
             evt.native.target.style.cursor = (elems && elems.length) ? "pointer" : "default";
@@ -2286,8 +2349,8 @@ function renderCharts(list) {
           legend: { labels: { color: textColor } }
         },
         scales: {
-          x: { ticks: { color: textColor, font: { size: 10 } }, grid: { color: borderColor } },
-          y: { beginAtZero: true, suggestedMax: 5, ticks: { color: mutedColor }, grid: { color: borderColor } }
+          x: { ticks: { color: textColor, font: { size: 9.5 }, maxRotation: 35, minRotation: 25 }, grid: { color: borderColor } },
+          y: { beginAtZero: true, suggestedMax: Math.max(5, ...cadreCounts) + 2, ticks: { color: mutedColor, precision: 0 }, grid: { color: borderColor } }
         }
       }
     });
@@ -2302,9 +2365,12 @@ function renderCharts(list) {
   if (gradeChartInstance) gradeChartInstance.destroy();
   gradeChartInstance = new Chart(document.getElementById("gradeChart"), {
     type: "doughnut",
+    plugins: [clearChartValueLabelsPlugin_],
     data: {
       labels: totalGrades > 0
-        ? (currentLang === "en" ? ["Grade A (80-100)", "Grade B (60-79)", "Grade C (40-59)", "Grade D (<40)"] : ["ग्रेड ए (80-100)", "ग्रेड बी (60-79)", "ग्रेड सी (40-59)", "ग्रेड डी (<40)"])
+        ? (currentLang === "en"
+            ? [`A: ${gA}`, `B: ${gB}`, `C: ${gC}`, `D: ${gD}`]
+            : [`ए: ${gA}`, `बी: ${gB}`, `सी: ${gC}`, `डी: ${gD}`])
         : (currentLang === "en" ? ["No Grade Data Yet"] : ["कोई ग्रेड डेटा नहीं"]),
       datasets: [{
         data: totalGrades > 0 ? [gA, gB, gC, gD] : [1],
@@ -2314,8 +2380,8 @@ function renderCharts(list) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      cutout: "62%",
-      radius: "82%",
+      cutout: "56%",
+      radius: "84%",
       onClick: (evt, elems) => {
         if (totalGrades > 0 && elems && elems.length > 0) {
           const gradeMap = ["A", "B", "C", "D"];
@@ -2325,7 +2391,7 @@ function renderCharts(list) {
         }
       },
       plugins: {
-        legend: { position: "top", labels: { color: textColor, boxWidth: 14, font: { size: 11 } } }
+        legend: { position: "top", labels: { color: textColor, boxWidth: 12, font: { size: 11, weight: "700" } } }
       }
     }
   });
@@ -2340,6 +2406,7 @@ function renderCharts(list) {
     if (approvalChartInstance) approvalChartInstance.destroy();
     approvalChartInstance = new Chart(appCanvas, {
       type: "bar",
+      plugins: [clearChartValueLabelsPlugin_],
       data: {
         labels: currentLang === "en" ? ["Pending", "VO", "CLF", "BMMU", "DMMU"] : ["लंबित", "VO", "CLF", "BMMU", "DMMU"],
         datasets: [{
@@ -2638,8 +2705,8 @@ function buildDynamicKpiForm(existingData = null) {
         <td data-lbl-target="${escHtml(lblTarget)}"><input type="text" class="kpi-target" value="${escHtml(targetVal)}" oninput="calcRowPct(this); saveIndividualKpiRow(this);"
           ${(currentUser && currentUser.isAbsoluteAdmin) ? 'style="padding:5px;"' : 'readonly tabindex="-1" style="padding:5px; background:var(--surface-2); pointer-events:none; cursor:default;"'} /></td>
         <td data-lbl-achieved="${escHtml(lblAchieved)}"><input type="text" class="kpi-achieved" value="${escHtml(achievedVal)}" oninput="calcRowPct(this); saveIndividualKpiRow(this);" style="padding:5px;" /></td>
-        <td data-lbl-pct="${escHtml(lblPct)}" class="${showScoreCols ? '' : 'hidden'}"><input type="text" class="kpi-pct" readonly tabindex="-1" value="${escHtml(pctVal)}" style="padding:5px; background:var(--surface-2); pointer-events:none; cursor:default;" /></td>
-        <td data-lbl-marks="${escHtml(lblMarks)}" class="${showScoreCols ? '' : 'hidden'}">${marksCell}</td>
+        <td data-lbl-pct="${escHtml(lblPct)}" class="kpi-pct-cell ${showScoreCols ? '' : 'hidden'}"><input type="text" class="kpi-pct" readonly tabindex="-1" value="${escHtml(pctVal)}" style="padding:5px; background:var(--surface-2); pointer-events:none; cursor:default;" /></td>
+        <td data-lbl-marks="${escHtml(lblMarks)}" class="kpi-marks-cell ${showScoreCols ? '' : 'hidden'}">${marksCell}</td>
         <td>
           <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:5px;">${escHtml(localizeSchemaText_(kpi.evidence))}</div>
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
@@ -4671,8 +4738,8 @@ async function applyDevPerspective() {
       `Viewing As: ${roleChoice}${roleChoice === "CADRE" ? " (" + cadreType + ")" : ""} • ${isAbs ? "Full District" : block}`;
   }
 
-  switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
-  await enterPortal();
+  switchMainTab("tabEntry", document.getElementById("navEntryBtn"));
+  await enterPortal(false, true);
   enforceRoleVisibility_();
 }
 
@@ -4685,8 +4752,8 @@ async function resetDevPerspective() {
   document.getElementById("devPreviewSpecificUser").classList.add("hidden");
   document.getElementById("devPreviewStatusBadge").textContent = "Active: Developer Root";
   currentUser = realAuthenticatedUser;
-  switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
-  await enterPortal();
+  switchMainTab("tabEntry", document.getElementById("navEntryBtn"));
+  await enterPortal(false, true);
 }
 
 let currentLang = localStorage.getItem("bihaan_surguja_lang") || ((navigator.language || "").toLowerCase().startsWith("hi") ? "hi" : "en");
