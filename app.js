@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v93";
+const PORTAL_BUILD_VERSION = "v94";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -508,7 +508,7 @@ window.addEventListener("DOMContentLoaded", async () => {
           showUnlockScreen();
         } else {
           await enterPortal(false, true);
-          const initTab = (currentUser && currentUser.role === "CADRE") ? "tabEntry" : "tabDashboard";
+          const initTab = defaultTabForCurrentUser_();
           const initBtn = initTab === "tabEntry" ? document.getElementById("navEntryBtn") : document.querySelector('[data-tab="tabDashboard"]');
           switchMainTab(initTab, initBtn);
         }
@@ -1186,7 +1186,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   mergeLocalReports_();
   enforceScoreColumnVisibility_();
   if (freshLogin) {
-    const defTab = (currentUser && currentUser.role === "CADRE") ? "tabEntry" : "tabDashboard";
+    const defTab = defaultTabForCurrentUser_();
     const defBtn = defTab === "tabEntry" ? document.getElementById("navEntryBtn") : document.querySelector('[data-tab="tabDashboard"]');
     switchMainTab(defTab, defBtn);
   }
@@ -1238,7 +1238,7 @@ function enforceRoleVisibility_() {
     tabTgt.classList.add("hidden");
     tabTgt.style.setProperty("display", "none", "important");
     if (!tabTgt.classList.contains("hidden") || document.getElementById("tabDashboard").classList.contains("hidden")) {
-      const defTab2 = (currentUser && currentUser.role === "CADRE") ? "tabEntry" : "tabDashboard";
+      const defTab2 = defaultTabForCurrentUser_();
       ["tabEntry", "tabDashboard", "tabTargets", "tabSettings"].forEach(id => {
         const sec = document.getElementById(id);
         if (sec) sec.classList.toggle("hidden", id !== defTab2);
@@ -1348,6 +1348,13 @@ function enforceScoreColumnVisibility_() {
 
 let adminFormSubpageOpen = false;
 
+function defaultTabForCurrentUser_() {
+  const effRole = (devPreviewState && devPreviewState.active)
+    ? devPreviewState.role
+    : (currentUser && currentUser.role);
+  return effRole === "CADRE" ? "tabEntry" : "tabDashboard";
+}
+
 function configureEntryTabForRole_() {
   const isAbs = isCurrentUserDmmuOrAbove_();
   const listCard = document.getElementById("adminSubmittedReportsInEntryCard");
@@ -1361,18 +1368,30 @@ function configureEntryTabForRole_() {
   if (isAbs) {
     if (adminFormSubpageOpen) {
       if (listCard) listCard.classList.add("hidden");
-      if (formCard) formCard.classList.remove("hidden");
+      if (formCard) {
+        formCard.classList.remove("hidden");
+        formCard.style.removeProperty("display");
+      }
       if (backBtn) backBtn.classList.remove("hidden");
     } else {
-      if (listCard) listCard.classList.remove("hidden");
-      if (formCard) formCard.classList.add("hidden");
+      if (listCard) {
+        listCard.classList.remove("hidden");
+        listCard.style.removeProperty("display");
+      }
+      if (formCard) {
+        formCard.classList.add("hidden");
+        formCard.style.setProperty("display", "none", "important");
+      }
       if (backBtn) backBtn.classList.add("hidden");
       renderEntryAdminReportsList();
     }
   } else {
     adminFormSubpageOpen = false;
     if (listCard) listCard.classList.add("hidden");
-    if (formCard) formCard.classList.remove("hidden");
+    if (formCard) {
+      formCard.classList.remove("hidden");
+      formCard.style.removeProperty("display");
+    }
     if (backBtn) backBtn.classList.add("hidden");
   }
 }
@@ -4771,7 +4790,7 @@ async function resetDevPerspective() {
   document.getElementById("devPreviewSpecificUser").classList.add("hidden");
   document.getElementById("devPreviewStatusBadge").textContent = "Active: Developer Root";
   currentUser = realAuthenticatedUser;
-  const resetDefTab = (currentUser && currentUser.role === "CADRE") ? "tabEntry" : "tabDashboard";
+  const resetDefTab = defaultTabForCurrentUser_();
   const resetDefBtn = resetDefTab === "tabEntry" ? document.getElementById("navEntryBtn") : document.querySelector('[data-tab="tabDashboard"]');
   switchMainTab(resetDefTab, resetDefBtn);
   await enterPortal(false, true);
