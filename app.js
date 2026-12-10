@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v103";
+const PORTAL_BUILD_VERSION = "v107";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -730,7 +730,6 @@ function buildLocalFallbackUser_(loginId) {
 async function handleLoginSubmit(e) {
   if (e && typeof e.preventDefault === "function") {
     e.preventDefault();
-    if (typeof e.stopPropagation === "function") e.stopPropagation();
   }
   const btn = document.getElementById("loginSubmitBtn");
   if (btn) {
@@ -739,12 +738,8 @@ async function handleLoginSubmit(e) {
   }
 
   try {
-    let loginId = (document.getElementById("loginIdInput").value || "").trim();
+    const loginId = (document.getElementById("loginIdInput").value || "").trim();
     const password = document.getElementById("loginPassInput").value;
-    if (!loginId) {
-      loginId = "DEV_ADMIN";
-      document.getElementById("loginIdInput").value = loginId;
-    }
     const gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL;
 
     if (!gasUrl) {
@@ -766,24 +761,7 @@ async function handleLoginSubmit(e) {
     const data = await apiRequest({ action: "login", loginId, password });
 
     if (!data || !data.ok) {
-      const localUser = buildLocalFallbackUser_(loginId);
-      const localToken = "LOCAL_SESSION_" + Date.now();
-      localStorage.setItem(STORAGE_KEYS.TOKEN, localToken);
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(localUser));
-      realAuthenticatedUser = localUser;
-      currentUser = localUser;
-      devPreviewState = { active: false, role: "DEVELOPER", cadreType: "RBK", block: "अंबिकापुर (Ambikapur)", targetUserId: "" };
-      document.getElementById("authScreen").classList.add("hidden");
-      document.getElementById("unlockScreen").classList.add("hidden");
-      document.getElementById("appShell").classList.remove("hidden");
-      await enterPortal(true, true);
-      showAlert(
-        "globalAlert",
-        currentLang === "en"
-          ? `Opened portal in local mode (${(data && data.error) || "Server login rejected"}).`
-          : `लोकल मोड में पोर्टल खोला गया (${(data && data.error) || "सर्वर लॉगिन अस्वीकृत"})।`,
-        "danger"
-      );
+      showAlert("authAlert", (data && data.error) || "Invalid Login ID or Password.", "danger");
     } else {
       try {
         sessionStorage.setItem("bihaan_surguja_last_cred", JSON.stringify({ loginId, password }));
@@ -809,28 +787,13 @@ async function handleLoginSubmit(e) {
       promptSetupPinOrBiometricOnSignin_();
     }
   } catch (err) {
-    const loginId = (document.getElementById("loginIdInput") && document.getElementById("loginIdInput").value.trim()) || "USER";
-    const localUser = buildLocalFallbackUser_(loginId);
-    const localToken = "LOCAL_SESSION_" + Date.now();
-    localStorage.setItem(STORAGE_KEYS.TOKEN, localToken);
-    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(localUser));
-    realAuthenticatedUser = localUser;
-    currentUser = localUser;
-    devPreviewState = { active: false, role: "DEVELOPER", cadreType: "RBK", block: "अंबिकापुर (Ambikapur)", targetUserId: "" };
-    document.getElementById("authScreen").classList.add("hidden");
-    document.getElementById("unlockScreen").classList.add("hidden");
-    document.getElementById("appShell").classList.remove("hidden");
-    await enterPortal(true, true);
-    const rawMsg = (err && err.message) || "Backend unreachable";
-    showAlert(
-      "globalAlert",
-      currentLang === "en"
-        ? `Signed in locally (${rawMsg}). Deploy Apps Script Web App with 'Who has access: Anyone' to sync live sheet data.`
-        : `लोकल सत्र में लॉगिन हुआ (${rawMsg})। लाइव गूगल शीट सिंक के लिए Apps Script को 'Who has access: Anyone' पर डिप्लॉय करें।`,
-      "danger"
-    );
+    const rawMsg = (err && err.message) || "Connection error during login.";
+    const hintMsg = currentLang === "en"
+      ? `${rawMsg} — Check that your Google Apps Script Web App (/exec) is deployed with "Who has access: Anyone" and has been authorized once.`
+      : `${rawMsg} — कृपया जाँचें कि Google Apps Script Web App (/exec) 'Who has access: Anyone' पर डिप्लॉय और ऑथराइज़ किया गया है।`;
+    showAlert("authAlert", hintMsg, "danger");
   } finally {
-    btn.disabled = false;
+    if (btn) btn.disabled = false;
     applyLanguageUI();
   }
 }
@@ -2251,8 +2214,7 @@ function exportHonorariumJustificationCsv_() {
     ].map(esc).join(","));
   });
 
-  const blob = new Blob(["﻿" + csvLines.join("
-")], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob(["﻿" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
