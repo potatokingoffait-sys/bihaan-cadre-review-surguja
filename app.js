@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v102";
+const PORTAL_BUILD_VERSION = "v103";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -479,6 +479,10 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () 
 
 // Initialization on Page Load
 window.addEventListener("DOMContentLoaded", async () => {
+  if (window.location.search === "?" && window.history && window.history.replaceState) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+
   applyTheme(localStorage.getItem(STORAGE_KEYS.THEME) || "system");
   applyFontSize(localStorage.getItem("bihaan_surguja_font_size") || "normal");
   applyLanguageUI();
@@ -724,10 +728,15 @@ function buildLocalFallbackUser_(loginId) {
 }
 
 async function handleLoginSubmit(e) {
-  e.preventDefault();
+  if (e && typeof e.preventDefault === "function") {
+    e.preventDefault();
+    if (typeof e.stopPropagation === "function") e.stopPropagation();
+  }
   const btn = document.getElementById("loginSubmitBtn");
-  btn.disabled = true;
-  btn.textContent = "...";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "...";
+  }
 
   try {
     let loginId = (document.getElementById("loginIdInput").value || "").trim();
