@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v97";
+const PORTAL_BUILD_VERSION = "v99";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -779,7 +779,11 @@ async function handleLoginSubmit(e) {
       promptSetupPinOrBiometricOnSignin_();
     }
   } catch (err) {
-    showAlert("authAlert", err.message || "Connection error during login.", "danger");
+    const rawMsg = (err && err.message) || "Connection error during login.";
+    const hintMsg = currentLang === "en"
+      ? `${rawMsg} — Check that your Google Apps Script Web App (/exec) is deployed with "Who has access: Anyone" and has been authorized once.`
+      : `${rawMsg} — कृपया जाँचें कि Google Apps Script Web App (/exec) 'Who has access: Anyone' पर डिप्लॉय और ऑथराइज़ किया गया है।`;
+    showAlert("authAlert", hintMsg, "danger");
   } finally {
     btn.disabled = false;
     applyLanguageUI();
