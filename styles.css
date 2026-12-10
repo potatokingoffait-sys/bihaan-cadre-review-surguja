@@ -1459,3 +1459,19 @@ th, td {
     max-width: 100%;
   }
 }
+
+/* v95 High-specificity hide of Progress % and Marks (/Max) for anyone below DMMU/CEO/Developer */
+.hide-marks-for-non-dmmu #kpiPctColHeader,
+.hide-marks-for-non-dmmu #kpiMarksColHeader,
+.hide-marks-for-non-dmmu .kpi-pct-cell,
+.hide-marks-for-non-dmmu .kpi-marks-cell,
+.hide-marks-for-non-dmmu .kpi-max-marks,
+.hide-marks-for-non-dmmu .kpi-marks,
+.hide-marks-for-non-dmmu .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(5),
+.hide-marks-for-non-dmmu .kpi-responsive-list tbody tr[data-kpi-id] td:nth-child(6),
+.hide-marks-for-non-dmmu .kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(5),
+.hide-marks-for-non-dmmu .kpi-responsive-list.force-card-mode tbody tr[data-kpi-id] td:nth-child(6),
+.hide-marks-for-non-dmmu .kpi-responsive-list.force-table-mode tbody tr[data-kpi-id] td:nth-child(5),
+.hide-marks-for-non-dmmu .kpi-responsive-list.force-table-mode tbody tr[data-kpi-id] td:nth-child(6) {
+  display: none !important;
+}
