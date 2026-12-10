@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v90";
+const PORTAL_BUILD_VERSION = "v92";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -507,7 +507,10 @@ window.addEventListener("DOMContentLoaded", async () => {
         } else if (hasPin) {
           showUnlockScreen();
         } else {
-          enterPortal(false, true);
+          await enterPortal(false, true);
+          const initTab = (currentUser && currentUser.role === "CADRE") ? "tabEntry" : "tabDashboard";
+          const initBtn = initTab === "tabEntry" ? document.getElementById("navEntryBtn") : document.querySelector('[data-tab="tabDashboard"]');
+          switchMainTab(initTab, initBtn);
         }
       } else {
         showAuthScreen();
@@ -1181,7 +1184,9 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   mergeLocalReports_();
   enforceScoreColumnVisibility_();
   if (freshLogin) {
-    switchMainTab("tabEntry", document.getElementById("navEntryBtn"));
+    const defTab = (currentUser && currentUser.role === "CADRE") ? "tabEntry" : "tabDashboard";
+    const defBtn = defTab === "tabEntry" ? document.getElementById("navEntryBtn") : document.querySelector('[data-tab="tabDashboard"]');
+    switchMainTab(defTab, defBtn);
   }
   if (!skipSync) await syncData();
   else renderDashboard();
@@ -1231,12 +1236,13 @@ function enforceRoleVisibility_() {
     tabTgt.classList.add("hidden");
     tabTgt.style.setProperty("display", "none", "important");
     if (!tabTgt.classList.contains("hidden") || document.getElementById("tabDashboard").classList.contains("hidden")) {
+      const defTab2 = (currentUser && currentUser.role === "CADRE") ? "tabEntry" : "tabDashboard";
       ["tabEntry", "tabDashboard", "tabTargets", "tabSettings"].forEach(id => {
         const sec = document.getElementById(id);
-        if (sec) sec.classList.toggle("hidden", id !== "tabEntry");
+        if (sec) sec.classList.toggle("hidden", id !== defTab2);
       });
       document.querySelectorAll("#mainNavTabs .nav-btn").forEach(b => {
-        b.classList.toggle("active", b.getAttribute("data-tab") === "tabEntry");
+        b.classList.toggle("active", b.getAttribute("data-tab") === defTab2);
       });
     }
   } else if (tabTgt && canAccessTargets) {
@@ -4738,7 +4744,9 @@ async function applyDevPerspective() {
       `Viewing As: ${roleChoice}${roleChoice === "CADRE" ? " (" + cadreType + ")" : ""} • ${isAbs ? "Full District" : block}`;
   }
 
-  switchMainTab("tabEntry", document.getElementById("navEntryBtn"));
+  const targetDefTab = (roleChoice === "CADRE" || (devPreviewState.active && devPreviewState.role === "CADRE")) ? "tabEntry" : "tabDashboard";
+  const targetDefBtn = targetDefTab === "tabEntry" ? document.getElementById("navEntryBtn") : document.querySelector('[data-tab="tabDashboard"]');
+  switchMainTab(targetDefTab, targetDefBtn);
   await enterPortal(false, true);
   enforceRoleVisibility_();
 }
@@ -4752,7 +4760,9 @@ async function resetDevPerspective() {
   document.getElementById("devPreviewSpecificUser").classList.add("hidden");
   document.getElementById("devPreviewStatusBadge").textContent = "Active: Developer Root";
   currentUser = realAuthenticatedUser;
-  switchMainTab("tabEntry", document.getElementById("navEntryBtn"));
+  const resetDefTab = (currentUser && currentUser.role === "CADRE") ? "tabEntry" : "tabDashboard";
+  const resetDefBtn = resetDefTab === "tabEntry" ? document.getElementById("navEntryBtn") : document.querySelector('[data-tab="tabDashboard"]');
+  switchMainTab(resetDefTab, resetDefBtn);
   await enterPortal(false, true);
 }
 

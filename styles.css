@@ -1410,3 +1410,52 @@ body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -app
 .hide-marks-for-non-dmmu .kpi-marks {
   display: none !important;
 }
+
+
+/* v92 Better Table Fitting, Text Wrapping & Readability */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  table-layout: auto;
+}
+th, td {
+  padding: 0.52rem 0.5rem;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+.kpi-responsive-list > table {
+  min-width: 680px;
+}
+.kpi-responsive-list > table th:nth-child(2),
+.kpi-responsive-list > table td:nth-child(2) {
+  min-width: 210px;
+  max-width: 440px;
+  white-space: normal;
+  line-height: 1.42;
+}
+.kpi-responsive-list > table input[type="text"],
+.kpi-responsive-list > table input[type="number"] {
+  min-width: 0;
+  padding: 0.42rem 0.5rem;
+  font-size: 0.82rem;
+}
+@media (max-width: 640px) {
+  table {
+    font-size: 0.78rem;
+  }
+  th, td {
+    padding: 0.45rem 0.4rem;
+  }
+  .kpi-responsive-list > table {
+    min-width: 0;
+  }
+  .kpi-responsive-list > table th:nth-child(2),
+  .kpi-responsive-list > table td:nth-child(2) {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
