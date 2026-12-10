@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v97";
+const PORTAL_BUILD_VERSION = "v96";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
