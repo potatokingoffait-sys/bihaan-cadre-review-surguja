@@ -285,21 +285,25 @@
               <div class="grade-subcard-title">Grade A</div>
               <div class="grade-subcard-val" id="statGradeA">0</div>
               <div class="grade-subcard-sub">80–100 pts</div>
+              <div class="grade-slab-amt hidden" id="gradeSlabAmtA" style="font-size:0.78rem; font-weight:800; color:#16a34a; margin-top:0.2rem;">₹6,000</div>
             </div>
             <div class="grade-subcard grade-card-b" onclick="toggleGradeCardFilter_('B')">
               <div class="grade-subcard-title">Grade B</div>
               <div class="grade-subcard-val" id="statGradeB">0</div>
               <div class="grade-subcard-sub">60–79 pts</div>
+              <div class="grade-slab-amt hidden" id="gradeSlabAmtB" style="font-size:0.78rem; font-weight:800; color:#2563eb; margin-top:0.2rem;">₹4,500</div>
             </div>
             <div class="grade-subcard grade-card-c" onclick="toggleGradeCardFilter_('C')">
               <div class="grade-subcard-title">Grade C</div>
               <div class="grade-subcard-val" id="statGradeC">0</div>
               <div class="grade-subcard-sub">40–59 pts</div>
+              <div class="grade-slab-amt hidden" id="gradeSlabAmtC" style="font-size:0.78rem; font-weight:800; color:#d97706; margin-top:0.2rem;">₹3,000</div>
             </div>
             <div class="grade-subcard grade-card-d" onclick="toggleGradeCardFilter_('D')">
               <div class="grade-subcard-title">Grade D</div>
               <div class="grade-subcard-val" id="statGradeD">0</div>
               <div class="grade-subcard-sub">&lt;40 pts</div>
+              <div class="grade-slab-amt hidden" id="gradeSlabAmtD" style="font-size:0.78rem; font-weight:800; color:#dc2626; margin-top:0.2rem;">₹1,500</div>
             </div>
           </div>
           <span id="statGradeCD" class="hidden">0</span>
@@ -342,6 +346,34 @@
               <div class="card-title" style="margin-bottom: 0.4rem; font-size:0.92rem;">✅ Verification &amp; Approval Pipeline</div>
               <div style="position:relative; height:195px; max-height:195px; width:100%;"><canvas id="approvalChart"></canvas></div>
             </div>
+          </div>
+        </div>
+
+        <div id="honorariumJustificationCard" class="card hidden">
+          <div class="card-header">
+            <div>
+              <div class="card-title">💰 Honorarium &amp; Work Justification Sheet (Cadre / VO / CLF)</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);">Work completed, evidence count, and justifiable honorarium for each cadre/VO under the active filter.</div>
+            </div>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="exportHonorariumJustificationCsv_()">📄 Export Justification Sheet</button>
+            </div>
+          </div>
+          <div class="table-wrap mobile-card-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Cadre / VO / CLF</th>
+                  <th>Name / Block</th>
+                  <th>Work Done Summary</th>
+                  <th>Score / Grade</th>
+                  <th>Justification</th>
+                  <th>Honorarium (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="honorariumJustificationBody"></tbody>
+            </table>
           </div>
         </div>
 
