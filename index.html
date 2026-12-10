@@ -64,7 +64,7 @@
       </form>
 
       <form id="registerForm" class="hidden" onsubmit="handleRegisterSubmit(event)">
-        <label data-i18n="regSelectCatLbl">Select Registration Category</label>
+        <div class="field-label" data-i18n="regSelectCatLbl" style="display:block; font-size:0.82rem; font-weight:600; margin-bottom:0.3rem; color:var(--text);">Select Registration Category</div>
         <div class="category-selector">
           <div id="catDeptBox" class="cat-box selected" onclick="selectRegCategory('DEPARTMENT')">
             <div style="font-weight: 700; font-size: 0.86rem;" data-i18n="catDeptTitle">1. Department</div>
@@ -585,11 +585,11 @@
             <div class="card" style="background: var(--surface-2); margin-top: 0.75rem; padding:1rem;">
               <div class="form-grid">
                 <div class="field" style="margin:0;" id="totalScoreFieldWrap">
-                  <label id="lblTotalScore" data-i18n="lblTotalScore">Total Score (/100)</label>
+                  <label id="lblTotalScore" for="formTotalScore" data-i18n="lblTotalScore">Total Score (/100)</label>
                   <input id="formTotalScore" type="number" readonly value="0" style="font-weight: 800; font-size: 1.05rem;" />
                 </div>
                 <div class="field" style="margin:0;" id="gradeFieldWrap">
-                  <label id="lblGrade" data-i18n="lblGrade">Grade (A / B / C / D)</label>
+                  <label id="lblGrade" for="formGrade" data-i18n="lblGrade">Grade (A / B / C / D)</label>
                   <input id="formGrade" type="text" readonly value="-" style="font-weight: 800; font-size: 1.05rem;" />
                 </div>
                 <div class="field" style="margin:0;" id="honorariumFieldWrap">
@@ -716,15 +716,15 @@
           <form onsubmit="updateAccountSettings(event)">
             <div class="form-grid-3">
               <div class="field">
-                <label data-i18n="lblSetUserId">Login ID</label>
+                <label for="setUserId" data-i18n="lblSetUserId">Login ID</label>
                 <input id="setUserId" type="text" readonly />
               </div>
               <div class="field">
-                <label data-i18n="lblSetRole">Role</label>
+                <label for="setRoleInfo" data-i18n="lblSetRole">Role</label>
                 <input id="setRoleInfo" type="text" readonly />
               </div>
               <div class="field">
-                <label data-i18n="lblSetJurisdiction">Workspace</label>
+                <label for="setJurisdiction" data-i18n="lblSetJurisdiction">Workspace</label>
                 <input id="setJurisdiction" type="text" readonly />
               </div>
               <div class="field">
@@ -774,7 +774,7 @@
           <summary class="accordion-header" data-i18n="setThemeTitle">🎨 Display, Theme & Text Size</summary>
           <div class="seg-settings-grid" style="margin-top:0.85rem;">
             <div class="field" style="margin:0;">
-              <label data-i18n="lblThemeSelect">App Theme</label>
+              <label for="themeSelect" data-i18n="lblThemeSelect">App Theme</label>
               <select id="themeSelect" class="hidden" onchange="applyTheme(this.value)">
                 <option value="system" data-i18n="optThemeSys">Default Phone Mode</option>
                 <option value="light" data-i18n="optThemeLight">Light Mode</option>
@@ -789,7 +789,7 @@
               </div>
             </div>
             <div class="field" style="margin:0;">
-              <label data-i18n="lblFontSize">Text Size</label>
+              <label for="fontSizeSelect" data-i18n="lblFontSize">Text Size</label>
               <select id="fontSizeSelect" class="hidden" onchange="applyFontSize(this.value)">
                 <option value="small" data-i18n="optFontSmall">Small (Compact)</option>
                 <option value="normal" selected data-i18n="optFontNormal">Normal (Default)</option>
@@ -914,11 +914,11 @@
           <form onsubmit="saveDistrictDirective(event)" style="margin-top:0.85rem;">
             <div class="form-grid">
               <div class="field">
-                <label data-i18n="lblReportMonth">Month & Year</label>
+                <label for="dirMonth" data-i18n="lblReportMonth">Month & Year</label>
                 <input id="dirMonth" type="month" value="2026-12" required />
               </div>
               <div class="field">
-                <label data-i18n="filterCadreLbl">Cadre Type</label>
+                <label for="dirCadre" data-i18n="filterCadreLbl">Cadre Type</label>
                 <select id="dirCadre"></select>
               </div>
               <div class="field">
