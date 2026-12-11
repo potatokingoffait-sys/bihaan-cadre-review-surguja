@@ -219,6 +219,9 @@
       <button class="nav-btn" data-tab="tabDashboard" onclick="switchMainTab('tabDashboard', this)">
         <span class="nav-ico">📊</span><span class="nav-lbl" data-i18n="navDashboard">Dashboard</span>
       </button>
+      <button class="nav-btn" data-tab="tabHonorarium" id="navHonorariumBtn" onclick="switchMainTab('tabHonorarium', this)">
+        <span class="nav-ico">💰</span><span class="nav-lbl" data-i18n="navHonorarium">Honorarium</span>
+      </button>
       <button class="nav-btn hidden" data-tab="tabTargets" id="navTargetsBtn" onclick="switchMainTab('tabTargets', this)">
         <span class="nav-ico">🎯</span><span class="nav-lbl" data-i18n="navTargets">Targets</span>
       </button>
@@ -252,9 +255,28 @@
                 <option value="ALL" data-i18n="allCadresOpt">All Cadres</option>
               </select>
             </div>
+            <div class="field" style="margin:0;">
+              <label for="filterClf" data-i18n="allClfsOpt">CLF</label>
+              <select id="filterClf" onchange="populateVoAndCadrePersonFilters_(); renderDashboard();">
+                <option value="ALL" data-i18n="allClfsOpt">All CLFs</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="filterVo">VO</label>
+              <select id="filterVo" onchange="populateVoAndCadrePersonFilters_(); renderDashboard();">
+                <option value="ALL">All VOs</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="filterCadrePerson">Cadre / Person</label>
+              <select id="filterCadrePerson" onchange="renderDashboard()">
+                <option value="ALL">All Cadres / Persons</option>
+              </select>
+            </div>
             <div class="field" style="margin:0; display:flex; align-items:flex-end; gap:0.45rem; flex-wrap:wrap;">
               <button type="button" class="btn btn-outline btn-sm" id="clearFilterBtn" onclick="clearAllFilters()" data-i18n="clearFilter">Clear Filters</button>
               <button type="button" class="btn btn-outline btn-sm" id="exportExcelBtn" onclick="exportReportsToExcel()" data-i18n="exportExcel">Export Excel</button>
+              <button type="button" class="btn btn-primary btn-sm hidden" id="jumpToSetTargetBtn" onclick="openSetTargetFromCurrentFilter()" data-i18n="setTargetSelBtn">🎯 Set Target</button>
               <a id="gsheetDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm hidden" onclick="return openMasterSheetGuard(event, this)" data-i18n="gsheetBtn">Google Sheet</a>
             </div>
           </div>
@@ -310,25 +332,6 @@
         </div>
 
         <div id="analyticsChartsSection">
-          <div class="card no-print" style="padding: 0.7rem 1rem; margin-bottom: 0.85rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
-            <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap; font-size:0.82rem;">
-              <strong data-i18n="drillLabel">Drill-Down:</strong>
-              <span id="drillBreadcrumb" style="color:var(--primary); font-weight:700;">Surguja</span>
-            </div>
-            <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
-              <select id="filterClf" onchange="populateVoAndCadrePersonFilters_(); renderDashboard();" style="width:auto; padding:0.32rem 0.6rem; font-size:0.8rem;">
-                <option value="ALL" data-i18n="allClfsOpt">All CLFs</option>
-              </select>
-              <select id="filterVo" onchange="populateVoAndCadrePersonFilters_(); renderDashboard();" style="width:auto; padding:0.32rem 0.6rem; font-size:0.8rem;">
-                <option value="ALL">All VOs</option>
-              </select>
-              <select id="filterCadrePerson" onchange="renderDashboard()" style="width:auto; padding:0.32rem 0.6rem; font-size:0.8rem;">
-                <option value="ALL">All Cadres / Persons</option>
-              </select>
-              <button type="button" class="btn btn-primary btn-sm hidden" id="jumpToSetTargetBtn" onclick="openSetTargetFromCurrentFilter()" data-i18n="setTargetSelBtn">🎯 Set Target</button>
-            </div>
-          </div>
-
           <div class="chart-grid">
             <div class="chart-box">
               <div class="card-title" style="margin-bottom: 0.4rem; font-size:0.92rem;" data-i18n="blockChartTitle">Block-wise Reports & Average Score</div>
@@ -347,24 +350,80 @@
               <div style="position:relative; height:195px; max-height:195px; width:100%;"><canvas id="approvalChart"></canvas></div>
             </div>
           </div>
+
+          <div class="card" style="padding:1rem; margin-bottom:1rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+              <div class="card-title" style="font-size:0.95rem;">📈 Honorarium Trend (₹)</div>
+              <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+                <select id="honChartPeriod" onchange="renderDashboard()" style="width:auto; padding:0.28rem 0.55rem; font-size:0.8rem;">
+                  <option value="MONTHLY" selected>Monthly</option>
+                  <option value="QUARTERLY">Quarterly</option>
+                  <option value="HALF_YEARLY">Half-Yearly</option>
+                  <option value="YEARLY">Yearly</option>
+                </select>
+                <button type="button" class="btn btn-outline btn-sm" onclick="renderDashboard()">🔄 Refresh</button>
+              </div>
+            </div>
+            <div style="position:relative; height:210px; max-height:210px; width:100%;"><canvas id="honorariumChart"></canvas></div>
+          </div>
         </div>
 
-        <div id="honorariumJustificationCard" class="card hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <div>
+              <div class="card-title" data-i18n="reportListTitle">Monthly Progress Reports</div>
+              <div style="font-size: 0.78rem; color: var(--text-muted);" id="accessScopeNote"></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="switchMainTab('tabHonorarium', document.getElementById('navHonorariumBtn'))">💰 Open Honorarium &amp; Reports Tab →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 1B: HONORARIUM & REPORTS -->
+      <section id="tabHonorarium" class="hidden">
+        <div class="card no-print" style="padding:1rem;">
+          <div class="form-grid">
+            <div class="field" style="margin:0;">
+              <label for="honPeriodSelect">View Period</label>
+              <select id="honPeriodSelect" onchange="renderHonorariumTab()">
+                <option value="MONTHLY" selected>Monthly (Default)</option>
+                <option value="QUARTERLY">Quarterly (3 Months)</option>
+                <option value="HALF_YEARLY">Half-Yearly (6 Months)</option>
+                <option value="YEARLY">Yearly (12 Months)</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="honMonthSelect">Month / Cycle</label>
+              <select id="honMonthSelect" onchange="renderHonorariumTab()">
+                <option value="ALL">All Months / Cycles</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="honUserFilter">User / Cadre</label>
+              <select id="honUserFilter" onchange="renderHonorariumTab()">
+                <option value="ALL">All Users / Cadres</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0; display:flex; align-items:flex-end; gap:0.45rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="renderHonorariumTab()">🔄 Refresh</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="exportHonorariumJustificationCsv_()">📄 Export Justification Sheet</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="honorariumJustificationCard" class="card">
           <div class="card-header">
             <div>
-              <div class="card-title">💰 Honorarium &amp; Work Justification Sheet (Cadre / VO / CLF)</div>
-              <div style="font-size:0.78rem; color:var(--text-muted);">Work completed, evidence count, and justifiable honorarium for each cadre/VO under the active filter.</div>
-            </div>
-            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline btn-sm" onclick="exportHonorariumJustificationCsv_()">📄 Export Justification Sheet</button>
+              <div class="card-title">💰 Honorarium &amp; Work Justification Sheet (Per User / Cadre / VO / CLF)</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);">Per-user honorarium breakdown with Monthly default and Quarterly, Half-Yearly, and Yearly views.</div>
             </div>
           </div>
           <div class="table-wrap mobile-card-table">
             <table>
               <thead>
                 <tr>
-                  <th>Month</th>
-                  <th>Cadre / VO / CLF</th>
+                  <th>Period / Month</th>
+                  <th>User / Cadre / VO / CLF</th>
                   <th>Name / Block</th>
                   <th>Work Done Summary</th>
                   <th>Score / Grade</th>
@@ -379,8 +438,10 @@
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title" data-i18n="reportListTitle">Monthly Progress Reports</div>
-            <span style="font-size: 0.78rem; color: var(--text-muted);" id="accessScopeNote"></span>
+            <div>
+              <div class="card-title" data-i18n="reportListTitle">Monthly Progress Reports</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);" id="honTabScopeNote">Scores, Grades, Status &amp; Report Actions</div>
+            </div>
           </div>
           <div class="table-wrap mobile-card-table">
             <table>

@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v108";
+const PORTAL_BUILD_VERSION = "v110";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -30,8 +30,34 @@ let blockChartInstance = null;
 let cadreChartInstance = null;
 let gradeChartInstance = null;
 let approvalChartInstance = null;
+let honorariumChartInstance = null;
 
 // Safe HTML escaping to neutralize XSS
+
+function normalizeMonthYearValue_(rawVal) {
+  const s = String(rawVal || "").trim();
+  if (!s) return "";
+  if (/^\d{4}-\d{2}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s) || /^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const dt = new Date(s);
+    if (!isNaN(dt.getTime())) {
+      const istMs = dt.getTime() + (5.5 * 60 * 60 * 1000);
+      const istDt = new Date(istMs);
+      const y = istDt.getUTCFullYear();
+      const m = String(istDt.getUTCMonth() + 1).padStart(2, "0");
+      return `${y}-${m}`;
+    }
+  }
+  return s.slice(0, 7);
+}
+
+function formatIstTimestamp_(rawTs) {
+  if (!rawTs) return "";
+  const dt = new Date(rawTs);
+  if (isNaN(dt.getTime())) return String(rawTs);
+  return dt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour12: true });
+}
+
 function escHtml(str) {
   if (str === null || str === undefined) return "";
   return String(str)
@@ -1273,7 +1299,7 @@ function switchMainTab(tabId, btnEl) {
     tabId = "tabDashboard";
     btnEl = document.querySelector("[data-tab=tabDashboard]");
   }
-  const allTabs = ["tabDashboard", "tabEntry", "tabTargets", "tabAdmin", "tabDeleted", "tabSettings"];
+  const allTabs = ["tabDashboard", "tabHonorarium", "tabEntry", "tabTargets", "tabAdmin", "tabDeleted", "tabSettings"];
   allTabs.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add("hidden");
@@ -1304,6 +1330,11 @@ function switchMainTab(tabId, btnEl) {
   if (tabId === "tabEntry") {
     try {
       configureEntryTabForRole_();
+    } catch (e) {}
+  }
+  if (tabId === "tabHonorarium") {
+    try {
+      renderHonorariumTab();
     } catch (e) {}
   }
   if (tabId === "tabSettings") {
@@ -1498,7 +1529,10 @@ async function syncData() {
       renderDashboard();
       return;
     }
-    const serverReports = Array.isArray(data.reports) ? data.reports : [];
+    const serverReports = (Array.isArray(data.reports) ? data.reports : []).map(r => ({
+      ...r,
+      monthYear: normalizeMonthYearValue_(r.monthYear) || r.monthYear
+    }));
     const serverIds = new Set(serverReports.map(r => r.reportId));
     let localOnlyReports = [];
     try {
@@ -1560,7 +1594,7 @@ async function syncData() {
 function populateMonthFilter() {
   const sel = document.getElementById("filterMonth");
   const current = sel.value;
-  const months = [...new Set(allReports.map(r => r.monthYear))].sort().reverse();
+  const months = [...new Set(allReports.map(r => normalizeMonthYearValue_(r.monthYear) || r.monthYear).filter(Boolean))].sort().reverse();
   sel.innerHTML = '<option value="ALL">सभी माह (All Months)</option>';
   months.forEach(m => {
     const opt = document.createElement("option");
@@ -2072,7 +2106,8 @@ function renderDashboard() {
   });
 
   updateGradeCardSlabDisplay_();
-  renderHonorariumJustificationSheet_(filtered);
+  renderHonorariumTrendChart_(filtered);
+  renderHonorariumTab();
   renderReportsTable(filtered);
   if (currentUser.role !== "CADRE") {
     renderCharts(filtered);
@@ -2131,6 +2166,189 @@ function summarizeReportWorkAndJustification_(r) {
   }
 
   return { workSummary, justification: justReason, payableAmt: actualHon || slabRec };
+}
+
+
+function bucketPeriodKey_(monthYearStr, periodMode) {
+  const my = normalizeMonthYearValue_(monthYearStr) || String(monthYearStr || "").trim();
+  const parts = my.split("-");
+  if (parts.length < 2) return my || "Unknown";
+  const yr = parts[0];
+  const mo = parseInt(parts[1], 10) || 1;
+  if (periodMode === "YEARLY") return `${yr} (Yearly)`;
+  if (periodMode === "HALF_YEARLY") return mo <= 6 ? `${yr}-H1 (Jan–Jun)` : `${yr}-H2 (Jul–Dec)`;
+  if (periodMode === "QUARTERLY") {
+    const q = Math.floor((mo - 1) / 3) + 1;
+    return `${yr}-Q${q}`;
+  }
+  return my;
+}
+
+function getScopedFilteredReports_() {
+  const mFilter = (document.getElementById("filterMonth") && document.getElementById("filterMonth").value) || "ALL";
+  const bFilter = (document.getElementById("filterBlock") && document.getElementById("filterBlock").value) || "ALL";
+  const clfFilter = (document.getElementById("filterClf") && document.getElementById("filterClf").value) || "ALL";
+  const voFilter = (document.getElementById("filterVo") && document.getElementById("filterVo").value) || "ALL";
+  const cFilter = (document.getElementById("filterCadre") && document.getElementById("filterCadre").value) || "ALL";
+  const personFilter = (document.getElementById("filterCadrePerson") && document.getElementById("filterCadrePerson").value) || "ALL";
+
+  return (allReports || []).filter(r => {
+    const rMonth = normalizeMonthYearValue_(r.monthYear) || r.monthYear;
+    if (mFilter !== "ALL" && rMonth !== mFilter) return false;
+    if (bFilter !== "ALL" && r.block !== bFilter) return false;
+    if (clfFilter !== "ALL" && r.clf !== clfFilter) return false;
+    if (voFilter !== "ALL" && r.vo !== voFilter) return false;
+    if (cFilter !== "ALL" && r.cadreType !== cFilter) return false;
+    if (personFilter !== "ALL" && r.cadreName !== personFilter) return false;
+    if (selectedGradeFilter !== "ALL" && String(r.grade || "").toUpperCase() !== selectedGradeFilter) return false;
+    return true;
+  });
+}
+
+function renderHonorariumTrendChart_(list) {
+  if (typeof Chart === "undefined") return;
+  const canvas = document.getElementById("honorariumChart");
+  if (!canvas) return;
+  const periodMode = (document.getElementById("honChartPeriod") && document.getElementById("honChartPeriod").value) || "MONTHLY";
+  const isDarkTheme = document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme") === "high-contrast";
+  const textColor = isDarkTheme ? "#f8fafc" : "#0f172a";
+  const mutedColor = isDarkTheme ? "#e2e8f0" : "#1e293b";
+  const borderColor = isDarkTheme ? "#475569" : "#cbd5e1";
+
+  const bucketMap = new Map();
+  (list || []).forEach(r => {
+    const bKey = bucketPeriodKey_(r.monthYear, periodMode) || "Current";
+    const info = summarizeReportWorkAndJustification_(r);
+    const amt = Number(info.payableAmt || 0);
+    bucketMap.set(bKey, (bucketMap.get(bKey) || 0) + amt);
+  });
+
+  const labels = Array.from(bucketMap.keys()).sort();
+  const vals = labels.map(k => bucketMap.get(k) || 0);
+
+  if (honorariumChartInstance) honorariumChartInstance.destroy();
+  honorariumChartInstance = new Chart(canvas, {
+    type: "bar",
+    plugins: [clearChartValueLabelsPlugin_],
+    data: {
+      labels: labels.length ? labels : ["No Data"],
+      datasets: [{
+        label: currentLang === "en" ? "Honorarium (₹)" : "मानदेय (₹)",
+        data: labels.length ? vals : [0],
+        backgroundColor: "#10b981",
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 18 } },
+      plugins: { legend: { labels: { color: textColor } } },
+      scales: {
+        x: { ticks: { color: textColor }, grid: { color: borderColor } },
+        y: { beginAtZero: true, ticks: { color: mutedColor }, grid: { color: borderColor } }
+      }
+    }
+  });
+}
+
+function renderHonorariumTab() {
+  const periodMode = (document.getElementById("honPeriodSelect") && document.getElementById("honPeriodSelect").value) || "MONTHLY";
+  const mSel = document.getElementById("honMonthSelect");
+  const uSel = document.getElementById("honUserFilter");
+
+  const baseList = getScopedFilteredReports_();
+  const periods = [...new Set(baseList.map(r => bucketPeriodKey_(r.monthYear, periodMode)).filter(Boolean))].sort().reverse();
+  if (mSel) {
+    const prevM = mSel.value;
+    mSel.innerHTML = '<option value="ALL">All Months / Cycles</option>';
+    periods.forEach(p => {
+      const o = document.createElement("option");
+      o.value = p;
+      o.textContent = p;
+      mSel.appendChild(o);
+    });
+    mSel.value = periods.includes(prevM) ? prevM : "ALL";
+  }
+
+  const users = [...new Set(baseList.map(r => r.cadreName).filter(Boolean))].sort();
+  if (uSel) {
+    const prevU = uSel.value;
+    uSel.innerHTML = '<option value="ALL">All Users / Cadres</option>';
+    users.forEach(u => {
+      const o = document.createElement("option");
+      o.value = u;
+      o.textContent = u;
+      uSel.appendChild(o);
+    });
+    uSel.value = users.includes(prevU) ? prevU : "ALL";
+  }
+
+  const selPeriod = (mSel && mSel.value) || "ALL";
+  const selUser = (uSel && uSel.value) || "ALL";
+
+  const periodFiltered = baseList.filter(r => {
+    const pKey = bucketPeriodKey_(r.monthYear, periodMode);
+    if (selPeriod !== "ALL" && pKey !== selPeriod) return false;
+    if (selUser !== "ALL" && r.cadreName !== selUser) return false;
+    return true;
+  });
+
+  // Aggregate per user & period bucket so per-user honorarium refreshes cleanly by Monthly / Quarterly / Half-Yearly / Yearly view
+  const aggMap = new Map();
+  periodFiltered.forEach(r => {
+    const pKey = bucketPeriodKey_(r.monthYear, periodMode) || "-";
+    const uKey = `${pKey}||${r.cadreName || "-"}||${r.cadreType || "-"}`;
+    const info = summarizeReportWorkAndJustification_(r);
+    if (!aggMap.has(uKey)) {
+      aggMap.set(uKey, {
+        periodLabel: pKey,
+        cadreName: r.cadreName || "-",
+        cadreType: r.cadreType || "-",
+        vo: r.vo || "-",
+        clf: r.clf || "-",
+        block: r.block || "-",
+        reportCount: 1,
+        totalScoreSum: Number(r.totalScore || 0),
+        grade: r.grade || "-",
+        honorariumSum: Number(info.payableAmt || 0),
+        workSummary: info.workSummary,
+        justification: info.justification
+      });
+    } else {
+      const cur = aggMap.get(uKey);
+      cur.reportCount += 1;
+      cur.totalScoreSum += Number(r.totalScore || 0);
+      cur.honorariumSum += Number(info.payableAmt || 0);
+      cur.workSummary = `${cur.reportCount} report(s) • ${info.workSummary}`;
+    }
+  });
+
+  const tbody = document.getElementById("honorariumJustificationBody");
+  if (tbody) {
+    tbody.innerHTML = "";
+    const rowsArr = Array.from(aggMap.values());
+    if (!rowsArr.length) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1.25rem;">No per-user honorarium records match the selected period/filter.</td></tr>`;
+    } else {
+      rowsArr.forEach(item => {
+        const avgSc = (item.totalScoreSum / Math.max(1, item.reportCount)).toFixed(1).replace(/\.0$/, "");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td data-col-label="Period / Month"><strong>${escHtml(item.periodLabel)}</strong></td>
+          <td data-col-label="User / Cadre / VO / CLF"><strong>${escHtml(item.cadreName)}</strong> (${escHtml(item.cadreType)})<br><small style="color:var(--text-muted);">VO: ${escHtml(item.vo)} | CLF: ${escHtml(item.clf)}</small></td>
+          <td data-col-label="Name / Block">${escHtml(item.cadreName)}<br><small style="color:var(--text-muted);">${escHtml(getBlockDisplayLabel_(item.block, currentLang))}</small></td>
+          <td data-col-label="Work Done">${escHtml(item.workSummary)}</td>
+          <td data-col-label="Score / Grade"><strong>${escHtml(avgSc)}/100</strong> <span class="badge badge-${escHtml(item.grade || 'D')}">${escHtml(item.grade || "-")}</span></td>
+          <td data-col-label="Justification"><small style="color:var(--text-muted);">${escHtml(item.justification)}</small></td>
+          <td data-col-label="Honorarium (₹)"><strong>₹${Number(item.honorariumSum || 0).toLocaleString("en-IN")}</strong></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+  }
+
+  renderReportsTable(periodFiltered);
 }
 
 function renderHonorariumJustificationSheet_(list) {
