@@ -368,18 +368,10 @@
           </div>
         </div>
 
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-            <div>
-              <div class="card-title" data-i18n="reportListTitle">Monthly Progress Reports</div>
-              <div style="font-size: 0.78rem; color: var(--text-muted);" id="accessScopeNote"></div>
-            </div>
-            <button type="button" class="btn btn-primary btn-sm" onclick="switchMainTab('tabHonorarium', document.getElementById('navHonorariumBtn'))">💰 Open Honorarium &amp; Reports Tab →</button>
-          </div>
-        </div>
+
       </section>
 
-      <!-- TAB 1B: HONORARIUM & REPORTS -->
+      <!-- TAB 1B: HONORARIUM -->
       <section id="tabHonorarium" class="hidden">
         <div class="card no-print" style="padding:1rem;">
           <div class="form-grid">
@@ -432,33 +424,6 @@
                 </tr>
               </thead>
               <tbody id="honorariumJustificationBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title" data-i18n="reportListTitle">Monthly Progress Reports</div>
-              <div style="font-size:0.78rem; color:var(--text-muted);" id="honTabScopeNote">Scores, Grades, Status &amp; Report Actions</div>
-            </div>
-          </div>
-          <div class="table-wrap mobile-card-table">
-            <table>
-              <thead>
-                <tr>
-                  <th data-i18n="thMonth">Month / Year</th>
-                  <th data-i18n="thCadre">Cadre</th>
-                  <th data-i18n="thNameMobile">Name / Mobile</th>
-                  <th data-i18n="thJurisdiction">Block / CLF / VO</th>
-                  <th data-i18n="thScore">Score</th>
-                  <th data-i18n="thGrade">Grade</th>
-                  <th data-i18n="thHonorarium">Honorarium (₹)</th>
-                  <th data-i18n="thStatus">Status</th>
-                  <th class="no-print" data-i18n="thAction">Action</th>
-                </tr>
-              </thead>
-              <tbody id="reportsTableBody"></tbody>
             </table>
           </div>
         </div>

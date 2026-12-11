@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v110";
+const PORTAL_BUILD_VERSION = "v111";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -2348,7 +2348,6 @@ function renderHonorariumTab() {
     }
   }
 
-  renderReportsTable(periodFiltered);
 }
 
 function renderHonorariumJustificationSheet_(list) {
