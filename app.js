@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v122";
+const PORTAL_BUILD_VERSION = "v124";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -455,7 +455,7 @@ function addCustomKpiRow() {
       <div class="kpi-photo-preview" style="margin-top:4px;"></div>
     </td>
   `;
-  tbody.appendChild(tr);
+  tbody.appendChild(tr); }
 }
 
 
@@ -1887,7 +1887,7 @@ function renderSavedTargetsTable() {
         <button type="button" class="btn btn-danger btn-sm" onclick="deleteTargetRule('${escHtml(t.monthYear)}','${escHtml(t.block)}','${escHtml(t.clf)}','${escHtml(t.cadreType)}')">Delete</button>
       </td>
     `;
-    tbody.appendChild(tr);
+    tbody.appendChild(tr); }
       }
     if (sTbody) sTbody.appendChild(tr.cloneNode(true));
   });
@@ -2653,7 +2653,7 @@ function renderHonorariumTab() {
           <td data-col-label="Justification"><small style="color:var(--text-muted);">${escHtml(item.justification)}</small></td>
           <td data-col-label="Honorarium (₹)"><strong>₹${Number(item.honorariumSum || 0).toLocaleString("en-IN")}</strong></td>
         `;
-        tbody.appendChild(tr);
+        tbody.appendChild(tr); }
       });
     }
   }
@@ -2686,7 +2686,7 @@ function renderHonorariumJustificationSheet_(list) {
       <td data-col-label="Justification"><small style="color:var(--text-muted);">${escHtml(info.justification)}</small></td>
       <td data-col-label="Honorarium (₹)"><strong>₹${Number(info.payableAmt || 0).toLocaleString("en-IN")}</strong></td>
     `;
-    tbody.appendChild(tr);
+    tbody.appendChild(tr); }
   });
 }
 
@@ -2910,7 +2910,7 @@ function renderReportsTable(list) {
       <td data-col-label="${currentLang === "en" ? "Status" : "स्थिति"}">${escHtml(statusText)}</td>
       <td data-col-label="${currentLang === "en" ? "Action" : "कार्यवाही"}" class="no-print" style="white-space:normal;">${actionBtns}</td>
     `;
-    tbody.appendChild(tr);
+    tbody.appendChild(tr); }
   });
 
   renderEntryAdminReportsList();
@@ -3457,7 +3457,7 @@ function buildDynamicKpiForm(existingData = null) {
           <div class="kpi-photo-preview" style="margin-top:5px;"></div>
         </td>
       `;
-      tbody.appendChild(tr);
+      tbody.appendChild(tr); }
       }
       renderKpiPhotosPreview_(tr);
     });
@@ -3473,7 +3473,7 @@ function buildDynamicKpiForm(existingData = null) {
     if (wrap) { wrap.innerHTML = ` }
       <label>${escHtml(fieldLabel)}</label>
       <input type="${f.type === 'number' ? 'number' : 'text'}" data-sec-e-key="${escHtml(f.key)}" value="${escHtml(val)}" oninput="recalculateTotals()" />
-    `;
+    `; }
     }
     secEDiv.appendChild(wrap);
   });
@@ -5128,7 +5128,7 @@ function openDeletedRecordDetails(idx) {
     </div>
     ${kpiRowsHtml}
   `;
-  modal.classList.remove("hidden");
+  modal.classList.remove("hidden"); }
 }
 
 function mergeLocalDeleted_() {
@@ -5228,7 +5228,7 @@ function renderUsersTable() {
       <td><small>${escHtml(u.lastLoginDevice || "-")}</small></td>
       <td>${actions || "-"}</td>
     `;
-    tbody.appendChild(tr);
+    tbody.appendChild(tr); }
   });
 }
 
@@ -5340,7 +5340,7 @@ async function loadAuditLogs() {
         <td>${escHtml(l.action)}</td>
         <td>${escHtml(l.targetId)}</td>
         <td><small>${escHtml(l.details)}</small></td>
-      `;
+      `; }
       if (tbody) tbody.appendChild(tr);
       if (sTbody) sTbody.appendChild(tr.cloneNode(true));
     });
@@ -5952,7 +5952,7 @@ function openSinglePhotoPreview_(title, src) {
       <img src="${src}" alt="${escHtml(title)}" style="max-width:100%; max-height:68vh; object-fit:contain; border-radius:10px; border:1px solid var(--border);" />
     </div>
   `;
-  modal.classList.remove("hidden");
+  modal.classList.remove("hidden"); }
 }
 
 function autoResizeTextarea_(ta) {
