@@ -374,14 +374,27 @@
       <!-- TAB 1B: HONORARIUM -->
       <section id="tabHonorarium" class="hidden">
         <div class="card no-print" style="padding:1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem; padding-bottom:0.6rem; border-bottom:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap; font-size:0.84rem;">
+              <strong>📍 Hierarchy Scope:</strong>
+              <span id="honHierarchyBreadcrumb" style="display:inline-flex; align-items:center; gap:0.35rem; flex-wrap:wrap;"></span>
+            </div>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="resetHonorariumFilters()">↺ Reset Scope</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="renderHonorariumTab()">🔄 Refresh</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="exportHonorariumJustificationCsv_()">📄 Export Sheet</button>
+            </div>
+          </div>
+
           <div class="form-grid">
             <div class="field" style="margin:0;">
-              <label for="honPeriodSelect">View Period</label>
+              <label for="honPeriodSelect">Period / Trend View</label>
               <select id="honPeriodSelect" onchange="renderHonorariumTab()">
                 <option value="MONTHLY" selected>Monthly (Default)</option>
                 <option value="QUARTERLY">Quarterly (3 Months)</option>
                 <option value="HALF_YEARLY">Half-Yearly (6 Months)</option>
                 <option value="YEARLY">Yearly (12 Months)</option>
+                <option value="ALL_TIME">All Time (Cumulative)</option>
               </select>
             </div>
             <div class="field" style="margin:0;">
@@ -391,32 +404,75 @@
               </select>
             </div>
             <div class="field" style="margin:0;">
-              <label for="honUserFilter">User / Cadre</label>
-              <select id="honUserFilter" onchange="renderHonorariumTab()">
-                <option value="ALL">All Users / Cadres</option>
+              <label for="honBlockFilter">1. Block (Area)</label>
+              <select id="honBlockFilter" onchange="onHonFilterChange_('BLOCK')">
+                <option value="ALL">All Blocks (Surguja)</option>
               </select>
             </div>
-            <div class="field" style="margin:0; display:flex; align-items:flex-end; gap:0.45rem; flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline btn-sm" onclick="renderHonorariumTab()">🔄 Refresh</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="exportHonorariumJustificationCsv_()">📄 Export Justification Sheet</button>
+            <div class="field" style="margin:0;">
+              <label for="honClfFilter">2. CLF (Cluster)</label>
+              <select id="honClfFilter" onchange="onHonFilterChange_('CLF')">
+                <option value="ALL">All CLFs</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="honVoFilter">3. Village Org (VO)</label>
+              <select id="honVoFilter" onchange="onHonFilterChange_('VO')">
+                <option value="ALL">All VOs</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="honCadreTypeFilter">4. Cadre Type</label>
+              <select id="honCadreTypeFilter" onchange="onHonFilterChange_('CADRE')">
+                <option value="ALL">All Cadre Types</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="honUserFilter">5. Individual User</label>
+              <select id="honUserFilter" onchange="renderHonorariumTab()">
+                <option value="ALL">All Individual Users</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="honSortBy">Sort By</label>
+              <select id="honSortBy" onchange="renderHonorariumTab()">
+                <option value="HON_DESC" selected>Honorarium (High → Low)</option>
+                <option value="HON_ASC">Honorarium (Low → High)</option>
+                <option value="SCORE_DESC">Score (High → Low)</option>
+                <option value="NAME_ASC">User Name (A → Z)</option>
+                <option value="PERIOD_DESC">Latest Period First</option>
+              </select>
             </div>
           </div>
+
+          <div id="honDrillChipsWrap" style="margin-top:0.85rem; padding-top:0.75rem; border-top:1px dashed var(--border);">
+            <div style="font-size:0.76rem; font-weight:700; color:var(--text-muted); margin-bottom:0.45rem;" id="honDrillChipsTitle">Click an Area / Group below to narrow down:</div>
+            <div id="honDrillChipsContainer" style="display:flex; flex-wrap:wrap; gap:0.45rem;"></div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:1rem; margin-bottom:1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+            <div class="card-title" style="font-size:0.95rem;" id="honTabChartTitle">📈 Honorarium Trend &amp; Group Breakdown (₹)</div>
+            <div style="font-size:0.82rem; font-weight:700; color:var(--primary);" id="honTabTotalBadge">Total: ₹0</div>
+          </div>
+          <div style="position:relative; height:210px; max-height:210px; width:100%;"><canvas id="honTabTrendChart"></canvas></div>
         </div>
 
         <div id="honorariumJustificationCard" class="card">
           <div class="card-header">
             <div>
-              <div class="card-title">💰 Honorarium &amp; Work Justification Sheet (Per User / Cadre / VO / CLF)</div>
-              <div style="font-size:0.78rem; color:var(--text-muted);">Per-user honorarium breakdown with Monthly default and Quarterly, Half-Yearly, and Yearly views.</div>
+              <div class="card-title">💰 Individual User Honorarium &amp; Work Justification Sheet</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);" id="honTableScopeSub">Showing per-user honorarium for the active area/group filter.</div>
             </div>
           </div>
           <div class="table-wrap mobile-card-table">
             <table>
               <thead>
                 <tr>
-                  <th>Period / Month</th>
-                  <th>User / Cadre / VO / CLF</th>
-                  <th>Name / Block</th>
+                  <th>Period</th>
+                  <th>Individual User &amp; Cadre</th>
+                  <th>Block / CLF / VO</th>
                   <th>Work Done Summary</th>
                   <th>Score / Grade</th>
                   <th>Justification</th>
