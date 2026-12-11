@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v126";
+const PORTAL_BUILD_VERSION = "v124";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -455,9 +455,8 @@ function addCustomKpiRow() {
       <div class="kpi-photo-preview" style="margin-top:4px;"></div>
     </td>
   `;
-  tbody.appendChild(tr);
+  tbody.appendChild(tr); }
 }
-
 
 function applyFontSize(size) {
   const valid = ["small", "normal", "large"].includes(size) ? size : "normal";
@@ -1864,8 +1863,11 @@ function renderSavedTargetsTable() {
   const sTbody = document.getElementById("settingsSavedTargetsTableBody");
   if (!tbody) return;
   tbody.innerHTML = "";
+  if (sTbody) sTbody.innerHTML = "";
   if (!allTargets || !allTargets.length) {
-    if (tbody) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1rem;">No custom targets set yet.</td></tr>'; }
+    const emptyRow = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1rem;">No custom targets set yet.</td></tr>';
+    tbody.innerHTML = emptyRow;
+    if (sTbody) sTbody.innerHTML = emptyRow;
     return;
   }
   allTargets.forEach(t => {
@@ -3457,7 +3459,6 @@ function buildDynamicKpiForm(existingData = null) {
         </td>
       `;
       tbody.appendChild(tr); }
-      }
       renderKpiPhotosPreview_(tr);
     });
   });
@@ -3472,8 +3473,8 @@ function buildDynamicKpiForm(existingData = null) {
     if (wrap) { wrap.innerHTML = `
       <label>${escHtml(fieldLabel)}</label>
       <input type="${f.type === 'number' ? 'number' : 'text'}" data-sec-e-key="${escHtml(f.key)}" value="${escHtml(val)}" oninput="recalculateTotals()" />
-    `;
-    secEDiv.appendChild(wrap); }
+    `; }
+    secEDiv.appendChild(wrap);
   });
 
   if (!existingData) {
@@ -3552,7 +3553,7 @@ function renderKpiPhotosPreview_(tr) {
         <button type="button" class="btn btn-danger btn-sm" style="padding:1px 5px; font-size:0.68rem;" onclick="removeKpiPhotoAt(this, ${idx})">✕</button>
       </div>
     `;
-  }).join("");
+  }).join(""); }
 }
 
 
@@ -4611,9 +4612,11 @@ function openReportPhotosModal(reportId) {
     });
   });
 
-  if (body) { body.innerHTML = cards.length
-    ? cards.join("")
-    : `<div style="color:var(--text-muted); padding:1rem;">No photos uploaded in this report yet.</div>`; }
+  if (body) {
+    body.innerHTML = cards.length
+      ? cards.join("")
+      : `<div style="color:var(--text-muted); padding:1rem;">No photos uploaded in this report yet.</div>`;
+  }
   modal.classList.remove("hidden");
 }
 
@@ -5338,7 +5341,7 @@ async function loadAuditLogs() {
         <td>${escHtml(l.action)}</td>
         <td>${escHtml(l.targetId)}</td>
         <td><small>${escHtml(l.details)}</small></td>
-      `;
+      `; }
       if (tbody) tbody.appendChild(tr);
       if (sTbody) sTbody.appendChild(tr.cloneNode(true));
     });
