@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v113";
+const PORTAL_BUILD_VERSION = "v114";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -435,7 +435,7 @@ function addCustomKpiRow() {
     ? `<div style="display:flex; align-items:center; gap:4px; flex-wrap:nowrap;"><input type="number" class="kpi-max-marks" min="0" max="100" step="0.5" title="Set Max Marks for KPI" value="5" ${canScore ? "" : "readonly"} oninput="updateKpiRowMaxMarks_(this);" style="width:52px; padding:4px 5px; font-weight:700;" /><span>/</span><input type="number" class="kpi-marks" min="0" max="5" step="0.5" title="Give Marks for KPI" value="" ${canScore ? "" : "readonly"} oninput="recalculateTotals()" style="width:62px; padding:4px 5px;" /></div>`
     : `<input type="text" class="kpi-marks" value="" placeholder="${escHtml(statusPlaceholder)}" oninput="this.dataset.userEdited='1'" style="padding:4px;" />`;
 
-  if (tr) { tr.innerHTML = ` }
+  if (tr) { tr.innerHTML = `
     <td>${nextId}</td>
     <td>${escHtml(kpiLabel.trim())}</td>
     <td><input type="text" class="kpi-target" value="" oninput="calcRowPct(this)" ${(currentUser && currentUser.isAbsoluteAdmin) ? 'style="padding:4px;"' : 'readonly tabindex="-1" style="padding:4px; background:var(--surface-2); pointer-events:none;"'} /></td>
@@ -447,9 +447,9 @@ function addCustomKpiRow() {
       <div style="display:flex; gap:4px; flex-wrap:wrap;">
         <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="openCameraForRow(this, 'GEO')">📍 Geo-Tag Cam</button>
         <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="openCameraForRow(this, 'LIVE')">📸 Live Cam</button>
-        ${allowGeoGalleryUpload ? `<label class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
+        ${allowGeoGalleryUpload ? `<label for="dynKpiInp_1" class="btn btn-outline btn-sm" style="padding:3px 7px; font-size:0.7rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
           <span>🖼️ Gallery (Geo)</span>
-          <input type="file" accept="image/*" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
+          <input id="dynKpiInp_1" type="file" accept="image/*" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
         </label>` : ""}
       </div>
       <div class="kpi-photo-preview" style="margin-top:4px;"></div>
@@ -1738,7 +1738,7 @@ function loadTargetFormKpis() {
         : (kpi.defaultTarget || "");
       const tr = document.createElement("tr");
       tr.dataset.targetKpiId = kpi.id;
-      if (tr) { tr.innerHTML = ` }
+      if (tr) { tr.innerHTML = `
         <td>${kpi.id}</td>
         <td>${escHtml(translateKpiText_(kpi.text))}</td>
         <td><input type="text" class="fixed-target-input" value="${escHtml(existingVal)}" placeholder="Enter target..." style="padding:4px;" /></td>
@@ -1874,7 +1874,7 @@ function renderSavedTargetsTable() {
     const approveBtn = (currentUser && currentUser.isAbsoluteAdmin && st !== "APPROVED")
       ? `<button type="button" class="btn btn-primary btn-sm" onclick="approveTargetRule('${escHtml(t.monthYear)}','${escHtml(t.block)}','${escHtml(t.clf)}','${escHtml(t.cadreType)}')">Approve</button> `
       : "";
-    if (tr) { tr.innerHTML = ` }
+    if (tr) { tr.innerHTML = `
       <td><strong>${escHtml(t.monthYear)}</strong></td>
       <td>${escHtml(t.block)}</td>
       <td>${escHtml(t.clf)}</td>
@@ -2562,7 +2562,7 @@ function renderHonorariumTab() {
         }
       });
       const chipEntries = Array.from(chipMap.entries()).sort((a, b) => b[1].totalAmt - a[1].totalAmt);
-      if (chipsBox) { chipsBox.innerHTML = chipEntries.length }
+      if (chipsBox) { chipsBox.innerHTML = chipEntries.length ? chipEntries.map(([k, info]) => { const dispName = nextLevel === "BLOCK" ? (getBlockDisplayLabel_(k, currentLang) || k) : k; return `<button type="button" class="btn btn-outline btn-sm" style="border-radius:999px; font-size:0.78rem;" onclick="drillHonScope_('${nextLevel}','${escHtml(k)}')"><strong>${escHtml(dispName)}</strong> • ₹${info.totalAmt.toLocaleString("en-IN")} <span style="color:var(--text-muted);">(${info.users.size} user${info.users.size === 1 ? "" : "s"})</span></button>`; }).join("") : `<span style="font-size:0.78rem; color:var(--text-muted);">No sub-groups in current selection.</span>`; }
         ? chipEntries.map(([k, info]) => {
             const dispName = nextLevel === "BLOCK" ? (getBlockDisplayLabel_(k, currentLang) || k) : k;
             return `<button type="button" class="btn btn-outline btn-sm" style="border-radius:999px; font-size:0.78rem;" onclick="drillHonScope_('${nextLevel}','${escHtml(k)}')">
@@ -2637,7 +2637,7 @@ function renderHonorariumTab() {
       rowsArr.forEach(item => {
         const avgSc = (item.totalScoreSum / Math.max(1, item.reportCount)).toFixed(1).replace(/\.0$/, "");
         const tr = document.createElement("tr");
-        if (tr) { tr.innerHTML = ` }
+        if (tr) { tr.innerHTML = `
           <td data-col-label="Period"><strong>${escHtml(item.periodLabel)}</strong></td>
           <td data-col-label="Individual User & Cadre">
             <a href="javascript:void(0)" onclick="drillHonScope_('USER','${escHtml(item.cadreName)}')" style="font-weight:700; color:var(--primary); text-decoration:underline;">${escHtml(item.cadreName)}</a>
@@ -2676,7 +2676,7 @@ function renderHonorariumJustificationSheet_(list) {
   list.forEach(r => {
     const info = summarizeReportWorkAndJustification_(r);
     const tr = document.createElement("tr");
-    if (tr) { tr.innerHTML = ` }
+    if (tr) { tr.innerHTML = `
       <td data-col-label="Month"><strong>${escHtml(r.monthYear || "-")}</strong></td>
       <td data-col-label="Cadre / VO / CLF"><strong>${escHtml(r.cadreType || "-")}</strong><br><small style="color:var(--text-muted);">VO: ${escHtml(r.vo || "-")} | CLF: ${escHtml(r.clf || "-")}</small></td>
       <td data-col-label="Name / Block">${escHtml(r.cadreName || "-")}<br><small style="color:var(--text-muted);">${escHtml(getBlockDisplayLabel_(r.block, currentLang))}</small></td>
@@ -2898,7 +2898,7 @@ function renderReportsTable(list) {
     }
 
     const isCadreView = currentUser.role === "CADRE";
-    if (tr) { tr.innerHTML = ` }
+    if (tr) { tr.innerHTML = `
       <td data-col-label="${currentLang === "en" ? "Month / Year" : "माह / वर्ष"}"><strong>${escHtml(r.monthYear)}</strong></td>
       <td data-col-label="${currentLang === "en" ? "Cadre" : "कैडर"}">${escHtml(r.cadreType)}</td>
       <td data-col-label="${currentLang === "en" ? "Name / Mobile" : "नाम / मोबाइल"}">${escHtml(r.cadreName)}<br><small style="color:var(--text-muted)">${escHtml(r.mobile)}</small></td>
@@ -3425,7 +3425,7 @@ function buildDynamicKpiForm(existingData = null) {
       const galBtnTxt = currentLang === "en" ? "🖼️ Gallery" : "🖼️ गैलरी";
       const saveRowBtnTxt = currentLang === "en" ? "Save Item" : "सहेजें";
 
-      if (tr) { tr.innerHTML = ` }
+      if (tr) { tr.innerHTML = `
         <td>
           <span>#${kpi.id}</span>
           <span class="kpi-saved-pill"></span>
@@ -3441,9 +3441,9 @@ function buildDynamicKpiForm(existingData = null) {
           <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
             <button type="button" class="btn btn-primary btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="openCameraForRow(this, 'GEO')">${geoBtnTxt}</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="openCameraForRow(this, 'LIVE')">${liveBtnTxt}</button>
-            ${allowGeoGalleryUpload ? `<label class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:0.72rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
+            ${allowGeoGalleryUpload ? `<label for="dynKpiInp_2" class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:0.72rem; margin:0; cursor:pointer; display:inline-flex; white-space:nowrap;">
               <span>${galBtnTxt}</span>
-              <input type="file" accept="image/*" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
+              <input id="dynKpiInp_2" type="file" accept="image/*" multiple style="display:none;" onchange="handleKpiEvidenceUpload(this)" />
             </label>` : ""}
             <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="saveIndividualKpiRow(this)">✓ ${saveRowBtnTxt}</button>
             ${(currentUser && currentUser.isAbsoluteAdmin) ? `
@@ -3536,7 +3536,7 @@ function renderKpiPhotosPreview_(tr) {
     if (prevDiv) { prevDiv.innerHTML = ""; }
     return;
   }
-  if (prevDiv) { prevDiv.innerHTML = photos.map((p, idx) => { }
+  if (prevDiv) { prevDiv.innerHTML = photos.map((p, idx) => {
     const src = p.dataUrl || p.url || "";
     const isImg = String(p.type || "").startsWith("image/") || src.startsWith("data:image/") || !!p.url;
     const thumb = isImg && src
@@ -4610,7 +4610,7 @@ function openReportPhotosModal(reportId) {
     });
   });
 
-  if (body) { body.innerHTML = cards.length }
+  if (body) { body.innerHTML = cards.length ? cards.join("") : `<div style="color:var(--text-muted); padding:1rem;">No photos uploaded in this report yet.</div>`; }
     ? cards.join("")
     : `<div style="color:var(--text-muted); padding:1rem;">No photos uploaded in this report yet.</div>`;
   modal.classList.remove("hidden");
@@ -5214,7 +5214,7 @@ function renderUsersTable() {
       actions += `<button type="button" class="btn btn-danger btn-sm" onclick="manageUser('${escHtml(u.userId)}', 'DELETE')">हटाएं</button>`;
     }
 
-    if (tr) { tr.innerHTML = ` }
+    if (tr) { tr.innerHTML = `
       <td><strong>${escHtml(u.userId)}</strong></td>
       <td>${escHtml(u.fullName)}<br><small>${escHtml(u.mobile)}</small></td>
       <td>${escHtml(u.category)}</td>
@@ -5330,7 +5330,7 @@ async function loadAuditLogs() {
     if (sTbody) sTbody.innerHTML = "";
     (res.logs || []).forEach(l => {
       const tr = document.createElement("tr");
-      if (tr) { tr.innerHTML = ` }
+      if (tr) { tr.innerHTML = `
         <td><small>${escHtml(l.timestamp)}</small></td>
         <td><strong>${escHtml(l.actorId)}</strong></td>
         <td>${escHtml(l.actorRole)}</td>
