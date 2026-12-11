@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v114";
+const PORTAL_BUILD_VERSION = "v117";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -1888,6 +1888,7 @@ function renderSavedTargetsTable() {
       </td>
     `;
     tbody.appendChild(tr);
+      }
     if (sTbody) sTbody.appendChild(tr.cloneNode(true));
   });
 }
@@ -2547,7 +2548,7 @@ function renderHonorariumTab() {
     }
 
     if (!nextLevel) {
-      if (chipsBox) { chipsBox.innerHTML = `<span class="role-pill">👤 ${escHtml(uVal)}</span>`; }
+      chipsBox.innerHTML = `<span class="role-pill">👤 ${escHtml(uVal)}</span>`;
     } else {
       const chipMap = new Map();
       sourceForChips.forEach(r => {
@@ -2562,7 +2563,7 @@ function renderHonorariumTab() {
         }
       });
       const chipEntries = Array.from(chipMap.entries()).sort((a, b) => b[1].totalAmt - a[1].totalAmt);
-      if (chipsBox) { chipsBox.innerHTML = chipEntries.length ? chipEntries.map(([k, info]) => { const dispName = nextLevel === "BLOCK" ? (getBlockDisplayLabel_(k, currentLang) || k) : k; return `<button type="button" class="btn btn-outline btn-sm" style="border-radius:999px; font-size:0.78rem;" onclick="drillHonScope_('${nextLevel}','${escHtml(k)}')"><strong>${escHtml(dispName)}</strong> • ₹${info.totalAmt.toLocaleString("en-IN")} <span style="color:var(--text-muted);">(${info.users.size} user${info.users.size === 1 ? "" : "s"})</span></button>`; }).join("") : `<span style="font-size:0.78rem; color:var(--text-muted);">No sub-groups in current selection.</span>`; }
+      chipsBox.innerHTML = chipEntries.length
         ? chipEntries.map(([k, info]) => {
             const dispName = nextLevel === "BLOCK" ? (getBlockDisplayLabel_(k, currentLang) || k) : k;
             return `<button type="button" class="btn btn-outline btn-sm" style="border-radius:999px; font-size:0.78rem;" onclick="drillHonScope_('${nextLevel}','${escHtml(k)}')">
@@ -3457,6 +3458,7 @@ function buildDynamicKpiForm(existingData = null) {
         </td>
       `;
       tbody.appendChild(tr);
+      }
       renderKpiPhotosPreview_(tr);
     });
   });
@@ -3472,6 +3474,7 @@ function buildDynamicKpiForm(existingData = null) {
       <label>${escHtml(fieldLabel)}</label>
       <input type="${f.type === 'number' ? 'number' : 'text'}" data-sec-e-key="${escHtml(f.key)}" value="${escHtml(val)}" oninput="recalculateTotals()" />
     `;
+    }
     secEDiv.appendChild(wrap);
   });
 
@@ -4610,7 +4613,7 @@ function openReportPhotosModal(reportId) {
     });
   });
 
-  if (body) { body.innerHTML = cards.length ? cards.join("") : `<div style="color:var(--text-muted); padding:1rem;">No photos uploaded in this report yet.</div>`; }
+  if (body) { body.innerHTML = cards.length ? cards.join("") : `<div style="color:var(--text-muted); padding:1rem;">No photos uploaded in this report yet.</div>`
     ? cards.join("")
     : `<div style="color:var(--text-muted); padding:1rem;">No photos uploaded in this report yet.</div>`;
   modal.classList.remove("hidden");
