@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v112";
+const PORTAL_BUILD_VERSION = "v113";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -435,7 +435,7 @@ function addCustomKpiRow() {
     ? `<div style="display:flex; align-items:center; gap:4px; flex-wrap:nowrap;"><input type="number" class="kpi-max-marks" min="0" max="100" step="0.5" title="Set Max Marks for KPI" value="5" ${canScore ? "" : "readonly"} oninput="updateKpiRowMaxMarks_(this);" style="width:52px; padding:4px 5px; font-weight:700;" /><span>/</span><input type="number" class="kpi-marks" min="0" max="5" step="0.5" title="Give Marks for KPI" value="" ${canScore ? "" : "readonly"} oninput="recalculateTotals()" style="width:62px; padding:4px 5px;" /></div>`
     : `<input type="text" class="kpi-marks" value="" placeholder="${escHtml(statusPlaceholder)}" oninput="this.dataset.userEdited='1'" style="padding:4px;" />`;
 
-  tr.innerHTML = `
+  if (tr) { tr.innerHTML = ` }
     <td>${nextId}</td>
     <td>${escHtml(kpiLabel.trim())}</td>
     <td><input type="text" class="kpi-target" value="" oninput="calcRowPct(this)" ${(currentUser && currentUser.isAbsoluteAdmin) ? 'style="padding:4px;"' : 'readonly tabindex="-1" style="padding:4px; background:var(--surface-2); pointer-events:none;"'} /></td>
@@ -568,7 +568,7 @@ function populateStaticDropdowns() {
     if (!el) return;
     const prevVal = el.value;
     const firstOpt = el.querySelector('option[value="ALL"]');
-    el.innerHTML = "";
+    if (el) { el.innerHTML = ""; }
     if (firstOpt) el.appendChild(firstOpt);
     SURGUJA_BLOCKS.forEach(b => {
       const opt = document.createElement("option");
@@ -585,7 +585,7 @@ function populateStaticDropdowns() {
     if (!el) return;
     const prevVal = el.value;
     const firstOpt = el.querySelector('option[value="ALL"]');
-    el.innerHTML = "";
+    if (el) { el.innerHTML = ""; }
     if (firstOpt) el.appendChild(firstOpt);
     Object.values(CADRE_SCHEMAS).forEach(c => {
       const opt = document.createElement("option");
@@ -619,7 +619,7 @@ function selectRegCategory(cat) {
   document.getElementById("catOtherBox").classList.toggle("selected", cat === "CADRE_OTHERS");
 
   const roleSel = document.getElementById("regRoleSelect");
-  roleSel.innerHTML = "";
+  if (roleSel) { roleSel.innerHTML = ""; }
 
   if (cat === "DEPARTMENT") {
     const deptRoles = [
@@ -1596,7 +1596,7 @@ function populateMonthFilter() {
   const sel = document.getElementById("filterMonth");
   const current = sel.value;
   const months = [...new Set(allReports.map(r => normalizeMonthYearValue_(r.monthYear) || r.monthYear).filter(Boolean))].sort().reverse();
-  sel.innerHTML = '<option value="ALL">सभी माह (All Months)</option>';
+  if (sel) { sel.innerHTML = '<option value="ALL">सभी माह (All Months)</option>'; }
   months.forEach(m => {
     const opt = document.createElement("option");
     opt.value = m;
@@ -1607,7 +1607,7 @@ function populateMonthFilter() {
   const eSel = document.getElementById("entryFilterMonth");
   if (eSel) {
     const eCurr = eSel.value;
-    eSel.innerHTML = '<option value="ALL">All Months</option>';
+    if (eSel) { eSel.innerHTML = '<option value="ALL">All Months</option>'; }
     months.forEach(m => {
       const o = document.createElement("option");
       o.value = m;
@@ -1629,7 +1629,7 @@ function populateClfFilter() {
   const bFilter = (document.getElementById("filterBlock") && document.getElementById("filterBlock").value) || "ALL";
   const scoped = bFilter === "ALL" ? allReports : allReports.filter(r => r.block === bFilter);
   const clfs = [...new Set(scoped.map(r => r.clf).filter(Boolean))].sort();
-  sel.innerHTML = '<option value="ALL">All CLFs</option>';
+  if (sel) { sel.innerHTML = '<option value="ALL">All CLFs</option>'; }
   clfs.forEach(c => {
     const opt = document.createElement("option");
     opt.value = c;
@@ -1656,7 +1656,7 @@ function populateVoAndCadrePersonFilters_() {
   if (voSel) {
     const prevVo = voSel.value;
     const vos = [...new Set(scoped.map(r => r.vo).filter(Boolean))].sort();
-    voSel.innerHTML = '<option value="ALL">All VOs</option>';
+    if (voSel) { voSel.innerHTML = '<option value="ALL">All VOs</option>'; }
     vos.forEach(v => {
       const o = document.createElement("option");
       o.value = v;
@@ -1672,7 +1672,7 @@ function populateVoAndCadrePersonFilters_() {
     const prevP = personSel.value;
     const peopleScoped = voFilterVal === "ALL" ? scoped : scoped.filter(r => r.vo === voFilterVal);
     const names = [...new Set(peopleScoped.map(r => r.cadreName).filter(Boolean))].sort();
-    personSel.innerHTML = '<option value="ALL">All Cadres / Persons</option>';
+    if (personSel) { personSel.innerHTML = '<option value="ALL">All Cadres / Persons</option>'; }
     names.forEach(nm => {
       const o = document.createElement("option");
       o.value = nm;
@@ -1726,10 +1726,10 @@ function loadTargetFormKpis() {
     t.cadreType === code
   );
 
-  tbody.innerHTML = "";
+  if (tbody) { tbody.innerHTML = ""; }
   schema.sections.forEach(sec => {
     const secRow = document.createElement("tr");
-    secRow.innerHTML = `<td colspan="4" style="background:var(--primary-soft); color:var(--primary); font-weight:700;">${escHtml(localizeSchemaText_(sec.name))}</td>`;
+    if (secRow) { secRow.innerHTML = `<td colspan="4" style="background:var(--primary-soft); color:var(--primary); font-weight:700;">${escHtml(localizeSchemaText_(sec.name))}</td>`; }
     tbody.appendChild(secRow);
 
     sec.kpis.forEach(kpi => {
@@ -1738,7 +1738,7 @@ function loadTargetFormKpis() {
         : (kpi.defaultTarget || "");
       const tr = document.createElement("tr");
       tr.dataset.targetKpiId = kpi.id;
-      tr.innerHTML = `
+      if (tr) { tr.innerHTML = ` }
         <td>${kpi.id}</td>
         <td>${escHtml(translateKpiText_(kpi.text))}</td>
         <td><input type="text" class="fixed-target-input" value="${escHtml(existingVal)}" placeholder="Enter target..." style="padding:4px;" /></td>
@@ -1865,7 +1865,7 @@ function renderSavedTargetsTable() {
   if (!tbody) return;
   tbody.innerHTML = "";
   if (!allTargets || !allTargets.length) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1rem;">No custom targets set yet.</td></tr>';
+    if (tbody) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1rem;">No custom targets set yet.</td></tr>'; }
     return;
   }
   allTargets.forEach(t => {
@@ -1874,7 +1874,7 @@ function renderSavedTargetsTable() {
     const approveBtn = (currentUser && currentUser.isAbsoluteAdmin && st !== "APPROVED")
       ? `<button type="button" class="btn btn-primary btn-sm" onclick="approveTargetRule('${escHtml(t.monthYear)}','${escHtml(t.block)}','${escHtml(t.clf)}','${escHtml(t.cadreType)}')">Approve</button> `
       : "";
-    tr.innerHTML = `
+    if (tr) { tr.innerHTML = ` }
       <td><strong>${escHtml(t.monthYear)}</strong></td>
       <td>${escHtml(t.block)}</td>
       <td>${escHtml(t.clf)}</td>
@@ -2406,7 +2406,7 @@ function renderHonorariumTab() {
   const periods = [...new Set(baseList.map(r => bucketPeriodKey_(r.monthYear, periodMode)).filter(Boolean))].sort().reverse();
   if (mSel) {
     const prevM = mSel.value;
-    mSel.innerHTML = '<option value="ALL">All Months / Cycles</option>';
+    if (mSel) { mSel.innerHTML = '<option value="ALL">All Months / Cycles</option>'; }
     periods.forEach(p => {
       const o = document.createElement("option");
       o.value = p;
@@ -2424,7 +2424,7 @@ function renderHonorariumTab() {
   const blocks = [...new Set(periodList.map(r => r.block).filter(Boolean))].sort();
   if (bSel) {
     const prevB = bSel.value;
-    bSel.innerHTML = '<option value="ALL">All Blocks (Surguja)</option>';
+    if (bSel) { bSel.innerHTML = '<option value="ALL">All Blocks (Surguja)</option>'; }
     blocks.forEach(b => {
       const o = document.createElement("option");
       o.value = b;
@@ -2440,7 +2440,7 @@ function renderHonorariumTab() {
   const clfs = [...new Set(blockList.map(r => r.clf).filter(Boolean))].sort();
   if (clfSel) {
     const prevClf = clfSel.value;
-    clfSel.innerHTML = '<option value="ALL">All CLFs</option>';
+    if (clfSel) { clfSel.innerHTML = '<option value="ALL">All CLFs</option>'; }
     clfs.forEach(c => {
       const o = document.createElement("option");
       o.value = c;
@@ -2456,7 +2456,7 @@ function renderHonorariumTab() {
   const vos = [...new Set(clfList.map(r => r.vo).filter(Boolean))].sort();
   if (voSel) {
     const prevVo = voSel.value;
-    voSel.innerHTML = '<option value="ALL">All VOs</option>';
+    if (voSel) { voSel.innerHTML = '<option value="ALL">All VOs</option>'; }
     vos.forEach(v => {
       const o = document.createElement("option");
       o.value = v;
@@ -2472,7 +2472,7 @@ function renderHonorariumTab() {
   const cadres = [...new Set(voList.map(r => r.cadreType).filter(Boolean))].sort();
   if (cSel) {
     const prevC = cSel.value;
-    cSel.innerHTML = '<option value="ALL">All Cadre Types</option>';
+    if (cSel) { cSel.innerHTML = '<option value="ALL">All Cadre Types</option>'; }
     cadres.forEach(cd => {
       const o = document.createElement("option");
       o.value = cd;
@@ -2488,7 +2488,7 @@ function renderHonorariumTab() {
   const users = [...new Set(cadreList.map(r => r.cadreName).filter(Boolean))].sort();
   if (uSel) {
     const prevU = uSel.value;
-    uSel.innerHTML = '<option value="ALL">All Individual Users</option>';
+    if (uSel) { uSel.innerHTML = '<option value="ALL">All Individual Users</option>'; }
     users.forEach(u => {
       const o = document.createElement("option");
       o.value = u;
@@ -2511,7 +2511,7 @@ function renderHonorariumTab() {
     if (voVal !== "ALL") crumbs.push(`<span>›</span><button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:0.76rem;" onclick="drillHonScope_('VO','${escHtml(voVal)}')">VO: ${escHtml(voVal)}</button>`);
     if (cVal !== "ALL") crumbs.push(`<span>›</span><button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:0.76rem;" onclick="drillHonScope_('CADRE','${escHtml(cVal)}')">${escHtml(cVal)}</button>`);
     if (uVal !== "ALL") crumbs.push(`<span>›</span><span class="role-pill">${escHtml(uVal)}</span>`);
-    bcEl.innerHTML = crumbs.join(" ");
+    if (bcEl) { bcEl.innerHTML = crumbs.join(" "); }
   }
 
   // Render Clickable Next-Level Group Rollup Chips (Larger Group -> Block -> CLF -> VO -> Cadre Type -> Individual User)
@@ -2547,7 +2547,7 @@ function renderHonorariumTab() {
     }
 
     if (!nextLevel) {
-      chipsBox.innerHTML = `<span class="role-pill">👤 ${escHtml(uVal)}</span>`;
+      if (chipsBox) { chipsBox.innerHTML = `<span class="role-pill">👤 ${escHtml(uVal)}</span>`; }
     } else {
       const chipMap = new Map();
       sourceForChips.forEach(r => {
@@ -2562,7 +2562,7 @@ function renderHonorariumTab() {
         }
       });
       const chipEntries = Array.from(chipMap.entries()).sort((a, b) => b[1].totalAmt - a[1].totalAmt);
-      chipsBox.innerHTML = chipEntries.length
+      if (chipsBox) { chipsBox.innerHTML = chipEntries.length }
         ? chipEntries.map(([k, info]) => {
             const dispName = nextLevel === "BLOCK" ? (getBlockDisplayLabel_(k, currentLang) || k) : k;
             return `<button type="button" class="btn btn-outline btn-sm" style="border-radius:999px; font-size:0.78rem;" onclick="drillHonScope_('${nextLevel}','${escHtml(k)}')">
@@ -2632,12 +2632,12 @@ function renderHonorariumTab() {
   if (tbody) {
     tbody.innerHTML = "";
     if (!rowsArr.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1.25rem;">No individual user honorarium records match the selected area/period filter.</td></tr>`;
+      if (tbody) { tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1.25rem;">No individual user honorarium records match the selected area/period filter.</td></tr>`; }
     } else {
       rowsArr.forEach(item => {
         const avgSc = (item.totalScoreSum / Math.max(1, item.reportCount)).toFixed(1).replace(/\.0$/, "");
         const tr = document.createElement("tr");
-        tr.innerHTML = `
+        if (tr) { tr.innerHTML = ` }
           <td data-col-label="Period"><strong>${escHtml(item.periodLabel)}</strong></td>
           <td data-col-label="Individual User & Cadre">
             <a href="javascript:void(0)" onclick="drillHonScope_('USER','${escHtml(item.cadreName)}')" style="font-weight:700; color:var(--primary); text-decoration:underline;">${escHtml(item.cadreName)}</a>
@@ -2667,16 +2667,16 @@ function renderHonorariumJustificationSheet_(list) {
   if (card) card.classList.toggle("hidden", !showSheet);
   if (!showSheet || !tbody) return;
 
-  tbody.innerHTML = "";
+  if (tbody) { tbody.innerHTML = ""; }
   if (!list || !list.length) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1.25rem;">No reports match the active filter for honorarium justification.</td></tr>`;
+    if (tbody) { tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1.25rem;">No reports match the active filter for honorarium justification.</td></tr>`; }
     return;
   }
 
   list.forEach(r => {
     const info = summarizeReportWorkAndJustification_(r);
     const tr = document.createElement("tr");
-    tr.innerHTML = `
+    if (tr) { tr.innerHTML = ` }
       <td data-col-label="Month"><strong>${escHtml(r.monthYear || "-")}</strong></td>
       <td data-col-label="Cadre / VO / CLF"><strong>${escHtml(r.cadreType || "-")}</strong><br><small style="color:var(--text-muted);">VO: ${escHtml(r.vo || "-")} | CLF: ${escHtml(r.clf || "-")}</small></td>
       <td data-col-label="Name / Block">${escHtml(r.cadreName || "-")}<br><small style="color:var(--text-muted);">${escHtml(getBlockDisplayLabel_(r.block, currentLang))}</small></td>
@@ -2841,15 +2841,15 @@ function renderEntryAdminReportsList() {
     return String(b.monthYear || "").localeCompare(String(a.monthYear || ""));
   });
 
-  entryTbody.innerHTML = "";
+  if (entryTbody) { entryTbody.innerHTML = ""; }
   if (!list.length) {
-    entryTbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:1.5rem;">कोई प्रतिवेदन उपलब्ध नहीं है।</td></tr>`;
+    if (entryTbody) { entryTbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:1.5rem;">कोई प्रतिवेदन उपलब्ध नहीं है।</td></tr>`; }
     return;
   }
   const canReview = ["VO_ADMIN", "CLF_ADMIN", "BPM", "DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role);
   list.forEach(r => {
     const tr = document.createElement("tr");
-    tr.innerHTML = buildReportRowHtml_(r, isAbsAdmin, canReview);
+    if (tr) { tr.innerHTML = buildReportRowHtml_(r, isAbsAdmin, canReview); }
     entryTbody.appendChild(tr);
   });
 }
@@ -2860,11 +2860,11 @@ function renderReportsTable(list) {
     renderEntryAdminReportsList();
     return;
   }
-  tbody.innerHTML = "";
+  if (tbody) { tbody.innerHTML = ""; }
 
   if (list.length === 0) {
     const emptyHtml = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:1.5rem;">कोई प्रतिवेदन उपलब्ध नहीं है।</td></tr>`;
-    tbody.innerHTML = emptyHtml;
+    if (tbody) { tbody.innerHTML = emptyHtml; }
     const entryTbody = document.getElementById("entryReportsTableBody");
     const entryCard = document.getElementById("adminSubmittedReportsInEntryCard");
     if (entryCard) entryCard.classList.toggle("hidden", !(currentUser && !currentUser.isPreviewMode && ["DMMU", "ZILLA_CEO", "DEVELOPER"].includes(currentUser.role) && (!devPreviewState || !devPreviewState.active)));
@@ -2898,7 +2898,7 @@ function renderReportsTable(list) {
     }
 
     const isCadreView = currentUser.role === "CADRE";
-    tr.innerHTML = `
+    if (tr) { tr.innerHTML = ` }
       <td data-col-label="${currentLang === "en" ? "Month / Year" : "माह / वर्ष"}"><strong>${escHtml(r.monthYear)}</strong></td>
       <td data-col-label="${currentLang === "en" ? "Cadre" : "कैडर"}">${escHtml(r.cadreType)}</td>
       <td data-col-label="${currentLang === "en" ? "Name / Mobile" : "नाम / मोबाइल"}">${escHtml(r.cadreName)}<br><small style="color:var(--text-muted)">${escHtml(r.mobile)}</small></td>
@@ -3354,7 +3354,7 @@ function buildDynamicKpiForm(existingData = null) {
     : (currentLang === "en" ? "Status" : "स्थिति");
 
   const tbody = document.getElementById("dynamicKpiBody");
-  tbody.innerHTML = "";
+  if (tbody) { tbody.innerHTML = ""; }
 
   const canScore = isCurrentUserDmmuOrAbove_();
   const lblTarget = currentLang === "en" ? "Monthly Target" : "मासिक लक्ष्य";
@@ -3365,7 +3365,7 @@ function buildDynamicKpiForm(existingData = null) {
   schema.sections.forEach(sec => {
     const secRow = document.createElement("tr");
     const marksTag = sec.maxMarks ? (currentLang === "en" ? ` — [${sec.maxMarks} Marks]` : ` — [कुल ${sec.maxMarks} अंक]`) : "";
-    secRow.innerHTML = `<td colspan="${showScoreCols ? 7 : 5}" style="background:var(--primary-soft); color:var(--primary); font-weight:700;">${escHtml(localizeSchemaText_(sec.name))}${marksTag}</td>`;
+    if (secRow) { secRow.innerHTML = `<td colspan="${showScoreCols ? 7 : 5}" style="background:var(--primary-soft); color:var(--primary); font-weight:700;">${escHtml(localizeSchemaText_(sec.name))}${marksTag}</td>`; }
     tbody.appendChild(secRow);
 
     sec.kpis.forEach(kpi => {
@@ -3425,7 +3425,7 @@ function buildDynamicKpiForm(existingData = null) {
       const galBtnTxt = currentLang === "en" ? "🖼️ Gallery" : "🖼️ गैलरी";
       const saveRowBtnTxt = currentLang === "en" ? "Save Item" : "सहेजें";
 
-      tr.innerHTML = `
+      if (tr) { tr.innerHTML = ` }
         <td>
           <span>#${kpi.id}</span>
           <span class="kpi-saved-pill"></span>
@@ -3462,13 +3462,13 @@ function buildDynamicKpiForm(existingData = null) {
   });
 
   const secEDiv = document.getElementById("dynamicSectionE");
-  secEDiv.innerHTML = "";
+  if (secEDiv) { secEDiv.innerHTML = ""; }
   schema.sectionEFields.forEach(f => {
     const val = existingData && existingData.sectionE ? (existingData.sectionE[f.key] ?? "") : "";
     const wrap = document.createElement("div");
     wrap.className = "field";
     const fieldLabel = currentLang === "en" ? (f.labelEn || translateSchemaString_(f.label, "en")) : f.label;
-    wrap.innerHTML = `
+    if (wrap) { wrap.innerHTML = ` }
       <label>${escHtml(fieldLabel)}</label>
       <input type="${f.type === 'number' ? 'number' : 'text'}" data-sec-e-key="${escHtml(f.key)}" value="${escHtml(val)}" oninput="recalculateTotals()" />
     `;
@@ -3533,10 +3533,10 @@ function renderKpiPhotosPreview_(tr) {
   let photos = [];
   try { photos = JSON.parse(tr.dataset.evidencePhotosJson || "[]"); } catch (e) { photos = []; }
   if (!photos.length) {
-    prevDiv.innerHTML = "";
+    if (prevDiv) { prevDiv.innerHTML = ""; }
     return;
   }
-  prevDiv.innerHTML = photos.map((p, idx) => {
+  if (prevDiv) { prevDiv.innerHTML = photos.map((p, idx) => { }
     const src = p.dataUrl || p.url || "";
     const isImg = String(p.type || "").startsWith("image/") || src.startsWith("data:image/") || !!p.url;
     const thumb = isImg && src
@@ -4610,7 +4610,7 @@ function openReportPhotosModal(reportId) {
     });
   });
 
-  body.innerHTML = cards.length
+  if (body) { body.innerHTML = cards.length }
     ? cards.join("")
     : `<div style="color:var(--text-muted); padding:1rem;">No photos uploaded in this report yet.</div>`;
   modal.classList.remove("hidden");
@@ -5107,7 +5107,7 @@ function openDeletedRecordDetails(idx) {
       </div>`;
   }
 
-  body.innerHTML = `
+  if (body) { body.innerHTML = ` }
     <div style="grid-column: 1 / -1; display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:0.65rem; background:var(--surface-2); padding:0.85rem; border-radius:10px; border:1px solid var(--border); font-size:0.84rem;">
       <div><strong>Record ID:</strong> ${escHtml(d.reportId || "-")}</div>
       <div><strong>Deleted At:</strong> ${escHtml(d.deletedAt || "-")}</div>
@@ -5183,7 +5183,7 @@ function renderUsersTable() {
     const specSel = document.getElementById("devPreviewSpecificUser");
     if (specSel) {
       const prevVal = specSel.value;
-      specSel.innerHTML = '<option value="">-- पंजीकृत यूज़र चुनें --</option>';
+      if (specSel) { specSel.innerHTML = '<option value="">-- पंजीकृत यूज़र चुनें --</option>'; }
       allUsers.forEach(u => {
         if (u.role === "DEVELOPER") return;
         const opt = document.createElement("option");
@@ -5214,7 +5214,7 @@ function renderUsersTable() {
       actions += `<button type="button" class="btn btn-danger btn-sm" onclick="manageUser('${escHtml(u.userId)}', 'DELETE')">हटाएं</button>`;
     }
 
-    tr.innerHTML = `
+    if (tr) { tr.innerHTML = ` }
       <td><strong>${escHtml(u.userId)}</strong></td>
       <td>${escHtml(u.fullName)}<br><small>${escHtml(u.mobile)}</small></td>
       <td>${escHtml(u.category)}</td>
@@ -5307,14 +5307,14 @@ function renderDeletedRecords() {
       const tr = document.createElement("tr");
       tr.style.cursor = "pointer";
       tr.onclick = (ev) => { if (ev.target.tagName !== "BUTTON") openDeletedRecordDetails(idx); };
-      tr.innerHTML = rowHtml;
+      if (tr) { tr.innerHTML = rowHtml; }
       tbody.appendChild(tr);
     }
     if (sTbody) {
       const tr2 = document.createElement("tr");
       tr2.style.cursor = "pointer";
       tr2.onclick = (ev) => { if (ev.target.tagName !== "BUTTON") openDeletedRecordDetails(idx); };
-      tr2.innerHTML = rowHtml;
+      if (tr2) { tr2.innerHTML = rowHtml; }
       sTbody.appendChild(tr2);
     }
   });
@@ -5330,7 +5330,7 @@ async function loadAuditLogs() {
     if (sTbody) sTbody.innerHTML = "";
     (res.logs || []).forEach(l => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `
+      if (tr) { tr.innerHTML = ` }
         <td><small>${escHtml(l.timestamp)}</small></td>
         <td><strong>${escHtml(l.actorId)}</strong></td>
         <td>${escHtml(l.actorRole)}</td>
@@ -5944,7 +5944,7 @@ function openSinglePhotoPreview_(title, src) {
   const titleEl = document.getElementById("photoModalTitle");
   if (!modal || !body) return;
   if (titleEl) titleEl.textContent = title || "Photo Preview";
-  body.innerHTML = `
+  if (body) { body.innerHTML = ` }
     <div style="grid-column: 1 / -1; text-align:center;">
       <img src="${src}" alt="${escHtml(title)}" style="max-width:100%; max-height:68vh; object-fit:contain; border-radius:10px; border:1px solid var(--border);" />
     </div>
