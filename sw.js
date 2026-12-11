@@ -3,9 +3,9 @@ const CACHE_NAME = "bihaan-surguja-v125";
 const APP_SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./app.js",
-  "./cadres.js",
+  "./styles.css?v=125",
+  "./app.js?v=125",
+  "./cadres.js?v=125",
   "./manifest.json"
 ];
 
@@ -36,6 +36,6 @@ self.addEventListener("fetch", event => {
         }
         return networkRes;
       })
-      .catch(() => caches.match(event.request).then(cached => cached || caches.match("./index.html")))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }).then(cached => cached || caches.match("./index.html")))
   );
 });
