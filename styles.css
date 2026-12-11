@@ -1475,3 +1475,9 @@ th, td {
 .hide-marks-for-non-dmmu .kpi-responsive-list.force-table-mode tbody tr[data-kpi-id] td:nth-child(6) {
   display: none !important;
 }
+
+/* v126: let role-based hiding win over the forced flex display on nav buttons */
+.nav-tabs .nav-btn.hidden,
+.nav-btn.hidden {
+  display: none !important;
+}

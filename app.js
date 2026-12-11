@@ -1171,6 +1171,7 @@ async function enterPortal(skipSync = false, freshLogin = false) {
   const avgStatBox = document.getElementById("statAvgScore") ? document.getElementById("statAvgScore").closest(".stat-box") : null;
   if (honStatBox) honStatBox.classList.toggle("hidden", isCadreUser);
   if (avgStatBox) avgStatBox.classList.toggle("hidden", isCadreUser);
+  applyHonorariumAccess_();
 
   if (isCadreUser) {
     document.getElementById("filterBlockWrap").classList.add("hidden");
@@ -1299,6 +1300,10 @@ function switchMainTab(tabId, btnEl) {
     tabId = "tabDashboard";
     btnEl = document.querySelector("[data-tab=tabDashboard]");
   }
+  if (tabId === "tabHonorarium" && !isCurrentUserDmmuOrAbove_()) {
+    tabId = "tabDashboard";
+    btnEl = document.querySelector("[data-tab=tabDashboard]");
+  }
   const allTabs = ["tabDashboard", "tabHonorarium", "tabEntry", "tabTargets", "tabAdmin", "tabDeleted", "tabSettings"];
   allTabs.forEach(id => {
     const el = document.getElementById(id);
@@ -1342,6 +1347,27 @@ function switchMainTab(tabId, btnEl) {
       applyDmmuSettingsAuthority_();
     } catch (e) {}
   }
+}
+
+function applyHonorariumAccess_() {
+  const canSee = isCurrentUserDmmuOrAbove_();
+  const navBtn = document.getElementById("navHonorariumBtn");
+  if (navBtn) navBtn.classList.toggle("hidden", !canSee);
+  const honSec = document.getElementById("tabHonorarium");
+  const trendCard = document.getElementById("honorariumTrendCard");
+  if (trendCard) trendCard.classList.toggle("hidden", !canSee);
+  const honStatBox = document.getElementById("statHonorarium") ? document.getElementById("statHonorarium").closest(".stat-box") : null;
+  if (honStatBox) honStatBox.classList.toggle("hidden", !canSee);
+  if (!canSee) {
+    if (honorariumChartInstance) { honorariumChartInstance.destroy(); honorariumChartInstance = null; }
+    if (honTabChartInstance) { honTabChartInstance.destroy(); honTabChartInstance = null; }
+    const honBody = document.getElementById("honorariumJustificationBody");
+    if (honBody) honBody.innerHTML = "";
+    if (honSec && !honSec.classList.contains("hidden")) {
+      switchMainTab("tabDashboard", document.querySelector("[data-tab=tabDashboard]"));
+    }
+  }
+  return canSee;
 }
 
 function isCurrentUserDmmuOrAbove_() {
@@ -2050,6 +2076,7 @@ function exportReportsToExcel() {
 let selectedGradeFilter = "ALL";
 
 function renderDashboard() {
+  applyHonorariumAccess_();
   const mFilter = document.getElementById("filterMonth").value;
   const bFilter = document.getElementById("filterBlock").value;
   populateClfFilter();
@@ -2209,7 +2236,32 @@ function getScopedFilteredReports_() {
   });
 }
 
+const formatInrShort_ = (v) => {
+  const n = Number(v) || 0;
+  if (Math.abs(n) >= 100000) return "₹" + (n / 100000).toFixed(n % 100000 === 0 ? 0 : 1) + " L";
+  if (Math.abs(n) >= 1000) return "₹" + (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + "k";
+  return "₹" + n;
+};
+
+function buildInrBarOptions_(textColor, mutedColor, borderColor) {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { top: 20 } },
+    plugins: {
+      legend: { display: false },
+      clearChartValueLabels: { currency: true },
+      tooltip: { callbacks: { label: (c) => " ₹" + Number(c.parsed.y || 0).toLocaleString("en-IN") } }
+    },
+    scales: {
+      x: { ticks: { color: textColor }, grid: { display: false } },
+      y: { beginAtZero: true, grace: "15%", ticks: { color: mutedColor, callback: (v) => formatInrShort_(v), maxTicksLimit: 6 }, grid: { color: borderColor } }
+    }
+  };
+}
+
 function renderHonorariumTrendChart_(list) {
+  if (!isCurrentUserDmmuOrAbove_()) return;
   if (typeof Chart === "undefined") return;
   const canvas = document.getElementById("honorariumChart");
   if (!canvas) return;
@@ -2240,19 +2292,12 @@ function renderHonorariumTrendChart_(list) {
         label: currentLang === "en" ? "Honorarium (₹)" : "मानदेय (₹)",
         data: labels.length ? vals : [0],
         backgroundColor: "#10b981",
-        borderRadius: 6
+        borderRadius: 6,
+        maxBarThickness: 64,
+        categoryPercentage: 0.7
       }]
     },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      layout: { padding: { top: 18 } },
-      plugins: { legend: { labels: { color: textColor } } },
-      scales: {
-        x: { ticks: { color: textColor }, grid: { color: borderColor } },
-        y: { beginAtZero: true, ticks: { color: mutedColor }, grid: { color: borderColor } }
-      }
-    }
+    options: buildInrBarOptions_(textColor, mutedColor, borderColor)
   });
 }
 
@@ -2376,23 +2421,17 @@ function renderHonTabChart_(scopedReports, periodMode, bVal, clfVal, voVal, cVal
         label: chartLabel,
         data: labels.length ? vals : [0],
         backgroundColor: "#10b981",
-        borderRadius: 6
+        borderRadius: 6,
+        maxBarThickness: 64,
+        categoryPercentage: 0.7
       }]
     },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      layout: { padding: { top: 18 } },
-      plugins: { legend: { labels: { color: textColor } } },
-      scales: {
-        x: { ticks: { color: textColor }, grid: { color: borderColor } },
-        y: { beginAtZero: true, ticks: { color: mutedColor }, grid: { color: borderColor } }
-      }
-    }
+    options: buildInrBarOptions_(textColor, mutedColor, borderColor)
   });
 }
 
 function renderHonorariumTab() {
+  if (!isCurrentUserDmmuOrAbove_()) return;
   const periodMode = (document.getElementById("honPeriodSelect") && document.getElementById("honPeriodSelect").value) || "MONTHLY";
   const mSel = document.getElementById("honMonthSelect");
   const bSel = document.getElementById("honBlockFilter");
@@ -2919,8 +2958,9 @@ function renderReportsTable(list) {
 
 const clearChartValueLabelsPlugin_ = {
   id: "clearChartValueLabels",
-  afterDatasetsDraw(chart) {
+  afterDatasetsDraw(chart, args, pluginOpts) {
     const ctx = chart.ctx;
+    const fmtVal = (v) => (pluginOpts && pluginOpts.currency) ? "₹" + Number(v).toLocaleString("en-IN") : String(v);
     const isDark = document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme") === "high-contrast";
     const lblColor = isDark ? "#f8fafc" : "#0f172a";
 
@@ -2968,7 +3008,7 @@ const clearChartValueLabelsPlugin_ = {
           const x = barEl.x;
           const y = Math.max(chart.chartArea.top + 11, barEl.y - 4);
           ctx.fillStyle = lblColor;
-          ctx.fillText(String(val), x, y);
+          ctx.fillText(fmtVal(val), x, y);
         });
       });
       ctx.restore();
@@ -3002,8 +3042,8 @@ function renderCharts(list) {
     data: {
       labels: blockLabels,
       datasets: [
-        { label: currentLang === "en" ? "Reports Submitted" : "जमा प्रतिवेदन संख्या", data: hasAnyBlockData ? blockCounts : [0,0,0,0,0,0,0,0], backgroundColor: "#22c55e" },
-        { label: currentLang === "en" ? "Avg Score (/100)" : "औसत अंक (/100)", data: hasAnyBlockData ? blockAvgScores : [0,0,0,0,0,0,0,0], backgroundColor: "#f59e0b" }
+        { label: currentLang === "en" ? "Reports Submitted" : "जमा प्रतिवेदन संख्या", data: hasAnyBlockData ? blockCounts : [0,0,0,0,0,0,0,0], backgroundColor: "#22c55e", borderRadius: 4, maxBarThickness: 26, yAxisID: "y" },
+        { label: currentLang === "en" ? "Avg Score (/100)" : "औसत अंक (/100)", data: hasAnyBlockData ? blockAvgScores : [0,0,0,0,0,0,0,0], backgroundColor: "#f59e0b", borderRadius: 4, maxBarThickness: 26, yAxisID: "y1" }
       ]
     },
     options: {
@@ -3032,8 +3072,9 @@ function renderCharts(list) {
         legend: { labels: { color: textColor } }
       },
       scales: {
-        x: { ticks: { color: textColor }, grid: { color: borderColor } },
-        y: { beginAtZero: true, suggestedMax: Math.max(10, ...blockCounts, ...blockAvgScores) + 5, ticks: { color: mutedColor }, grid: { color: borderColor } }
+        x: { ticks: { color: textColor }, grid: { display: false } },
+        y: { beginAtZero: true, grace: "15%", suggestedMax: 5, position: "left", title: { display: true, text: currentLang === "en" ? "Reports" : "प्रतिवेदन", color: mutedColor }, ticks: { color: mutedColor, precision: 0 }, grid: { color: borderColor } },
+        y1: { beginAtZero: true, min: 0, max: 110, position: "right", title: { display: true, text: currentLang === "en" ? "Avg Score" : "औसत अंक", color: mutedColor }, ticks: { color: mutedColor, stepSize: 20, callback: (v) => (v <= 100 ? v : "") }, grid: { drawOnChartArea: false } }
       }
     }
   });
@@ -3053,7 +3094,8 @@ function renderCharts(list) {
           label: currentLang === "en" ? "Reports by Cadre" : "कैडरवार प्रतिवेदन",
           data: cadreCounts,
           backgroundColor: "#38bdf8",
-          borderRadius: 4
+          borderRadius: 4,
+          maxBarThickness: 34
         }]
       },
       options: {
@@ -3079,8 +3121,8 @@ function renderCharts(list) {
           legend: { labels: { color: textColor } }
         },
         scales: {
-          x: { ticks: { color: textColor, font: { size: 9.5 }, maxRotation: 35, minRotation: 25 }, grid: { color: borderColor } },
-          y: { beginAtZero: true, suggestedMax: Math.max(5, ...cadreCounts) + 2, ticks: { color: mutedColor, precision: 0 }, grid: { color: borderColor } }
+          x: { ticks: { color: textColor, font: { size: 9.5 }, maxRotation: 35, minRotation: 25 }, grid: { display: false } },
+          y: { beginAtZero: true, grace: "15%", suggestedMax: 5, ticks: { color: mutedColor, precision: 0 }, grid: { color: borderColor } }
         }
       }
     });
@@ -3142,17 +3184,19 @@ function renderCharts(list) {
         datasets: [{
           label: currentLang === "en" ? "Reports by Stage" : "स्तरवार प्रतिवेदन",
           data: [pendingCnt, voCnt, clfCnt, bmmuCnt, dmmuCnt],
-          backgroundColor: ["#94a3b8", "#38bdf8", "#818cf8", "#fbbf24", "#16a34a"]
+          backgroundColor: ["#94a3b8", "#38bdf8", "#818cf8", "#fbbf24", "#16a34a"],
+          borderRadius: 4,
+          maxBarThickness: 48
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         layout: { padding: { top: 18 } },
-        plugins: { legend: { labels: { color: textColor } } },
+        plugins: { legend: { display: false } },
         scales: {
-          x: { ticks: { color: textColor }, grid: { color: borderColor } },
-          y: { beginAtZero: true, suggestedMax: 5, ticks: { color: mutedColor }, grid: { color: borderColor } }
+          x: { ticks: { color: textColor }, grid: { display: false } },
+          y: { beginAtZero: true, grace: "15%", suggestedMax: 5, ticks: { color: mutedColor, precision: 0 }, grid: { color: borderColor } }
         }
       }
     });

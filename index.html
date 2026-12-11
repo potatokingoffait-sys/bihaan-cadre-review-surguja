@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=125" />
+  <link rel="stylesheet" href="styles.css?v=126" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
-  <script src="cadres.js?v=125" defer></script>
-  <script src="app.js?v=125" defer></script>
+  <script src="cadres.js?v=126" defer></script>
+  <script src="app.js?v=126" defer></script>
 </head>
 <body class="notranslate">
 
@@ -219,7 +219,7 @@
       <button class="nav-btn" data-tab="tabDashboard" onclick="switchMainTab('tabDashboard', this)">
         <span class="nav-ico">📊</span><span class="nav-lbl" data-i18n="navDashboard">Dashboard</span>
       </button>
-      <button class="nav-btn" data-tab="tabHonorarium" id="navHonorariumBtn" onclick="switchMainTab('tabHonorarium', this)">
+      <button class="nav-btn hidden" data-tab="tabHonorarium" id="navHonorariumBtn" onclick="switchMainTab('tabHonorarium', this)">
         <span class="nav-ico">💰</span><span class="nav-lbl" data-i18n="navHonorarium">Honorarium</span>
       </button>
       <button class="nav-btn hidden" data-tab="tabTargets" id="navTargetsBtn" onclick="switchMainTab('tabTargets', this)">
@@ -351,7 +351,7 @@
             </div>
           </div>
 
-          <div class="card" style="padding:1rem; margin-bottom:1rem;">
+          <div class="card hidden" id="honorariumTrendCard" style="padding:1rem; margin-bottom:1rem;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
               <div class="card-title" style="font-size:0.95rem;">📈 Honorarium Trend (₹)</div>
               <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
