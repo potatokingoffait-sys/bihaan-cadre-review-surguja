@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v124";
+const PORTAL_BUILD_VERSION = "v126";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -455,7 +455,7 @@ function addCustomKpiRow() {
       <div class="kpi-photo-preview" style="margin-top:4px;"></div>
     </td>
   `;
-  tbody.appendChild(tr); }
+  tbody.appendChild(tr);
 }
 
 
@@ -1888,7 +1888,6 @@ function renderSavedTargetsTable() {
       </td>
     `;
     tbody.appendChild(tr); }
-      }
     if (sTbody) sTbody.appendChild(tr.cloneNode(true));
   });
 }
@@ -3470,12 +3469,11 @@ function buildDynamicKpiForm(existingData = null) {
     const wrap = document.createElement("div");
     wrap.className = "field";
     const fieldLabel = currentLang === "en" ? (f.labelEn || translateSchemaString_(f.label, "en")) : f.label;
-    if (wrap) { wrap.innerHTML = ` }
+    if (wrap) { wrap.innerHTML = `
       <label>${escHtml(fieldLabel)}</label>
       <input type="${f.type === 'number' ? 'number' : 'text'}" data-sec-e-key="${escHtml(f.key)}" value="${escHtml(val)}" oninput="recalculateTotals()" />
-    `; }
-    }
-    secEDiv.appendChild(wrap);
+    `;
+    secEDiv.appendChild(wrap); }
   });
 
   if (!existingData) {
@@ -4613,9 +4611,9 @@ function openReportPhotosModal(reportId) {
     });
   });
 
-  if (body) { body.innerHTML = cards.length ? cards.join("") : `<div style="color:var(--text-muted); padding:1rem;">No photos uploaded in this report yet.</div>`
+  if (body) { body.innerHTML = cards.length
     ? cards.join("")
-    : `<div style="color:var(--text-muted); padding:1rem;">No photos uploaded in this report yet.</div>`;
+    : `<div style="color:var(--text-muted); padding:1rem;">No photos uploaded in this report yet.</div>`; }
   modal.classList.remove("hidden");
 }
 
@@ -5110,7 +5108,7 @@ function openDeletedRecordDetails(idx) {
       </div>`;
   }
 
-  if (body) { body.innerHTML = ` }
+  if (body) { body.innerHTML = `
     <div style="grid-column: 1 / -1; display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:0.65rem; background:var(--surface-2); padding:0.85rem; border-radius:10px; border:1px solid var(--border); font-size:0.84rem;">
       <div><strong>Record ID:</strong> ${escHtml(d.reportId || "-")}</div>
       <div><strong>Deleted At:</strong> ${escHtml(d.deletedAt || "-")}</div>
@@ -5340,7 +5338,7 @@ async function loadAuditLogs() {
         <td>${escHtml(l.action)}</td>
         <td>${escHtml(l.targetId)}</td>
         <td><small>${escHtml(l.details)}</small></td>
-      `; }
+      `;
       if (tbody) tbody.appendChild(tr);
       if (sTbody) sTbody.appendChild(tr.cloneNode(true));
     });
@@ -5947,7 +5945,7 @@ function openSinglePhotoPreview_(title, src) {
   const titleEl = document.getElementById("photoModalTitle");
   if (!modal || !body) return;
   if (titleEl) titleEl.textContent = title || "Photo Preview";
-  if (body) { body.innerHTML = ` }
+  if (body) { body.innerHTML = `
     <div style="grid-column: 1 / -1; text-align:center;">
       <img src="${src}" alt="${escHtml(title)}" style="max-width:100%; max-height:68vh; object-fit:contain; border-radius:10px; border:1px solid var(--border);" />
     </div>
