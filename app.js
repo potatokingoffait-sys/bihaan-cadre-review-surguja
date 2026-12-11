@@ -1,4 +1,4 @@
-const PORTAL_BUILD_VERSION = "v117";
+const PORTAL_BUILD_VERSION = "v121";
 /**
  * CGSRLM (Bihaan) Surguja Monitoring App & Web Portal
  * Client Security & State Controller
@@ -1744,7 +1744,7 @@ function loadTargetFormKpis() {
         <td><input type="text" class="fixed-target-input" value="${escHtml(existingVal)}" placeholder="Enter target..." style="padding:4px;" /></td>
         <td><small style="color:var(--text-muted);">${escHtml(localizeSchemaText_(kpi.evidence))}</small></td>
       `;
-      tbody.appendChild(tr);
+      tbody.appendChild(tr); }
     });
   });
 }
